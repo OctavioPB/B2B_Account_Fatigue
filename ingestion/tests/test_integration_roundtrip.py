@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import time
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -65,12 +66,16 @@ def _make_consumer(schema_manager: Any, kafka_config: Any, topic: Any) -> Any:
     return HarmoniConsumer(kafka_config, schema_manager, unique_group, [topic])
 
 
-def _consume_one(consumer: Any, timeout_total: float = 15.0) -> Any:
-    """Poll until we get a message or timeout."""
+def _consume_one(
+    consumer: Any,
+    timeout_total: float = 15.0,
+    matches: Callable[[Any], bool] = lambda msg: True,
+) -> Any:
+    """Poll until a message matches or the time is over."""
     start = time.time()
     while time.time() - start < timeout_total:
         msg = consumer.poll(timeout=1.0)
-        if msg is not None:
+        if msg is not None and matches(msg):
             return msg
     return None
 
@@ -201,7 +206,10 @@ def test_dlq_receives_invalid_schema_messages(
 
     consumer = _make_consumer(schema_manager, kafka_config, topics.DLQ)
     with consumer:
-        msg = _consume_one(consumer)
+        # A running consumer service sends its own failures to the same topic
+        msg = _consume_one(
+            consumer, matches=lambda m: b"totally_wrong_field" in (m.value["original_value"] or b"")
+        )
 
     assert msg is not None, "Expected a DLQ message for the invalid event"
     assert msg.value["source_topic"] == "harmoni.web.pageview"
