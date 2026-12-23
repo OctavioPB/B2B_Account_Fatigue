@@ -41,6 +41,7 @@ flowchart LR
 | Analytics store | PostgreSQL. ClickHouse is provisioned but not used yet |
 | Real-time state | Redis 7 (cooldown locks, rate limiting) |
 | ML / scoring | Python 3.11 + scikit-learn |
+| Agent workflows | Anthropic or OpenAI models, runs in PostgreSQL |
 | Backend API | FastAPI + Pydantic v2 (multi-tenant, JWT auth) |
 | Connection pooling | PgBouncer (transaction mode) |
 | Frontend dashboard | Next.js 14 (App Router, TypeScript strict) |
@@ -75,6 +76,7 @@ harmoni/
 │   ├── decision_log.py     # Decisions, responses and outcomes
 │   ├── actions/            # HubSpot, Slack and email messages, and their worker
 │   └── rl/                 # RL experiments — isolated, never in prod paths
+├── agents/                 # Account Brief: evidence, model providers, runs, evaluation
 ├── mcp_server/             # The Governor as tools for agents
 ├── pipelines/
 │   ├── jobs.py             # Score, action and dbt jobs, per tenant
@@ -106,5 +108,6 @@ harmoni/
 | [0007](adr/0007-owasp-security-hardening.md) | OWASP ASVS v4.0 Level 2 security hardening |
 | [0008](adr/0008-tenant-isolation.md) | One schema and database role per tenant |
 | [0009](adr/0009-outreach-governor.md) | Every sender asks the Outreach Governor, and PostgreSQL decides |
+| [0010](adr/0010-agent-boundaries.md) | Agents read and propose, code decides and executes |
 | [0012](adr/0012-decision-logging-and-controlled-variation.md) | Every action, response and outcome is recorded |
 | [0013](adr/0013-integrations-agents-and-comparison.md) | Messages leave through one queue, agents use MCP, and pilots compare accounts at random |

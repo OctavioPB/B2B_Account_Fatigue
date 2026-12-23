@@ -96,6 +96,17 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # docker compose --profile agents up. Needs FEATURE_AGENT_WORKFLOWS and a provider key
+  agent-worker:
+    <<: *harmoni-common
+    container_name: harmoni-agent-worker
+    profiles: [agents]
+    restart: unless-stopped
+    command: python -m agents.worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   # docker compose --profile mcp up. Needs FEATURE_MCP_SERVER and FEATURE_GOVERNOR
   mcp:
     <<: *harmoni-common

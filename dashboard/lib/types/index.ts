@@ -540,3 +540,36 @@ export interface LedgerRecord {
   at: string;
   detail: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Agent workflows
+// ---------------------------------------------------------------------------
+
+export interface AgentSettings {
+  is_enabled: boolean;
+  monthly_budget_usd: number;
+  spent_usd: number;
+  completed: number;
+  average_cost_usd: number | null;
+}
+
+export interface BriefClaim {
+  text: string;
+  evidence: string[];
+}
+
+export interface AccountBrief {
+  is_enabled: boolean;
+  state: "queued" | "running" | "completed" | "failed" | "expired" | null;
+  error_code: string | null;
+  run_id: string | null;
+  created_at: string | null;
+  cost_usd: number | null;
+  model: string | null;
+  brief: { status: "ok" | "insufficient_evidence"; changes: BriefClaim[]; importance: BriefClaim[]; questions: string[] } | null;
+  evidence: { id: string; text: string; at: string; source: string; source_ids: string[] }[];
+  has_newer_activity: boolean;
+  my_feedback: boolean | null;
+}
+
+export type BriefProblem = "WRONG" | "NOTHING_NEW" | "MISSING" | "UNCLEAR";

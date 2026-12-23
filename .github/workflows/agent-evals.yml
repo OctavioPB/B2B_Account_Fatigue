@@ -1,0 +1,66 @@
+# Measures the Account Brief with a real model when its prompt, model or code changes.
+# Costs money, so it runs only with keys and stops at a maximum.
+name: Agent evaluation
+
+on:
+  pull_request:
+    paths: ["agents/**", "!agents/tests/**", ".github/workflows/agent-evals.yml"]
+  workflow_dispatch:
+    inputs:
+      provider: { type: choice, options: [anthropic, openai], default: anthropic }
+      repeat: { description: "Runs per case. 5 measures consistency", default: "1" }
+      max_cost: { description: "Maximum US dollars", default: "10" }
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    name: Account Brief
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PROVIDER: ${{ inputs.provider || 'anthropic' }}
+      REPEAT: ${{ inputs.repeat || '1' }}
+      MAX_COST: ${{ inputs.max_cost || '10' }}
+    steps:
+      - name: Look for keys
+        id: keys
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ] && [ -n "$OPENAI_API_KEY" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Not evaluated: ANTHROPIC_API_KEY and OPENAI_API_KEY are not both set"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.found
+
+      - uses: actions/setup-python@v5
+        if: steps.keys.outputs.found
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        if: steps.keys.outputs.found
+        run: pip install -e ".[agents,storage]"
+
+      # The other provider's model judges, so no model judges itself
+      - name: Evaluate
+        if: steps.keys.outputs.found
+        run: |
+          judge=$([ "$PROVIDER" = anthropic ] && echo openai || echo anthropic)
+          python -m agents.evals.run --provider "$PROVIDER" --judge "$judge" \
+            --repeat "$REPEAT" --max-cost "$MAX_COST" --out eval-results.json
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.keys.outputs.found
+        with:
+          name: eval-results
+          path: eval-results.json

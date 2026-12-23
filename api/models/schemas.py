@@ -7,6 +7,7 @@ contact-level data without account context (account-first rule).
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Literal, Self
 from uuid import UUID
 
@@ -904,3 +905,61 @@ class GovernorOverviewResponse(_BaseResponse):
     conflicts: list[GovernorLogEntry]
     override_list: list[GovernorLogEntry]
     bypasses: BypassSection
+
+
+class AgentSettingsRequest(BaseModel):
+    """The switch and the budget for agent workflows."""
+
+    is_enabled: bool
+    monthly_budget_usd: Decimal = Field(ge=0, le=10_000, decimal_places=2)
+
+
+class AgentSettingsResponse(_BaseResponse):
+    is_enabled: bool
+    monthly_budget_usd: float
+    spent_usd: float
+    completed: int
+    average_cost_usd: float | None
+
+
+class AgentFeedbackRequest(BaseModel):
+    """Whether a result helped."""
+
+    is_useful: bool
+    reason: Literal["WRONG", "NOTHING_NEW", "MISSING", "UNCLEAR"] | None = None
+
+
+class BriefClaim(_BaseResponse):
+    text: str
+    evidence: list[str]
+
+
+class BriefContent(_BaseResponse):
+    status: str
+    changes: list[BriefClaim]
+    importance: list[BriefClaim]
+    questions: list[str]
+
+
+class BriefEvidence(_BaseResponse):
+    id: str
+    text: str
+    at: str
+    source: str
+    source_ids: list[str]
+
+
+class BriefResponse(_BaseResponse):
+    """The latest finished brief, and the state of a newer request."""
+
+    is_enabled: bool
+    state: str | None
+    error_code: str | None
+    run_id: UUID | None
+    created_at: datetime | None
+    cost_usd: float | None
+    model: str | None
+    brief: BriefContent | None
+    evidence: list[BriefEvidence]
+    has_newer_activity: bool
+    my_feedback: bool | None

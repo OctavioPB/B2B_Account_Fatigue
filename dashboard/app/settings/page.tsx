@@ -2,6 +2,7 @@
 
 // BRAND.md: body sections, "Data States and Evidence".
 
+import { AgentPanel } from "@/components/AgentPanel";
 import { HubSpotPanel } from "@/components/HubSpotPanel";
 import { MessagesPanel } from "@/components/MessagesPanel";
 import { PeoplePanel } from "@/components/PeoplePanel";
@@ -27,6 +28,11 @@ export default function SettingsPage() {
       <Section eyebrow="Playbook" title="Scores and" accent="pauses" description="Thresholds, weights and pause lengths. Changes apply from the next hourly run, and every score records the version it used.">
         <PlaybookPanel />
       </Section>
+      {allows(role, "admin") && (
+        <Section eyebrow="Agents" title="Account" accent="briefs" description="A short summary of an account, written by a language model from recorded activity.">
+          <AgentPanel />
+        </Section>
+      )}
       {allows(role, "admin") && (
         <Section eyebrow="Access" title="People and" accent="roles">
           <PeoplePanel />

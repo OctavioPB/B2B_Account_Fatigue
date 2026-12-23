@@ -13,13 +13,14 @@ from governor import experiment
 from ingestion.hubspot import client as client_module
 from ingestion.hubspot.client import HubSpotClient, HubSpotError, Tokens
 from ingestion.hubspot.connections import ConnectionStore
-from orchestrator.actions import circuit_breakers, deliveries, worker
-from orchestrator.actions.circuit_breakers import CircuitBreaker, CircuitOpenError, CircuitState
+from orchestrator.actions import deliveries, worker
 from orchestrator.actions.hubspot import protected, publish_states
 from orchestrator.actions.settings import load_settings, save_settings
 from orchestrator.actions.slack import SlackConnections, alert, is_valid_signature
 from orchestrator.decision_log import respond
 from pipelines.tests.test_transforms import add_account
+from storage import circuit_breakers
+from storage.circuit_breakers import CircuitBreaker, CircuitOpenError, CircuitState
 from storage.config import StorageSettings
 from storage.crypto import SecretBox
 
