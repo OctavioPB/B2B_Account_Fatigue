@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 _MIGRATIONS = Path(__file__).parent / "migrations"
 # History that no service may change
-_APPEND_ONLY = ("tenant_playbooks",)
+_APPEND_ONLY = ("tenant_playbooks", "nba_decisions", "nba_events", "account_outcomes")
 _LOCK_ID = 7_215_001  # one migration at a time per database
 
 

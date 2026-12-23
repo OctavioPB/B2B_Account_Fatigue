@@ -36,7 +36,17 @@ from api.middleware.audit import AuditLogMiddleware
 from api.middleware.logging import RequestLoggingMiddleware, configure_logging
 from api.middleware.rate_limit import RateLimitMiddleware
 from api.middleware.security import SecurityHeadersMiddleware, apply_security_headers
-from api.routers import accounts, connections, health, playbook, tenants, users, webhooks
+from api.routers import (
+    accounts,
+    actions,
+    connections,
+    health,
+    playbook,
+    reports,
+    tenants,
+    users,
+    webhooks,
+)
 from api.signals import KafkaSignalPublisher
 from storage.crypto import EncryptionError
 from storage.tenancy import create_pool
@@ -103,6 +113,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "accounts", "description": "Account health signals and NBA recommendations"},
             {"name": "webhooks", "description": "Outbound webhook subscriptions"},
             {"name": "connections", "description": "CRM connections and import progress"},
+            {"name": "actions", "description": "Responses to recommendations"},
+            {"name": "reports", "description": "Patterns in the contact history"},
             {"name": "playbook", "description": "Thresholds, weights and pause lengths"},
             {"name": "users", "description": "Sign-in and access"},
             {"name": "tenants (admin)", "description": "Tenant provisioning (admin only)"},
@@ -147,6 +159,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tenants.router)
     app.include_router(webhooks.router)
     app.include_router(connections.router)
+    app.include_router(actions.router)
+    app.include_router(reports.router)
     app.include_router(playbook.router)
     app.include_router(users.router)
 

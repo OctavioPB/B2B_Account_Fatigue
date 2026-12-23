@@ -129,6 +129,7 @@ class WebinarAttendanceConnector(BaseConnector):
             "tenant_id": raw_event.get("tenant_id"),
             "sender_type": raw_event.get("sender_type"),
             "sender_system": raw_event.get("sender_system"),
+            "sender_ref": raw_event.get("sender_ref"),
             "account_domain": account_domain,
             "contact_email": contact_email,
             "contact_first_name": (

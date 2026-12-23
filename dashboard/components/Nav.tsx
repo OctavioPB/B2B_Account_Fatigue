@@ -12,6 +12,7 @@ import { useAuthStore } from "@/lib/store/auth";
 const NAV_LINKS: { href: Route; label: string }[] = [
   { href: "/dashboard", label: "Portfolio" },
   { href: "/accounts", label: "Accounts" },
+  { href: "/report", label: "Report" },
   { href: "/settings", label: "Settings" },
   { href: "/info", label: "Info" },
 ];
@@ -61,6 +62,7 @@ export function Nav({ title = "harmoni" }: { title?: string }) {
 
   return (
     <nav
+      className="no-print"
       style={{
         position: "sticky",
         top: 0,

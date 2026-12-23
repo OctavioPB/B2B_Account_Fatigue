@@ -78,17 +78,23 @@ def select_actions_to_insert(
                 is_active=existing_row["is_active"],
                 ends_at=existing_row["expires_at"],
             )
-            if _is_same_cooldown(existing, incoming) or not should_overwrite(existing, incoming):
+            if _is_same_action(existing, incoming) or not should_overwrite(existing, incoming):
                 continue
         selected.append({**decision, "id": str(uuid.uuid4())})
     return selected
 
 
-def _is_same_cooldown(existing: NextBestAction, incoming: NextBestAction) -> bool:
+def _is_same_action(existing: NextBestAction, incoming: NextBestAction) -> bool:
+    """Return True if the run confirms the current action, which then stays until it expires.
+
+    A new row for every run would separate people's responses from their action and
+    notify webhooks every hour.
+    """
+    if not existing.is_active or existing.action_type != incoming.action_type:
+        return False
     return (
-        existing.is_active
-        and existing.action_type == incoming.action_type == ActionType.COOLDOWN
-        and abs(incoming.expires_at - existing.expires_at) <= _SAME_END_TOLERANCE
+        incoming.action_type != ActionType.COOLDOWN
+        or abs(incoming.expires_at - existing.expires_at) <= _SAME_END_TOLERANCE
     )
 
 

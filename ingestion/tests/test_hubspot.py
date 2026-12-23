@@ -25,6 +25,7 @@ from ingestion.hubspot.connections import (
 )
 from ingestion.hubspot.sync import HubSpotSync
 from ingestion.service import EventProcessor
+from pipelines.reports.gap import gap_report
 from storage.crypto import SecretBox
 from storage.tenancy import TenantDirectory
 
@@ -179,7 +180,7 @@ def hubspot():
         createdate=iso(200),
     )
     fake.link("deals", "companies", "50", "900")
-    fake.add("emails", "10", hs_timestamp=iso(5), hs_email_direction="EMAIL")
+    fake.add("emails", "10", hs_timestamp=iso(5), hs_email_direction="EMAIL", hubspot_owner_id="77")
     fake.link("emails", "contacts", "10", "1", "2")
     fake.add("emails", "11", hs_timestamp=iso(4), hs_email_direction="INCOMING_EMAIL")
     fake.link("emails", "contacts", "11", "1")
@@ -247,6 +248,15 @@ class TestSync:
             tenant_db, "SELECT external_id, stage, amount_usd::int, result FROM v_current_deals"
         )
         assert deals == [("50", "proposal", 1200, "OPEN")]
+
+    async def test_report_needs_only_the_import(self, pg_pool, tenant_db, api):
+        """The sender is known from the activity's owner. No score or model exists yet."""
+        await HubSpotSync(tenant_db, api, DirectPublisher(pg_pool, tenant_db.tenant.id)).run(NOW)
+        senders = "SELECT DISTINCT sender_ref FROM fct_outreach_touch WHERE sender_ref IS NOT NULL"
+        assert await rows(tenant_db, senders) == [("77",)]
+        report = await gap_report(tenant_db, NOW)
+        assert report["accounts"] == 1
+        assert report["coverage"]["contacts"] >= 3
 
     async def test_repeated_sync_reads_only_changes_and_adds_nothing(
         self, pg_pool, tenant_db, api, hubspot

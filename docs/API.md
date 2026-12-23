@@ -26,6 +26,10 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `GET` | `/v1/accounts/{domain}/timeline` | Recent contacts and responses, by role |
 | `GET` | `/v1/accounts/{domain}/committee` | Activity per role and channel |
 | `POST` | `/v1/accounts/{domain}/signals` | Send one signal |
+| `GET` | `/v1/accounts/{domain}/benchmark` | Contact volume next to similar accounts. `null` for fewer than five |
+| `GET` | `/v1/actions/{id}` | Full record of an action: inputs, eligible actions, responses and outcomes |
+| `POST` | `/v1/actions/{id}/events` | Record a response. Only people can accept, change or reject |
+| `GET` | `/v1/reports/coordination-gap` | Patterns in the last 90 days of contact history |
 | `POST` | `/v1/webhooks` | Register a webhook. The signing secret is returned only here |
 | `GET` | `/v1/webhooks` | Registered webhooks |
 | `GET` | `/v1/webhooks/deliveries` | Recent deliveries and their results |
@@ -76,6 +80,16 @@ curl -X POST https://api.harmoni.io/v1/accounts/acme.com/signals \
     "metadata": {"page": "/pricing", "duration_seconds": 142}
   }'
 ```
+
+**Example — reject an action:**
+
+```bash
+curl -X POST https://api.harmoni.io/v1/actions/${ACTION_ID}/events \
+  -H "Authorization: Bearer ${USER_TOKEN}" -H "Content-Type: application/json" \
+  -d '{"event_type": "REJECTED", "reason": "WRONG_TIMING"}'
+```
+
+Reasons: `WRONG_TIMING`, `ALREADY_DONE`, `MISSING_CONTEXT`, `WRONG_DATA`, `DISAGREE`. `CHANGED` needs `changed_to`. Rejecting a pause does not end it.
 
 ## Webhook Events
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { fetchAccounts, fetchAccountSummary, fetchCommittee, fetchTimeline } from "@/lib/api/accounts";
+import { fetchAccounts, fetchAccountSummary, fetchBenchmark, fetchCommittee, fetchGapReport, fetchTimeline } from "@/lib/api/accounts";
 import { DEMO_ACCOUNT_LIST, demoCommittee, demoSummary, demoTimeline } from "@/lib/demo/data";
+import { DEMO_BENCHMARK, demoGapReport } from "@/lib/demo/report";
 import { useLive } from "./useLive";
 
 export const useAccountList = (page = 1, pageSize = 50) =>
@@ -15,3 +16,8 @@ export const useTimeline = (domain: string) =>
 
 export const useCommittee = (domain: string) =>
   useLive(["committee", domain], (t) => fetchCommittee(domain, t), () => demoCommittee(domain));
+
+export const useBenchmark = (domain: string) =>
+  useLive(["benchmark", domain], (t) => fetchBenchmark(domain, t), () => DEMO_BENCHMARK);
+
+export const useGapReport = () => useLive(["gap-report"], fetchGapReport, demoGapReport);

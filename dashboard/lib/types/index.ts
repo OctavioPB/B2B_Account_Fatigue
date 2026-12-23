@@ -66,6 +66,83 @@ export interface NextBestAction {
   is_active: boolean;
   expires_at: string | null;
   created_at: string;
+  response?: ActionResponse | null;
+}
+
+export type ResponseType = "ACCEPTED" | "CHANGED" | "REJECTED" | "EXECUTED";
+export type RejectionReason = "WRONG_TIMING" | "ALREADY_DONE" | "MISSING_CONTEXT" | "WRONG_DATA" | "DISAGREE";
+
+export interface ActionResponse {
+  event_type: ResponseType;
+  reason: RejectionReason | null;
+  changed_to: NBAActionType | null;
+  actor: string;
+  created_at: string;
+}
+
+export interface ActionEvent {
+  event_type: ResponseType | "SHOWN";
+  reason?: RejectionReason;
+  changed_to?: NBAActionType;
+}
+
+// ---------------------------------------------------------------------------
+// Coordination Gap Report
+// ---------------------------------------------------------------------------
+
+export interface DealVolume {
+  deals: number;
+  median_contacts_per_week: number | null; // null for fewer than 5 deals
+}
+
+export interface GapReport {
+  period_start: string;
+  period_end: string;
+  accounts: number;
+  coverage: {
+    contacts: number;
+    accounts_contacted: number;
+    sender_known: number | null;
+    person_known: number | null;
+    first_contact: string | null;
+    last_contact: string | null;
+    systems: string[];
+    channels: string[];
+  };
+  overlaps: {
+    accounts: number;
+    share_of_contacted: number | null;
+    weeks: number;
+    examples: {
+      domain: string;
+      week: string;
+      senders: number;
+      people: number;
+      contacts: number;
+      recipients: number;
+      channels: string[];
+    }[];
+  };
+  single_contact: {
+    accounts: number;
+    share_of_contacted: number | null;
+    examples: { domain: string; known: number; contacts: number; contacted_role: string | null }[];
+  };
+  contact_volume: { progressed: DealVolume; lost_or_quiet: DealVolume };
+  no_follow_up: {
+    accounts: number;
+    examples: { domain: string; signal_at: string; source: string; role: string | null }[];
+  };
+}
+
+export interface Benchmark {
+  segment: string;
+  similar_accounts: number;
+  contacts_30d: number;
+  median_contacts_30d: number;
+  people_contacted_30d: number;
+  median_people_contacted_30d: number;
+  busier_than: number;
 }
 
 // ---------------------------------------------------------------------------

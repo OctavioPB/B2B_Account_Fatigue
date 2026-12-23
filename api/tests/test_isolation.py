@@ -65,6 +65,8 @@ def two_tenants(postgres_url, make_tenant):
             (b.id, f"{uuid.uuid4().hex}@{DOMAIN}", MARKER),
         )
         ids["user_id"] = str(cursor.fetchone()[0])
+        cursor.execute(f"SELECT id FROM {b.schema_name}.next_best_actions LIMIT 1")
+        ids["action_id"] = str(cursor.fetchone()[0])
         cursor.execute(
             f"INSERT INTO {b.schema_name}.tenant_playbooks (version, settings, note, created_by) "
             "VALUES (1, '{}', %s, 'x')",
@@ -119,6 +121,7 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "webhooks": {"target_url": "https://alpha.com/h", "event_types": ["nba.created"]},
         "users": {"email": f"{uuid.uuid4().hex}@alpha.com", "name": "New", "role": "viewer"},
         "{user_id}": {"role": "viewer"},
+        "events": {"event_type": "ACCEPTED"},
     }
     values = {**ids, "domain": DOMAIN}
     reached = []

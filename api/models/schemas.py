@@ -7,11 +7,21 @@ contact-level data without account context (account-first rule).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
+from orchestrator.decision_log import REJECTION_REASONS
+from orchestrator.models import ActionType
 from scoring.models import FatigueSeverity
 from scoring.playbook import Playbook
 from storage.users import MIN_PASSWORD_LENGTH
@@ -94,6 +104,7 @@ class NBAResponse(_BaseResponse):
     is_active: bool
     expires_at: datetime | None = None
     created_at: datetime
+    response: ActionEventResponse | None = Field(None, description="Last response of a person")
 
 
 # ---------------------------------------------------------------------------
@@ -455,3 +466,150 @@ class PlaybookPreviewResponse(_BaseResponse):
         description="True if intent scores would also change, which the preview does not show"
     )
     examples: list[PlaybookChange]
+
+
+# ---------------------------------------------------------------------------
+# Responses to actions
+# ---------------------------------------------------------------------------
+
+
+class ActionEventRequest(BaseModel):
+    event_type: Literal["SHOWN", "ACCEPTED", "CHANGED", "REJECTED", "EXECUTED"]
+    reason: str | None = Field(None, description=f"For REJECTED: {' | '.join(REJECTION_REASONS)}")
+    changed_to: ActionType | None = Field(None, description="For CHANGED")
+
+    @model_validator(mode="after")
+    def _details_match(self) -> Self:
+        if (self.event_type == "REJECTED") != (self.reason is not None):
+            raise ValueError("reason is required for REJECTED and not allowed otherwise")
+        if self.reason is not None and self.reason not in REJECTION_REASONS:
+            raise ValueError(f"reason must be one of {', '.join(REJECTION_REASONS)}")
+        if (self.event_type == "CHANGED") != (self.changed_to is not None):
+            raise ValueError("changed_to is required for CHANGED and not allowed otherwise")
+        return self
+
+
+class ActionEventResponse(_BaseResponse):
+    event_type: str
+    reason: str | None = None
+    changed_to: str | None = None
+    actor: str
+    created_at: datetime
+
+
+class OutcomeResponse(_BaseResponse):
+    horizon_days: int
+    replied: bool
+    met: bool
+    stage_changed: bool
+    opted_out: bool
+    won: bool
+    lost: bool
+
+
+class ActionTraceResponse(_BaseResponse):
+    id: UUID
+    account_domain: str
+    action_type: str
+    rationale: str
+    created_at: datetime
+    expires_at: datetime
+    superseded_by: UUID | None = None
+    playbook_version: int
+    # Null for actions from before the decision log
+    policy: str | None = None
+    rule_id: str | None = None
+    inputs: dict[str, Any] | None = None
+    eligible_actions: list[str] | None = None
+    selection_probability: float | None = None
+    events: list[ActionEventResponse]
+    outcomes: list[OutcomeResponse]
+
+
+# ---------------------------------------------------------------------------
+# Coordination Gap Report
+# ---------------------------------------------------------------------------
+
+
+class GapCoverage(_BaseResponse):
+    contacts: int
+    accounts_contacted: int
+    sender_known: float | None = Field(description="Share of contacts with a known sender")
+    person_known: float | None
+    first_contact: datetime | None
+    last_contact: datetime | None
+    systems: list[str]
+    channels: list[str]
+
+
+class OverlapExample(_BaseResponse):
+    domain: str
+    week: datetime
+    senders: int
+    people: int
+    contacts: int
+    recipients: int
+    channels: list[str]
+
+
+class OverlapSection(_BaseResponse):
+    accounts: int
+    share_of_contacted: float | None
+    weeks: int
+    examples: list[OverlapExample]
+
+
+class SingleContactExample(_BaseResponse):
+    domain: str
+    known: int
+    contacts: int
+    contacted_role: str | None
+
+
+class SingleContactSection(_BaseResponse):
+    accounts: int
+    share_of_contacted: float | None
+    examples: list[SingleContactExample]
+
+
+class DealVolume(_BaseResponse):
+    deals: int
+    median_contacts_per_week: float | None = Field(description="Null for fewer than 5 deals")
+
+
+class VolumeSection(_BaseResponse):
+    progressed: DealVolume
+    lost_or_quiet: DealVolume
+
+
+class NoFollowUpExample(_BaseResponse):
+    domain: str
+    signal_at: datetime
+    source: str
+    role: str | None
+
+
+class NoFollowUpSection(_BaseResponse):
+    accounts: int
+    examples: list[NoFollowUpExample]
+
+
+class GapReportResponse(_BaseResponse):
+    period_start: datetime
+    period_end: datetime
+    accounts: int
+    coverage: GapCoverage
+    overlaps: OverlapSection
+    single_contact: SingleContactSection
+    contact_volume: VolumeSection
+    no_follow_up: NoFollowUpSection
+
+
+class BenchmarkResponse(_BaseResponse):
+    segment: str
+    similar_accounts: int
+    contacts_30d: int
+    median_contacts_30d: float
+    people_contacted_30d: int
+    median_people_contacted_30d: float
+    busier_than: float

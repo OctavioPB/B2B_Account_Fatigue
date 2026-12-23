@@ -29,7 +29,8 @@ _PROFILE_SQL = """
 def _decode(row: Any, *json_columns: str) -> dict[str, Any]:
     result = dict(row)
     for column in json_columns:
-        result[column] = json.loads(result[column])
+        if result[column] is not None:
+            result[column] = json.loads(result[column])
     return result
 
 
@@ -142,14 +143,19 @@ class AccountReader:
                 """
                 SELECT id, account_domain, action_type::text AS action_type, priority, rationale,
                        fatigue_score, intent_score, churn_probability, is_active, expires_at,
-                       created_at
-                FROM next_best_actions
+                       n.created_at, (
+                           SELECT to_json(e)::text FROM (
+                               SELECT event_type, reason, changed_to, actor, created_at
+                               FROM nba_events
+                               WHERE action_id = n.id AND event_type NOT IN ('SHOWN', 'EXPIRED')
+                               ORDER BY created_at DESC LIMIT 1) e) AS response
+                FROM next_best_actions n
                 WHERE account_id = $1 AND is_active AND expires_at > NOW()
-                ORDER BY created_at DESC LIMIT 1
+                ORDER BY n.created_at DESC LIMIT 1
                 """,
                 account_id,
             )
-        return dict(row) if row else None
+        return _decode(row, "response") if row else None
 
     async def evidence(self, account_id: Any, domain: str) -> dict[str, Any]:
         """Return how recent and how complete the data behind the scores is.

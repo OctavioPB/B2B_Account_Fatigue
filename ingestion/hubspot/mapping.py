@@ -127,12 +127,19 @@ OBJECTS = (
             "hs_email_status",
             "hs_email_message_id",
             "hs_object_source",
+            "hubspot_owner_id",
         ),
         activities=_emails,
     ),
     ObjectSpec(
         "calls",
-        ("hs_timestamp", "hs_call_direction", "hs_call_status", "hs_object_source"),
+        (
+            "hs_timestamp",
+            "hs_call_direction",
+            "hs_call_status",
+            "hs_object_source",
+            "hubspot_owner_id",
+        ),
         activities=_calls,
     ),
     ObjectSpec(
@@ -143,12 +150,13 @@ OBJECTS = (
             "hs_meeting_start_time",
             "hs_meeting_outcome",
             "hs_object_source",
+            "hubspot_owner_id",
         ),
         activities=_meetings,
     ),
     ObjectSpec(
         "communications",
-        ("hs_timestamp", "hs_communication_channel_type", "hs_object_source"),
+        ("hs_timestamp", "hs_communication_channel_type", "hs_object_source", "hubspot_owner_id"),
         activities=_communications,
     ),
 )
@@ -182,6 +190,8 @@ def engagement_events(spec: ObjectSpec, record: Record, people: list[Record]) ->
             "crm_source": "HUBSPOT",
             "sender_system": "HUBSPOT",
             "sender_type": _sender(properties),
+            # A sequence is sent for its owner, so both count as the same sender
+            "sender_ref": properties.get("hubspot_owner_id") or None,
         }
         for activity in activities
         if activity.get("occurredAt")

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from orchestrator.decision_log import decision_inputs, record_decisions, record_expirations
 from orchestrator.models import NextBestAction
 from orchestrator.repository import persist_actions, select_actions_to_insert
 from orchestrator.rules.engine import NBAOrchestrator
@@ -16,6 +18,7 @@ from scoring.models import (
     AccountFatigueScore,
     ChurnPrediction,
     ChurnRiskLevel,
+    FatigueComponent,
     FatigueSeverity,
     IntentScore,
 )
@@ -52,6 +55,7 @@ async def run_nba(
         accounts = await fetch_active_accounts(conn)
         await restore_pauses(conn, cooldowns, as_of)
         fatigue, intent, churn = await latest_scores(conn, accounts, as_of)
+        pauses = {a.account_id: cooldowns.read_account_cooldown(a.account_id) for a in accounts}
         decisions = [
             rules.decide(
                 a.account_id,
@@ -60,7 +64,7 @@ async def run_nba(
                 intent.get(a.account_id),
                 churn.get(a.account_id),
                 as_of=as_of,
-                cooldown=cooldowns.read_account_cooldown(a.account_id),
+                cooldown=pauses[a.account_id],
             )
             for a in accounts
         ]
@@ -79,6 +83,12 @@ async def run_nba(
         }
         selected = select_actions_to_insert([d.to_dict() for d in decisions], existing)
         await persist_actions(conn, selected)
+        inputs = {
+            key: decision_inputs(fatigue.get(key), intent.get(key), churn.get(key), pause)
+            for key, pause in pauses.items()
+        }
+        await record_decisions(conn, selected, inputs)
+        await record_expirations(conn, as_of)
         covered = await conn.fetchval(
             """
             SELECT COUNT(DISTINCT n.account_id)
@@ -110,12 +120,18 @@ async def latest_scores(
             r["account_domain"],
             float(r["score"]),
             FatigueSeverity(r["severity"]),
+            components=[
+                FatigueComponent(c["name"], c["score"], c["weight"])
+                for c in json.loads(r["components"])
+            ],
             computed_at=r["computed_at"],
+            account_segment=r["account_segment"] or "DEFAULT",
         )
         for r in await conn.fetch(
             """
             SELECT DISTINCT ON (account_id) account_id::text AS account_id, account_domain,
-                   score, severity::text AS severity, computed_at
+                   score, severity::text AS severity, components::text AS components,
+                   account_segment, computed_at
             FROM account_fatigue_scores
             WHERE account_id = ANY($1::uuid[]) AND computed_at BETWEEN $2 AND $3
             ORDER BY account_id, computed_at DESC
@@ -131,7 +147,8 @@ async def latest_scores(
         """
         SELECT DISTINCT ON (account_id, score_type) account_id::text AS account_id,
                account_domain, score_type::text AS score_type, score, confidence,
-               risk_level::text AS risk_level, computed_at
+               risk_level::text AS risk_level, model_version,
+               computed_at
         FROM account_scores
         WHERE account_id = ANY($1::uuid[]) AND computed_at BETWEEN $2 AND $3
         ORDER BY account_id, score_type, computed_at DESC
@@ -144,7 +161,12 @@ async def latest_scores(
         if r["score_type"] == "INTENT":
             confidence = float(r["confidence"] or 0)
             intent[key] = IntentScore(
-                key, r["account_domain"], score, confidence, computed_at=r["computed_at"]
+                key,
+                r["account_domain"],
+                score,
+                confidence,
+                model_version=r["model_version"],
+                computed_at=r["computed_at"],
             )
         else:
             churn[key] = ChurnPrediction(
@@ -152,6 +174,7 @@ async def latest_scores(
                 r["account_domain"],
                 score,
                 ChurnRiskLevel(r["risk_level"]),
+                model_version=r["model_version"],
                 computed_at=r["computed_at"],
             )
     return fatigue, intent, churn
