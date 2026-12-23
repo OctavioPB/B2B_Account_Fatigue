@@ -191,7 +191,7 @@ class TestTasks:
             await respond(conn, await _action(tenant_db, account), "ACCEPTED", "Ana")
         for i in range(deliveries.MAX_ATTEMPTS):
             assert (await _deliveries(tenant_db) or [{"state": "PENDING"}])[0]["state"] == "PENDING"
-            await outside.sender.run(tenant_db, NOW + timedelta(minutes=1, hours=3 * i))
+            await outside.sender.run(tenant_db, NOW + timedelta(hours=3 * i + 1))
         (delivery,) = await _deliveries(tenant_db)
         assert delivery["state"] == "FAILED"
         assert "no company" in delivery["error"]
