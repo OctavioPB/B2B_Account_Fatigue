@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from enum import Enum
 from typing import Any, Literal, Self
 from uuid import UUID
 
@@ -21,6 +22,8 @@ from pydantic import (
     model_validator,
 )
 
+from agents.deal_review import Cause
+from agents.proposals import Kind
 from governor.rules import Channel, Decision, Mode, Purpose
 from orchestrator.decision_log import REJECTION_REASONS
 from orchestrator.models import ActionType
@@ -631,6 +634,15 @@ class OutcomeResponse(_BaseResponse):
     lost: bool
 
 
+class AgentDecision(_BaseResponse):
+    kind: str
+    version: int
+    decision: str
+    reason: str | None
+    actor: str
+    created_at: datetime
+
+
 class ActionTraceResponse(_BaseResponse):
     id: UUID
     account_domain: str
@@ -648,6 +660,9 @@ class ActionTraceResponse(_BaseResponse):
     selection_probability: float | None = None
     events: list[ActionEventResponse]
     outcomes: list[OutcomeResponse]
+    agent_decisions: list[AgentDecision] = Field(
+        description="Decisions about what agents proposed for this action"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -912,14 +927,26 @@ class AgentSettingsRequest(BaseModel):
 
     is_enabled: bool
     monthly_budget_usd: Decimal = Field(ge=0, le=10_000, decimal_places=2)
+    levels: dict[Kind, int] = Field(default_factory=dict, description="Only the ones to change")
+    auto_deal_review: bool = False
+
+
+class WorkflowFeedback(_BaseResponse):
+    workflow: str
+    useful: int
+    not_useful: int
 
 
 class AgentSettingsResponse(_BaseResponse):
     is_enabled: bool
     monthly_budget_usd: float
     spent_usd: float
-    completed: int
-    average_cost_usd: float | None
+    completed: int = Field(description="Account briefs this month")
+    average_cost_usd: float | None = Field(description="Per account brief")
+    levels: dict[str, int]
+    max_levels: dict[str, int]
+    auto_deal_review: bool
+    feedback: list[WorkflowFeedback]
 
 
 class AgentFeedbackRequest(BaseModel):
@@ -963,3 +990,136 @@ class BriefResponse(_BaseResponse):
     evidence: list[BriefEvidence]
     has_newer_activity: bool
     my_feedback: bool | None
+
+
+class AccountWorkflow(str, Enum):
+    """A workflow of one account, as it is written in an address."""
+
+    DEAL_REVIEW = "deal-review"
+    COMMITTEE_COVERAGE = "committee-coverage"
+    RE_ENGAGEMENT = "re-engagement"
+    CONSENSUS_KIT = "consensus-kit"
+
+    @property
+    def workflow(self) -> str:
+        """The name in agents.workflows."""
+        return self.name
+
+
+class WorkflowRequest(BaseModel):
+    member_id: UUID | None = Field(None, description="Recipient of a draft. Empty: chosen by rules")
+
+
+class WorkflowResponse(_BaseResponse):
+    """The latest finished result, and the state of a newer request."""
+
+    is_enabled: bool
+    state: str | None
+    error_code: str | None
+    run_id: UUID | None
+    created_at: datetime | None
+    cost_usd: float | None
+    model: str | None
+    output: dict[str, Any] | None
+    evidence: list[BriefEvidence]
+    has_newer_activity: bool
+    my_feedback: bool | None
+    conclusion: dict[str, Any] | None = Field(description="Of a deal review meeting")
+
+
+class ProposalResponse(_BaseResponse):
+    """Something that an agent proposes and a person decides."""
+
+    id: UUID
+    run_id: UUID
+    workflow: str
+    account_domain: str | None
+    action_id: UUID | None
+    kind: str
+    content: dict[str, Any]
+    content_hash: str = Field(description="Send it back to approve exactly this content")
+    version: int
+    editable: list[str]
+    edited_by: str | None
+    state: str
+    result: dict[str, Any]
+    is_mine: bool = Field(description="The caller approved this email and can mark it as sent")
+    evidence: list[BriefEvidence]
+    created_at: datetime
+    expires_at: datetime
+    decision: str | None
+    reason: str | None
+    decided_by: str | None
+    decided_at: datetime | None
+
+
+class ProposalHash(BaseModel):
+    content_hash: str = Field(min_length=64, max_length=64)
+
+
+class ProposalEdit(ProposalHash):
+    changes: dict[str, Any] = Field(min_length=1)
+
+
+class ProposalRejection(ProposalHash):
+    reason: Literal["WRONG_TIMING", "ALREADY_DONE", "MISSING_CONTEXT", "WRONG_DATA", "DISAGREE"]
+
+
+class ApprovalResponse(_BaseResponse):
+    state: str
+    decided_at: datetime
+    send_before: datetime | None = Field(None, description="For an email. Then the approval ends")
+    warning: str | None = None
+
+
+class ConclusionRequest(BaseModel):
+    """What a deal review meeting decided."""
+
+    decision: Literal["CONTINUE", "CHANGE_APPROACH", "PAUSE", "CLOSE_LOST"]
+    cause: Cause
+    loss_reason: (
+        Literal[
+            "NO_BUDGET",
+            "COMPETITOR",
+            "NO_DECISION",
+            "SPONSOR_LEFT",
+            "TIMING",
+            "PRODUCT_FIT",
+            "TOO_MUCH_CONTACT",
+            "OTHER",
+        ]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def _reason_only_for_a_loss(self) -> ConclusionRequest:
+        if (self.decision == "CLOSE_LOST") != (self.loss_reason is not None):
+            raise ValueError("loss_reason is needed for CLOSE_LOST, and only then")
+        return self
+
+
+class ContentRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=150)
+    body: str = Field(min_length=20, max_length=4000)
+    departments: list[
+        Literal[
+            "finance",
+            "technology",
+            "procurement",
+            "legal",
+            "marketing",
+            "sales",
+            "operations",
+            "people",
+            "product",
+        ]
+    ] = Field(default_factory=list, description="Empty: for everyone")
+
+
+class ContentResponse(_BaseResponse):
+    id: UUID
+    title: str
+    body: str
+    departments: list[str]
+    created_by: str
+    created_at: datetime

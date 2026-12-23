@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -64,6 +65,7 @@ _TASK_TYPE = {
     ActionType.DEAL_REVIEW: "TODO",
     ActionType.EXEC_ESCALATION: "CALL",
 }
+_AGENT_TASK_DUE = timedelta(days=2)
 _URGENT = (ActionType.DEAL_REVIEW, ActionType.EXEC_ESCALATION)
 
 
@@ -135,29 +137,74 @@ async def create_task(
     action = ActionType(row["action_type"])
     # The reference makes the task findable if HubSpot created it but the answer was lost
     subject = f"{ACTION_LABELS[action]}: {row['account_domain']} [harmoni {action_id[:8]}]"
-    if is_retry:
-        condition = {"propertyName": "hs_task_subject", "operator": "EQ", "value": subject}
-        existing = await client.search("tasks", ("hs_task_subject",), [[condition]])
-        if existing:
-            return str(existing[0]["id"])
-    companies = await find_companies(
-        client, [row["account_domain"], *row["aliases"]], ("hubspot_owner_id",)
-    )
-    company = next((c for found in companies.values() for c in found), None)
-    if company is None:
-        raise HubSpotError(f"HubSpot has no company with the domain {row['account_domain']}", 404)
-    owner = company["properties"].get("hubspot_owner_id")
     reason = "" if action == ActionType.COOLDOWN else f"{row['rationale']}\n\n"
-    return await client.create(
-        "tasks",
+    return await _task(
+        client,
+        [row["account_domain"], *row["aliases"]],
         {
             "hs_timestamp": str(int(row["expires_at"].timestamp() * 1000)),
             "hs_task_subject": subject,
             "hs_task_body": f"{reason}Accepted by {row['actor']}.\n"
             f"{app_url}/accounts/{row['account_domain']}",
-            "hs_task_status": "NOT_STARTED",
             "hs_task_priority": "HIGH" if action in _URGENT else "MEDIUM",
             "hs_task_type": _TASK_TYPE.get(action, "EMAIL"),
+        },
+        is_retry,
+    )
+
+
+async def create_agent_task(
+    db: TenantDatabase,
+    client: HubSpotClient,
+    proposal: dict[str, Any],
+    is_retry: bool,
+    app_url: str,
+) -> str:
+    """Create the task of an approved proposal. Returns the task's id."""
+    domain, content = proposal["account_domain"], proposal["content"]
+    async with db.acquire() as conn:
+        aliases = await conn.fetch(
+            "SELECT alias_domain FROM domain_aliases WHERE canonical_domain = $1", domain
+        )
+    due = datetime.now(UTC) + _AGENT_TASK_DUE
+    lines = "\n".join(f"- {html.escape(item)}" for item in content["items"])
+    return await _task(
+        client,
+        [domain, *(a["alias_domain"] for a in aliases)],
+        {
+            "hs_timestamp": str(int(due.timestamp() * 1000)),
+            "hs_task_subject": f"{content['title']}: {domain} [harmoni {proposal['id'][:8]}]",
+            "hs_task_body": f"{lines}\n\n{app_url}/accounts/{domain}",
+            "hs_task_priority": "HIGH",
+            "hs_task_type": "TODO",
+        },
+        is_retry,
+    )
+
+
+async def _task(
+    client: HubSpotClient, domains: list[str], properties: dict[str, str], is_retry: bool
+) -> str:
+    """Create a task for the owner of the company, or find the one of a lost answer."""
+    if is_retry:
+        condition = {
+            "propertyName": "hs_task_subject",
+            "operator": "EQ",
+            "value": properties["hs_task_subject"],
+        }
+        existing = await client.search("tasks", ("hs_task_subject",), [[condition]])
+        if existing:
+            return str(existing[0]["id"])
+    companies = await find_companies(client, domains, ("hubspot_owner_id",))
+    company = next((c for found in companies.values() for c in found), None)
+    if company is None:
+        raise HubSpotError(f"HubSpot has no company with the domain {domains[0]}", 404)
+    owner = company["properties"].get("hubspot_owner_id")
+    return await client.create(
+        "tasks",
+        {
+            **properties,
+            "hs_task_status": "NOT_STARTED",
             **({"hubspot_owner_id": owner} if owner else {}),
         },
         [

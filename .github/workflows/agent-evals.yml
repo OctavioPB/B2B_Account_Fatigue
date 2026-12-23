@@ -1,4 +1,4 @@
-# Measures the Account Brief with a real model when its prompt, model or code changes.
+# Measures each agent workflow with a real model when its prompt, model or code changes.
 # Costs money, so it runs only with keys and stops at a maximum.
 name: Agent evaluation
 
@@ -9,7 +9,7 @@ on:
     inputs:
       provider: { type: choice, options: [anthropic, openai], default: anthropic }
       repeat: { description: "Runs per case. 5 measures consistency", default: "1" }
-      max_cost: { description: "Maximum US dollars", default: "10" }
+      max_cost: { description: "Maximum US dollars per workflow", default: "5" }
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -20,15 +20,20 @@ permissions:
 
 jobs:
   evaluate:
-    name: Account Brief
+    name: ${{ matrix.workflow }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        workflow: [account-brief, deal-review, re-engagement, consensus-kit]
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       PROVIDER: ${{ inputs.provider || 'anthropic' }}
       REPEAT: ${{ inputs.repeat || '1' }}
-      MAX_COST: ${{ inputs.max_cost || '10' }}
+      WORKFLOW: ${{ matrix.workflow }}
+      MAX_COST: ${{ inputs.max_cost || '5' }}
     steps:
       - name: Look for keys
         id: keys
@@ -56,11 +61,11 @@ jobs:
         if: steps.keys.outputs.found
         run: |
           judge=$([ "$PROVIDER" = anthropic ] && echo openai || echo anthropic)
-          python -m agents.evals.run --provider "$PROVIDER" --judge "$judge" \
+          python -m agents.evals.run --workflow "$WORKFLOW" --provider "$PROVIDER" --judge "$judge" \
             --repeat "$REPEAT" --max-cost "$MAX_COST" --out eval-results.json
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.keys.outputs.found
         with:
-          name: eval-results
+          name: eval-results-${{ matrix.workflow }}
           path: eval-results.json

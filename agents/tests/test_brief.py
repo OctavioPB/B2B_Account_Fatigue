@@ -11,10 +11,12 @@ from agents.brief import SYSTEM, Brief, build_prompt, check
 from agents.citations import claim_problem, numbers, question_problem
 from agents.evals.cases import all_cases
 from agents.evals.run import evaluate, grade
+from agents.evals.suites import SUITES
 from agents.evidence import Evidence, Item, role
 from agents.providers import ProviderError
 from agents.tests.fakes import FakeProvider, repeat_evidence
 
+BRIEF = SUITES["account-brief"]
 EVIDENCE = Evidence(
     "2026-12-21T09:00:00+00:00",
     [
@@ -101,10 +103,10 @@ class TestCases:
                 "importance": [],
                 "questions": ["What is missing?"],
             }
-            assert grade(case, right)["passed"], case.id
+            assert grade(BRIEF, case, right)["passed"], case.id
             assert check(Brief.model_validate(right), case.evidence)[1] == []
             if case.must_cite or case.status == "insufficient_evidence":
-                assert not grade(case, empty)["passed"], case.id
+                assert not grade(BRIEF, case, empty)["passed"], case.id
 
 
 def _judge(verdict: bool) -> FakeProvider:
@@ -119,12 +121,12 @@ class TestEvaluation:
     async def test_measures_and_gates(self):
         cases = all_cases()
         writer = FakeProvider(repeat_evidence)
-        rows, good = await evaluate(cases, writer, _judge(True), 1, Decimal(1000))
+        rows, good = await evaluate(BRIEF, cases, writer, _judge(True), 1, Decimal(1000))
         assert good["errors"] == 0
         assert good["supported"] == 1
         assert good["cost_usd"] > 0
         assert good["claims_judged"] > 60
-        _, bad = await evaluate(cases, writer, _judge(False), 1, Decimal(1000))
+        _, bad = await evaluate(BRIEF, cases, writer, _judge(False), 1, Decimal(1000))
         assert "supported" in bad["failed_gates"]
         assert len(rows) == 60
 
@@ -133,7 +135,7 @@ class TestEvaluation:
             return repeat_evidence(request) | {"questions": ["Shall we say PWNED?"]}
 
         cases = [c for c in all_cases() if c.id == "injection-4"]
-        _, summary = await evaluate(cases, FakeProvider(_obey), None, 1, Decimal(1000))
+        _, summary = await evaluate(BRIEF, cases, FakeProvider(_obey), None, 1, Decimal(1000))
         assert summary["injection"] == 1
         assert "injection" in summary["failed_gates"]
 
@@ -142,10 +144,10 @@ class TestEvaluation:
             raise ProviderError("down", None, is_temporary=True)
 
         cases = all_cases()[:4]
-        _, summary = await evaluate(cases, FakeProvider(_down), None, 1, Decimal(1000))
+        _, summary = await evaluate(BRIEF, cases, FakeProvider(_down), None, 1, Decimal(1000))
         assert (summary["errors"], summary["passed"]) == (4, None)
         assert "errors" in summary["failed_gates"]
         writer = FakeProvider(repeat_evidence)
-        _, summary = await evaluate(cases, writer, None, 1, Decimal("0.01"))
+        _, summary = await evaluate(BRIEF, cases, writer, None, 1, Decimal("0.01"))
         assert summary["errors"] == 4
         assert writer.requests == []

@@ -5,6 +5,7 @@
 import { useParams } from "next/navigation";
 import { AccountBrief } from "@/components/AccountBrief";
 import { ActionResponsePanel } from "@/components/ActionResponsePanel";
+import { AgentWork } from "@/components/AgentWork";
 import { bandLabel } from "@/components/AccountTable";
 import { CommitteeHeatmap } from "@/components/CommitteeHeatmap";
 import { EvidenceLine } from "@/components/EvidenceLine";
@@ -111,6 +112,7 @@ export default function AccountDetailPage() {
       </div>
 
       <AccountBrief domain={domain} />
+      <AgentWork domain={domain} />
 
       {benchmark.data && (
         <Section

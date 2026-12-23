@@ -79,8 +79,18 @@ async def get_trace(action_id: UUID, db: _Db) -> dict[str, Any]:
         outcomes = await conn.fetch(
             "SELECT * FROM account_outcomes WHERE action_id = $1 ORDER BY horizon_days", action_id
         )
+        decisions = await conn.fetch(
+            """
+            SELECT p.kind, a.version, a.decision, a.reason, a.actor, a.created_at
+            FROM agent_runs r JOIN agent_proposals p ON p.run_id = r.id
+            JOIN agent_approvals a ON a.proposal_id = p.id
+            WHERE r.action_id = $1 ORDER BY a.created_at
+            """,
+            action_id,
+        )
     return {
         **dict(action),
+        "agent_decisions": [dict(d) for d in decisions],
         "inputs": json.loads(action["inputs"]) if action["inputs"] else None,
         "events": [dict(e) for e in events],
         "outcomes": [dict(o) for o in outcomes],

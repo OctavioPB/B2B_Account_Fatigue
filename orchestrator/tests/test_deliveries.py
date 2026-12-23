@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import httpx
 import pytest
 from cryptography.fernet import Fernet
 
+from agents.proposals import Kind
+from agents.runs import save_settings as save_agent_settings
 from governor import experiment
 from ingestion.hubspot import client as client_module
 from ingestion.hubspot.client import HubSpotClient, HubSpotError, Tokens
@@ -17,7 +20,9 @@ from orchestrator.actions import deliveries, worker
 from orchestrator.actions.hubspot import protected, publish_states
 from orchestrator.actions.settings import load_settings, save_settings
 from orchestrator.actions.slack import SlackConnections, alert, is_valid_signature
+from orchestrator.approvals import approve
 from orchestrator.decision_log import respond
+from orchestrator.tests.test_approvals import ANA, propose
 from pipelines.tests.test_transforms import add_account
 from storage import circuit_breakers
 from storage.circuit_breakers import CircuitBreaker, CircuitOpenError, CircuitState
@@ -196,6 +201,49 @@ class TestTasks:
         (delivery,) = await _deliveries(tenant_db)
         assert delivery["state"] == "FAILED"
         assert "no company" in delivery["error"]
+
+
+class TestAgentTasks:
+    async def _approved(self, db):
+        account, _ = await add_account(db)
+        content = {"title": "Deal review", "items": ["Who decides <now>?"]}
+        key, digest = await propose(db, Kind.CRM_TASK, content, account)
+        return key, digest
+
+    async def _result(self, db, key):
+        async with db.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT state, result::text AS result FROM agent_proposals WHERE id = $1::uuid", key
+            )
+        return row["state"], json.loads(row["result"])
+
+    async def test_only_an_approved_task_is_created_and_only_once(self, tenant_db, outside):
+        key, digest = await self._approved(tenant_db)
+        await outside.sender.run(tenant_db, await _soon())
+        assert outside.tasks == {}
+        await approve(tenant_db, key, digest, ANA)
+        outside.lose_answer = True
+        await outside.sender.run(tenant_db, await _soon())
+        await outside.sender.run(tenant_db, NOW + timedelta(hours=1))
+        (task,) = outside.tasks.values()
+        assert "Who decides &lt;now&gt;?" in task["hs_task_body"]
+        assert await self._result(tenant_db, key) == ("done", {"task_id": "900"})
+
+    async def test_level_two_creates_it_without_a_person(self, tenant_db, outside):
+        key, _ = await self._approved(tenant_db)
+        async with tenant_db.transaction() as conn:
+            await save_agent_settings(conn, True, Decimal(20), "Ana", {"CRM_TASK": 2})
+        await outside.sender.run(tenant_db, await _soon())
+        assert (await self._result(tenant_db, key))[0] == "done"
+
+    async def test_failure_is_shown(self, tenant_db, outside):
+        key, digest = await self._approved(tenant_db)
+        await approve(tenant_db, key, digest, ANA)
+        outside.status = 403
+        await outside.sender.run(tenant_db, await _soon())
+        state, result = await self._result(tenant_db, key)
+        assert state == "failed"
+        assert "403" in result["error"]
 
 
 class TestCompanyStatus:

@@ -10,7 +10,7 @@ import { useSession } from "@/lib/hooks/useLive";
 import { allows } from "@/lib/roles";
 import type { ActionEvent, ActionResponse, NBAActionType, NextBestAction, RejectionReason, ResponseType } from "@/lib/types";
 
-const REASONS: Record<RejectionReason, string> = {
+export const REASONS: Record<RejectionReason, string> = {
   WRONG_TIMING: "Wrong timing",
   ALREADY_DONE: "Already done",
   MISSING_CONTEXT: "Context is missing",

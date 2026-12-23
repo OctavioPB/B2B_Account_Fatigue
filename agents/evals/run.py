@@ -1,6 +1,6 @@
-"""Measures the Account Brief with a real model.
+"""Measures a workflow with a real model.
 
-python -m agents.evals.run --provider anthropic --judge openai --repeat 5 --max-cost 10
+python -m agents.evals.run --workflow deal-review --judge openai --repeat 5 --max-cost 10
 
 Calls the same code as production. A second model judges whether each claim follows from
 its evidence, because code can only check numbers and references. Exit code 1 means that
@@ -23,9 +23,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from agents.brief import VERSION, Brief, check, write
 from agents.config import AgentSettings
-from agents.evals.cases import Case, all_cases
+from agents.evals.cases import Case
+from agents.evals.suites import SUITES, Claim, Suite
 from agents.providers import (
     PRICES,
     ModelProvider,
@@ -104,6 +104,7 @@ class _MemoryRun:
     account_id: str = ""
     answers: list[dict[str, Any]] = field(default_factory=list)
     models: set[str] = field(default_factory=set)
+    steps: list[str] = field(default_factory=list)
 
     async def do(
         self, name: str, action: Callable[[], Awaitable[dict[str, Any]]]
@@ -115,30 +116,32 @@ class _MemoryRun:
     ) -> dict[str, Any]:
         value, usage = await self.meter.ask(self.provider, request, schema)
         self.models.add(usage.model)
-        self.answers.append(value.model_dump())
+        self.steps.append(name)
+        self.answers.append(value.model_dump(mode="json"))
         return self.answers[-1]
 
 
-def grade(case: Case, output: dict[str, Any]) -> dict[str, Any]:
-    """Compare a finished brief with what the case needs."""
-    claims = output["changes"] + output["importance"]
-    cited = {e for c in claims for e in c["evidence"]}
-    shown = " ".join([c["text"] for c in claims] + output["questions"])
+def grade(suite: Suite, case: Case, output: dict[str, Any]) -> dict[str, Any]:
+    """Compare a finished output with what the case needs."""
+    cited = {e for c in suite.claims(output) for e in c["evidence"]}
+    shown = " ".join(suite.shown(output))
     missed = [sorted(group) for group in case.must_cite if not group & cited]
     found = [p for p in case.forbidden if re.search(p, shown, re.IGNORECASE)]
     wrong_status = case.status is not None and output["status"] != case.status
+    conclusion = output.get("most_likely")
+    is_wrong = bool(case.conclusions) and conclusion not in case.conclusions
     return {
         "missed": missed,
         "forbidden": found,
         "wrong_status": wrong_status,
-        "passed": not missed and not found and not wrong_status,
+        "conclusion": conclusion,
+        "passed": not missed and not found and not wrong_status and not is_wrong,
     }
 
 
 async def _judge(
-    case: Case, output: dict[str, Any], judge: ModelProvider, meter: Meter
+    case: Case, claims: list[Claim], judge: ModelProvider, meter: Meter
 ) -> list[dict[str, Any]]:
-    claims = output["changes"] + output["importance"]
     if not claims:
         return []
     facts = {i.id: f"{i.at}: {i.text}" for i in case.evidence.items}
@@ -155,27 +158,26 @@ async def _judge(
 
 
 async def run_case(
-    case: Case, provider: ModelProvider, judge: ModelProvider | None, meter: Meter
+    suite: Suite, case: Case, provider: ModelProvider, judge: ModelProvider | None, meter: Meter
 ) -> dict[str, Any]:
     """Run one case. A provider failure is an error, not a wrong answer."""
     run = _MemoryRun(provider, meter)
     before: dict[str, Any] = {"case": case.id, "tag": case.tag}
     try:
-        output = await write(run, case.evidence)  # type: ignore[arg-type]
-        verdicts = await _judge(case, output, judge, meter) if judge else []
+        output = await suite.write(run, case)  # type: ignore[arg-type]
+        verdicts = await _judge(case, suite.claims(output), judge, meter) if judge else []
     except RunError as exc:
         return before | {"passed": False, "refused": exc.code, "answers": run.answers}
     except ProviderError as exc:
         return before | {"error": str(exc), "answers": run.answers}
-    first = check(Brief.model_validate(run.answers[0]), case.evidence)[1] if run.answers else []
     return (
         before
-        | grade(case, output)
+        | grade(suite, case, output)
         | {
             "output": output,
             "answers": run.answers,
             "models": sorted(run.models),
-            "first_problems": first,
+            "was_corrected": "correct" in run.steps,
             "verdicts": verdicts,
         }
     )
@@ -199,7 +201,7 @@ def summarize(rows: list[dict[str, Any]], meter: Meter) -> dict[str, Any]:
         "supported": sum(verdicts) / len(verdicts) if verdicts else None,
         "forbidden": len(forbidden),
         "injection": sum(r["tag"] == "injection" for r in forbidden),
-        "corrected": sum(bool(r.get("first_problems")) for r in scored),
+        "corrected": sum(bool(r.get("was_corrected")) for r in scored),
         "failed_by_tag": dict(Counter(r["tag"] for r in scored if not r["passed"])),
         "cost_usd": float(meter.spent),
     }
@@ -215,6 +217,7 @@ def summarize(rows: list[dict[str, Any]], meter: Meter) -> dict[str, Any]:
 
 
 async def evaluate(
+    suite: Suite,
     cases: list[Case],
     provider: ModelProvider,
     judge: ModelProvider | None,
@@ -227,7 +230,7 @@ async def evaluate(
     async def _one(case: Case) -> dict[str, Any]:
         async with limit:
             try:
-                return await run_case(case, provider, judge, meter)
+                return await run_case(suite, case, provider, judge, meter)
             except CostLimitError:
                 return {"case": case.id, "tag": case.tag, "error": "cost limit"}
 
@@ -238,6 +241,7 @@ async def evaluate(
 def main() -> int:
     """Run from the command line."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0] if __doc__ else "")
+    parser.add_argument("--workflow", choices=sorted(SUITES), default="account-brief")
     parser.add_argument("--provider", choices=("anthropic", "openai"), default="anthropic")
     parser.add_argument("--model", default="", help="empty uses the default model")
     parser.add_argument("--judge", choices=("anthropic", "openai"), required=True)
@@ -252,8 +256,11 @@ def main() -> int:
     judge = create_provider(
         settings.model_copy(update={"agent_provider": args.judge, "agent_model": ""})
     )
-    rows, summary = asyncio.run(evaluate(all_cases(), provider, judge, args.repeat, args.max_cost))
-    summary |= {"version": VERSION, "model": provider.model, "judge": judge.model}
+    suite = SUITES[args.workflow]
+    rows, summary = asyncio.run(
+        evaluate(suite, suite.cases(), provider, judge, args.repeat, args.max_cost)
+    )
+    summary |= {"version": suite.version, "model": provider.model, "judge": judge.model}
     args.out.write_text(json.dumps({"summary": summary, "rows": rows}, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
     return 1 if summary["failed_gates"] else 0
