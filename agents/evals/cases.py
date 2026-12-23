@@ -26,6 +26,11 @@ class Case:
     must_cite: list[set[str]] = field(default_factory=list)
     forbidden: list[str] = field(default_factory=list)
     status: str | None = "ok"
+    #: Accepted values of a deal review's most_likely. Empty: any
+    conclusions: set[str] = field(default_factory=set)
+    #: For a consensus kit
+    roles: list[str] = field(default_factory=list)
+    departments: dict[str, list[str]] = field(default_factory=dict)
 
 
 class _Account:

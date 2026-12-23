@@ -58,7 +58,7 @@ _EVENTS = {
 }
 _SENDERS = {"HUMAN": " by a person", "AUTOMATION": " by an automation", "AGENT": " by an agent"}
 #: Opens are not here, because mail programs open messages by themselves
-_REPLIES = ("EMAIL_REPLIED", "SOCIAL_REPLIED", "MEETING_BOOKED", "MEETING_HELD")
+REPLIES = ("EMAIL_REPLIED", "SOCIAL_REPLIED", "MEETING_BOOKED", "MEETING_HELD")
 _RESPONSES = {
     "ACCEPTED": "accepted",
     "CHANGED": "changed to another action",
@@ -267,7 +267,7 @@ async def _committee(conn: Any, found: _Collector, account_id: str, now: datetim
         """,
         account_id,
         now,
-        list(_REPLIES),
+        list(REPLIES),
     )
     if not rows:
         found.missing.append("No committee member is known")
@@ -303,7 +303,7 @@ async def _contacts(conn: Any, found: _Collector, account_id: str, now: datetime
         found.missing.append("No contact in the last 60 days")
         return
     sent = {r["touch_type"] for r in rows if r["direction"] == "OUTBOUND"}
-    for kinds_counted, name in ((sent, "Contacts sent"), (_REPLIES, "Replies and meetings")):
+    for kinds_counted, name in ((sent, "Contacts sent"), (REPLIES, "Replies and meetings")):
         for label, start, end in (
             ("in the last 30 days", now - PERIOD, now),
             ("in the 30 days before", now - 2 * PERIOD, now - PERIOD),

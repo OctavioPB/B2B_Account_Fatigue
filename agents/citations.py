@@ -5,12 +5,23 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from agents.evidence import Evidence, Item
 
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _CONTACT = re.compile(r"@|https?:|www\.|\b[\w-]+\.(?:com|net|org|io|co)\b", re.IGNORECASE)
 _REFERENCE = re.compile(r"\bE\d+\b")
 MAX_CLAIM = 300
+
+
+class Claim(BaseModel):
+    """A statement with its evidence."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(description="One sentence")
+    evidence: list[str] = Field(description="Ids of the items that support it, such as E3")
 
 
 def numbers(text: str) -> set[str]:
@@ -20,6 +31,16 @@ def numbers(text: str) -> set[str]:
         value = float(raw.replace(",", ""))
         found.add(f"{value:g}" if value != int(value) else str(int(value)))
     return found
+
+
+def numbers_missing(text: str, items: Iterable[Item]) -> list[str]:
+    """Return the numbers of a text that are not in these items."""
+    return sorted(numbers(text) - numbers(_text(items)))
+
+
+def addresses(text: str) -> bool:
+    """Whether a text has an email address or a link."""
+    return bool(_CONTACT.search(text))
 
 
 def _text(items: Iterable[Item]) -> str:
@@ -57,3 +78,14 @@ def question_problem(text: str, evidence: Evidence) -> str | None:
     if extra := numbers(text) - numbers(_text(evidence.items)):
         return f"has numbers that are not in the evidence: {', '.join(sorted(extra))}"
     return None
+
+
+def supported(claims: list[Claim], evidence: Evidence, problems: list[str]) -> list[Claim]:
+    """Return the claims that pass, and add what is wrong with the others to ``problems``."""
+    kept = []
+    for claim in claims:
+        if problem := claim_problem(claim.text, claim.evidence, evidence):
+            problems.append(f'"{claim.text}" {problem}')
+        else:
+            kept.append(claim)
+    return kept

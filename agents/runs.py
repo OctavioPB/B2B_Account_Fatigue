@@ -6,13 +6,14 @@ import json
 import re
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel
 
+from agents.proposals import MAX_LEVEL, Kind, Proposal, content_hash
 from agents.providers import (
     PRICES,
     ModelProvider,
@@ -31,6 +32,7 @@ MAX_ATTEMPTS = 3
 MAX_MODEL_CALLS = 4
 QUEUE_TIME = timedelta(hours=1)
 TRACE_TIME = timedelta(days=30)
+APPROVAL_TIME = timedelta(days=7)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"\+?\d[\d ()-]{8,}\d")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
@@ -60,8 +62,25 @@ def redact(text: str) -> str:
     return _PHONE.sub(lambda m: m[0] if _DATE.match(m[0]) else "[phone]", text)
 
 
-async def request_run(conn: Any, workflow: str, account_id: str, version: str, actor: str) -> str:
+async def request_run(
+    conn: Any,
+    workflow: str,
+    account_id: str | None,
+    version: str,
+    actor: str,
+    values: dict[str, Any] | None = None,
+    action_id: str | None = None,
+) -> str:
     """Queue a run, or return the one that is already waiting for this account.
+
+    Args:
+        conn: A tenant connection in a transaction.
+        workflow: A name in agents.workflows.
+        account_id: None for a run about the whole tenant.
+        version: Version of the workflow, for the trace.
+        actor: Who asked.
+        values: Choices of the person, such as the recipient.
+        action_id: The recommendation that the run belongs to.
 
     Raises:
         RunError: If the tenant has not turned agents on, or the budget is used.
@@ -73,9 +92,11 @@ async def request_run(conn: Any, workflow: str, account_id: str, version: str, a
         raise RunError("BUDGET", "This month's budget for agents is used")
     row = await conn.fetchrow(
         """
-        INSERT INTO agent_runs (workflow, account_id, version, requested_by, expires_at)
-        VALUES ($1, $2::uuid, $3, $4, NOW() + $5::interval)
-        ON CONFLICT (workflow, account_id) WHERE state IN ('queued', 'running') DO NOTHING
+        INSERT INTO agent_runs (workflow, account_id, version, requested_by, expires_at, input,
+                                action_id)
+        VALUES ($1, $2::uuid, $3, $4, NOW() + $5::interval, $6::jsonb, $7::uuid)
+        ON CONFLICT (workflow, (COALESCE(account_id, '00000000-0000-0000-0000-000000000000'::uuid)))
+            WHERE state IN ('queued', 'running') DO NOTHING
         RETURNING id::text
         """,
         workflow,
@@ -83,13 +104,15 @@ async def request_run(conn: Any, workflow: str, account_id: str, version: str, a
         version,
         actor,
         QUEUE_TIME,
+        json.dumps(values or {}),
+        action_id,
     )
     if row:
         return str(row["id"])
     return str(
         await conn.fetchval(
-            "SELECT id::text FROM agent_runs WHERE workflow = $1 AND account_id = $2::uuid "
-            "AND state IN ('queued', 'running')",
+            "SELECT id::text FROM agent_runs WHERE workflow = $1 "
+            "AND account_id IS NOT DISTINCT FROM $2::uuid AND state IN ('queued', 'running')",
             workflow,
             account_id,
         )
@@ -102,33 +125,70 @@ async def load_settings(conn: Any) -> dict[str, Any]:
         """
         SELECT COALESCE((SELECT is_enabled FROM agent_settings), FALSE) AS is_enabled,
                COALESCE((SELECT monthly_budget_usd FROM agent_settings), 20) AS monthly_budget_usd,
+               COALESCE((SELECT auto_deal_review FROM agent_settings), FALSE) AS auto_deal_review,
+               COALESCE((SELECT levels FROM agent_settings), '{}')::text AS levels,
                COALESCE((SELECT SUM(cost_usd) FROM agent_steps
                          WHERE started_at >= date_trunc('month', NOW(), 'UTC')), 0) AS spent_usd,
-               (SELECT COUNT(*) FROM agent_runs WHERE state = 'completed'
+               (SELECT COUNT(*) FROM agent_runs
+                WHERE state = 'completed' AND workflow = 'ACCOUNT_BRIEF'
                   AND created_at >= date_trunc('month', NOW(), 'UTC')) AS completed,
                (SELECT AVG(cost) FROM (
                     SELECT SUM(s.cost_usd) AS cost FROM agent_runs r
                     JOIN agent_steps s ON s.run_id = r.id
-                    WHERE r.state = 'completed'
+                    WHERE r.state = 'completed' AND r.workflow = 'ACCOUNT_BRIEF'
                       AND r.created_at >= date_trunc('month', NOW(), 'UTC')
                     GROUP BY r.id) c) AS average_cost_usd
         """
     )
-    return dict(row)
+    stored = json.loads(row["levels"])
+    # Nothing can be approved or used until an administrator allows it
+    levels = {k.value: min(stored.get(k.value, 0), MAX_LEVEL[k]) for k in Kind}
+    return {**dict(row), "levels": levels}
 
 
-async def save_settings(conn: Any, is_enabled: bool, budget: Decimal, actor: str) -> None:
-    """Change the switch and the budget. Runs that wait stop with the switch."""
+async def feedback_summary(conn: Any) -> list[dict[str, Any]]:
+    """Return how people rated each workflow in the last 90 days."""
+    rows = await conn.fetch(
+        """
+        SELECT r.workflow, COUNT(*) FILTER (WHERE f.is_useful) AS useful,
+               COUNT(*) FILTER (WHERE NOT f.is_useful) AS not_useful
+        FROM agent_feedback f JOIN agent_runs r ON r.id = f.run_id
+        WHERE f.created_at > NOW() - INTERVAL '90 days' GROUP BY r.workflow ORDER BY r.workflow
+        """
+    )
+    return [dict(r) for r in rows]
+
+
+async def save_settings(
+    conn: Any,
+    is_enabled: bool,
+    budget: Decimal,
+    actor: str,
+    levels: dict[str, int] | None = None,
+    auto_deal_review: bool = False,
+) -> None:
+    """Change the switch, the budget and the levels. Runs that wait stop with the switch.
+
+    Raises:
+        ValueError: If a level is not possible for its kind.
+    """
+    for kind, level in (levels or {}).items():
+        if not 0 <= level <= MAX_LEVEL[Kind(kind)]:
+            raise ValueError(f"{kind} supports levels 0 to {MAX_LEVEL[Kind(kind)]}")
     await conn.execute(
         """
-        INSERT INTO agent_settings (is_enabled, monthly_budget_usd, updated_by)
-        VALUES ($1, $2, $3)
+        INSERT INTO agent_settings (is_enabled, monthly_budget_usd, updated_by, levels,
+                                    auto_deal_review)
+        VALUES ($1, $2, $3, COALESCE($4::jsonb, '{}'), $5)
         ON CONFLICT (only_row) DO UPDATE SET is_enabled = $1, monthly_budget_usd = $2,
-            updated_by = $3, updated_at = NOW()
+            updated_by = $3, updated_at = NOW(), auto_deal_review = $5,
+            levels = agent_settings.levels || COALESCE($4::jsonb, '{}')
         """,
         is_enabled,
         budget,
         actor,
+        json.dumps(levels) if levels else None,
+        auto_deal_review,
     )
 
 
@@ -149,7 +209,8 @@ async def claim(db: TenantDatabase, now: datetime) -> dict[str, Any] | None:
                         WHERE (state = 'queued' AND next_attempt_at <= $1)
                            OR (state = 'running' AND locked_until <= $1)
                         ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING id::text, workflow, account_id::text, attempts, locked_by
+            RETURNING id::text, workflow, account_id::text, attempts, locked_by,
+                      input::text AS input
             """,
             now,
             uuid.uuid4(),
@@ -159,7 +220,12 @@ async def claim(db: TenantDatabase, now: datetime) -> dict[str, Any] | None:
 
 
 async def remove_old_traces(conn: Any, now: datetime) -> None:
-    """Delete prompts and answers after 30 days. Cost and results stay."""
+    """Delete prompts and answers after 30 days, and close proposals that nobody decided."""
+    await conn.execute(
+        "UPDATE agent_proposals SET state = 'expired' "
+        "WHERE state = 'waiting_approval' AND expires_at <= $1",
+        now,
+    )
     await conn.execute(
         "UPDATE agent_steps SET prompt = NULL, answer = NULL "
         "WHERE started_at < $1::timestamptz - $2::interval AND prompt IS NOT NULL",
@@ -178,6 +244,8 @@ class Run:
     account_id: str
     attempts: int
     lock: uuid.UUID
+    input: dict[str, Any] = field(default_factory=dict)
+    proposals: list[Proposal] = field(default_factory=list)
 
     async def _hold(self, conn: Any) -> None:
         """Stop if another worker took the run."""
@@ -310,9 +378,36 @@ class Run:
             )
 
     async def complete(self, output: dict[str, Any]) -> None:
-        """Store the result."""
+        """Store the result, and the proposals that the tenant's levels allow."""
         async with self.db.transaction() as conn:
             await self._hold(conn)
+            levels = (await load_settings(conn))["levels"]
+            allowed = [p for p in self.proposals if levels[p.kind.value] > 0]
+            # A new result replaces what nobody decided yet
+            await conn.execute(
+                "UPDATE agent_proposals p SET state = 'expired' "
+                "FROM agent_runs old, agent_runs new "
+                "WHERE new.id = $1::uuid AND old.id = p.run_id AND old.workflow = new.workflow "
+                "AND old.account_id IS NOT DISTINCT FROM new.account_id "
+                "AND p.state = 'waiting_approval'",
+                self.id,
+            )
+            for proposal in allowed:
+                key, content = str(uuid.uuid4()), proposal.content.model_dump(mode="json")
+                await conn.execute(
+                    """
+                    INSERT INTO agent_proposals (id, run_id, account_id, kind, content,
+                                                 content_hash, expires_at)
+                    SELECT $1::uuid, id, account_id, $3, $4::jsonb, $5, NOW() + $6::interval
+                    FROM agent_runs WHERE id = $2::uuid
+                    """,
+                    key,
+                    self.id,
+                    proposal.kind.value,
+                    json.dumps(content),
+                    content_hash(key, proposal.kind.value, content),
+                    APPROVAL_TIME,
+                )
             await conn.execute(
                 "UPDATE agent_runs SET state = 'completed', output = $2::jsonb, "
                 "finished_at = NOW(), locked_by = NULL WHERE id = $1::uuid",

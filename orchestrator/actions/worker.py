@@ -7,14 +7,17 @@ import contextlib
 import logging
 import signal
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 
 import httpx
 
+from agents.runs import load_settings as load_agent_settings
 from ingestion.hubspot.client import HubSpotClient, HubSpotError, HubSpotOAuth
 from ingestion.hubspot.connections import ConnectionStore, ReconnectRequiredError
+from orchestrator import approvals
 from orchestrator.actions import deliveries
-from orchestrator.actions.hubspot import create_task, protected, publish_states
+from orchestrator.actions.hubspot import create_agent_task, create_task, protected, publish_states
 from orchestrator.actions.settings import IntegrationSettings, load_settings
 from orchestrator.actions.slack import SlackClient, SlackConnections, SlackError, alert, escape
 from pipelines.reports.summary import as_text, send_email, weekly_summary
@@ -53,13 +56,14 @@ class Sender:
         now = now or datetime.now(UTC)
         async with db.transaction() as conn:
             choices = await load_settings(conn)
+            await approvals.approve_automatic(conn, (await load_agent_settings(conn))["levels"])
             await deliveries.enqueue(conn, choices, now)
             due = await deliveries.claim(conn, now)
         for delivery in due:
             external_id, error, is_final = None, None, False
             try:
                 external_id = await self._send(db, choices, delivery)
-            except _NotPossibleError as exc:
+            except (_NotPossibleError, approvals.ApprovalError) as exc:
                 error, is_final = str(exc), True
             except HubSpotError as exc:
                 # 404: there is no such company. It may be created later, so try again
@@ -68,7 +72,9 @@ class Sender:
                 error = str(exc) or type(exc).__name__
                 logger.warning("Delivery failed: %s %s", delivery["destination"], error)
             async with db.transaction() as conn:
-                await deliveries.finish(conn, delivery, now, external_id, error, is_final)
+                state = await deliveries.finish(conn, delivery, now, external_id, error, is_final)
+                if delivery["destination"] == "HUBSPOT_AGENT_TASK" and state != "PENDING":
+                    await approvals.finish_task(conn, delivery["key"], external_id, error)
         await self._publish(db, choices)
 
     async def _publish(self, db: TenantDatabase, choices: IntegrationSettings) -> None:
@@ -108,13 +114,19 @@ class Sender:
         self, db: TenantDatabase, choices: IntegrationSettings, delivery: dict[str, Any]
     ) -> str | None:
         kind, key = delivery["destination"], delivery["key"]
-        if kind == "HUBSPOT_TASK":
+        if kind in ("HUBSPOT_TASK", "HUBSPOT_AGENT_TASK"):
             hubspot = await self._hubspot_client(db.tenant)
             if hubspot is None:
                 raise _NotPossibleError("HubSpot is not connected")
             is_retry = delivery["attempts"] > 1
             url = self._settings.dashboard_url
-            task: str = await protected(lambda: create_task(db, hubspot, key, is_retry, url))
+            if kind == "HUBSPOT_AGENT_TASK":
+                async with db.transaction() as conn:
+                    proposal = await approvals.approved_task(conn, key)
+                call = partial(create_agent_task, db, hubspot, proposal, is_retry, url)
+            else:
+                call = partial(create_task, db, hubspot, key, is_retry, url)
+            task: str = await protected(call)
             return task
         if kind == "EMAIL_SUMMARY":
             await self._email(db, *key.split(":"))

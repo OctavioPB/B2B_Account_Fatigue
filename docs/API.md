@@ -147,18 +147,34 @@ Needs `FEATURE_MCP_SERVER=true`. The address is `<MCP_PUBLIC_URL>/mcp` (Streamab
 
 An administrator approves each agent in the dashboard. Set-up: [runbook](runbooks/integrations.md#agents).
 
-## Account Brief
+## Agent Workflows
 
-Needs `FEATURE_AGENT_WORKFLOWS=true` and the switch in Settings. Rules: [ADR 0010](adr/0010-agent-boundaries.md).
+Needs `FEATURE_AGENT_WORKFLOWS=true` and the switch in Settings. Rules: [ADR 0010](adr/0010-agent-boundaries.md) and [ADR 0014](adr/0014-approvals-and-autonomy.md).
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `POST` | `/v1/accounts/{domain}/brief` | Request a brief (`seller`). Returns the open request if there is one. `409` if agents are off |
 | `GET` | `/v1/accounts/{domain}/brief` | The latest finished brief with its evidence. `state` belongs to the latest request |
 | `POST` | `/v1/agents/runs/{id}/feedback` | `{"is_useful": false, "reason": "WRONG"}`. Reasons: `WRONG`, `NOTHING_NEW`, `MISSING`, `UNCLEAR` |
-| `GET`, `PUT` | `/v1/agents/settings` | Switch and monthly budget. Only `admin` can change them |
+| `GET`, `PUT` | `/v1/agents/settings` | Switch, monthly budget, `levels` per kind of proposal and `auto_deal_review`. Only `admin` can change them |
+| `GET`, `POST` | `/v1/accounts/{domain}/agents/{workflow}` | `deal-review`, `committee-coverage`, `re-engagement` or `consensus-kit`. A draft accepts `{"member_id": "..."}`. `409` if the level is 0 |
+| `POST` | `/v1/agents/runs/{id}/conclusion` | What a deal review meeting decided: `{"decision": "CLOSE_LOST", "cause": "SPONSOR_SILENT", "loss_reason": "NO_BUDGET"}`. `loss_reason` only for `CLOSE_LOST` |
+| `GET`, `POST` | `/v1/agents/data-quality` | Check of the data sources. Starting one needs `admin` |
+| `GET`, `POST`, `DELETE` | `/v1/agents/content` | Text for consensus kits. Changes need `revops` |
 
 An attempt ends after 3 minutes at most. Ask again every few seconds while `state` is `queued` or `running`.
+
+### Approvals
+
+Only a signed-in person with the role `seller` can decide. A data correction needs `admin`. Every decision sends the `content_hash` from the list, and `409` means that the content changed, the proposal is closed or the Governor blocked the contact.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/v1/agents/proposals` | What waits, with its evidence. `?history=true` returns the latest 200 |
+| `PUT` | `/v1/agents/proposals/{id}` | `{"content_hash": "...", "changes": {"subject": "..."}}`. Returns the new hash |
+| `POST` | `/v1/agents/proposals/{id}/approve` | Approve and carry out |
+| `POST` | `/v1/agents/proposals/{id}/reject` | `reason`: `WRONG_TIMING`, `ALREADY_DONE`, `MISSING_CONTEXT`, `WRONG_DATA`, `DISAGREE` |
+| `POST` | `/v1/agents/proposals/{id}/sent`, `/withdraw` | The approved email was sent, or was not. Only for the person who approved it |
 
 ## Webhook Events
 

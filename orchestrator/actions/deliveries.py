@@ -61,6 +61,14 @@ async def enqueue(conn: Any, settings: IntegrationSettings, now: datetime) -> No
             settings.hubspot_tasks_since,
             now - _MAX_AGE,
         )
+    # An approval is a request by itself, so this needs no other switch
+    await conn.execute(
+        """
+        INSERT INTO action_deliveries (destination, key)
+        SELECT 'HUBSPOT_AGENT_TASK', id::text FROM agent_proposals
+        WHERE kind = 'CRM_TASK' AND state = 'approved' ON CONFLICT DO NOTHING
+        """
+    )
     # Only on Monday, so that turning the summary on later does not send an old one
     if now.weekday() == 0 and now.hour >= _SUMMARY_HOUR:
         week = last_week(now).date().isoformat()
@@ -99,8 +107,8 @@ async def finish(
     external_id: str | None = None,
     error: str | None = None,
     is_final: bool = False,
-) -> None:
-    """Record the result, and plan the next attempt after a failure."""
+) -> str:
+    """Record the result, and plan the next attempt after a failure. Returns the state."""
     attempts = delivery["attempts"]
     if error is None:
         state = "SENT"
@@ -120,3 +128,4 @@ async def finish(
         now + timedelta(seconds=min(60 * 3 ** (attempts - 1), 7200)),
         now,
     )
+    return state

@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
-from agents.citations import claim_problem, question_problem
+from agents.citations import Claim, question_problem, supported
 from agents.evidence import Evidence, collect
 from agents.providers import ModelRequest
 from agents.runs import Run, RunError
@@ -45,15 +45,6 @@ account during a pause.
 """
 
 
-class Claim(BaseModel):
-    """A statement with its evidence."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    text: str = Field(description="One sentence")
-    evidence: list[str] = Field(description="Ids of the items that support it, such as E3")
-
-
 class Brief(BaseModel):
     """What the model returns."""
 
@@ -79,16 +70,8 @@ def check(brief: Brief, evidence: Evidence) -> tuple[Brief, list[str]]:
     """Return the parts that can be shown, and what is wrong with the others."""
     problems: list[str] = []
 
-    def _claims(claims: list[Claim]) -> list[Claim]:
-        kept = []
-        for claim in claims:
-            if problem := claim_problem(claim.text, claim.evidence, evidence):
-                problems.append(f'"{claim.text}" {problem}')
-            else:
-                kept.append(claim)
-        return kept[:_MAX_CLAIMS]
-
-    changes, importance = _claims(brief.changes), _claims(brief.importance)
+    changes = supported(brief.changes, evidence, problems)[:_MAX_CLAIMS]
+    importance = supported(brief.importance, evidence, problems)[:_MAX_CLAIMS]
     questions = []
     for question in brief.questions:
         if problem := question_problem(question, evidence):
@@ -102,6 +85,15 @@ def check(brief: Brief, evidence: Evidence) -> tuple[Brief, list[str]]:
         questions=questions[:_MAX_QUESTIONS],
     )
     return kept, problems
+
+
+def correction(prompt: str, draft: BaseModel, problems: list[str]) -> str:
+    """Ask for the whole answer again, with the reasons why parts were refused."""
+    return (
+        f"{prompt}\n\nYour earlier answer:\n{json.dumps(draft.model_dump())}\n\n"
+        "These parts were refused:\n- " + "\n- ".join(problems) + "\n\n"
+        "Return the whole answer again. Correct these parts or leave them out."
+    )
 
 
 def without_model(evidence: Evidence) -> Brief:
@@ -126,12 +118,8 @@ async def write(run: Run, evidence: Evidence) -> dict[str, Any]:
     draft = Brief.model_validate(await run.ask("write", ModelRequest(SYSTEM, prompt), Brief))
     brief, problems = check(draft, evidence)
     if problems:
-        correction = (
-            f"{prompt}\n\nYour earlier answer:\n{json.dumps(draft.model_dump())}\n\n"
-            "These parts were refused:\n- " + "\n- ".join(problems) + "\n\n"
-            "Return the whole brief again. Correct these parts or leave them out."
-        )
-        second = await run.ask("correct", ModelRequest(SYSTEM, correction), Brief)
+        again = correction(prompt, draft, problems)
+        second = await run.ask("correct", ModelRequest(SYSTEM, again), Brief)
         brief, problems = check(Brief.model_validate(second), evidence)
     if brief.status == "ok" and not brief.changes:
         raise RunError("UNSUPPORTED", "The claims were not supported by the evidence")

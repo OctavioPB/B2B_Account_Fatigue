@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import uuid
@@ -100,6 +101,18 @@ def two_tenants(postgres_url, make_tenant):
         )
         ids["run_id"] = str(cursor.fetchone()[0])
         cursor.execute(
+            f"INSERT INTO {b.schema_name}.agent_proposals (run_id, kind, content, content_hash, "
+            "expires_at) VALUES (%s, 'CRM_TASK', %s, 'x', NOW() + INTERVAL '1 day') RETURNING id",
+            (ids["run_id"], json.dumps({"title": MARKER, "items": [MARKER]})),
+        )
+        ids["proposal_id"] = str(cursor.fetchone()[0])
+        cursor.execute(
+            f"INSERT INTO {b.schema_name}.approved_content (title, body, created_by) "
+            "VALUES (%s, %s, 'x') RETURNING id",
+            (MARKER, MARKER),
+        )
+        ids["content_id"] = str(cursor.fetchone()[0])
+        cursor.execute(
             f"INSERT INTO {b.schema_name}.tenant_playbooks (version, settings, note, created_by) "
             "VALUES (1, '{}', %s, 'x')",
             (MARKER,),
@@ -173,8 +186,19 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "authorization": {"request": "x", "approve": True},
         "/v1/agents/settings": {"is_enabled": True, "monthly_budget_usd": 1},
         "feedback": {"is_useful": True},
+        "conclusion": {"decision": "CONTINUE", "cause": "OTHER"},
+        "content": {"title": "Security", "body": "Data is encrypted in transit and at rest."},
+        "{proposal_id}": {"content_hash": "0" * 64, "changes": {"title": "x"}},
+        "approve": {"content_hash": "0" * 64},
+        "reject": {"content_hash": "0" * 64, "reason": "DISAGREE"},
     }
-    values = {**ids, "domain": DOMAIN, "month": "2026-12", "figure": "contacts"}
+    values = {
+        **ids,
+        "domain": DOMAIN,
+        "month": "2026-12",
+        "figure": "contacts",
+        "workflow": "deal-review",
+    }
     reached = []
     with caplog.at_level(logging.INFO):
         for method, template in _routes(app):

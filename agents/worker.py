@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 import signal
-from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import Any
 
-from agents import brief
 from agents.config import AgentSettings
 from agents.providers import ModelProvider, create_provider
 from agents.runs import (
@@ -22,14 +20,12 @@ from agents.runs import (
     claim,
     remove_old_traces,
 )
+from agents.workflows import WORKFLOWS, start_automatic
 from storage.tenancy import TenantDatabase, TenantDirectory, create_pool
 
 logger = logging.getLogger(__name__)
 
 _INTERVAL = 3.0
-WORKFLOWS: dict[str, Callable[[Run, TenantDatabase], Awaitable[dict[str, Any]]]] = {
-    brief.WORKFLOW: brief.execute
-}
 
 
 async def run_next(
@@ -39,12 +35,20 @@ async def run_next(
     row = await claim(db, now or datetime.now(UTC))
     if row is None:
         return False
-    run = Run(db, provider, row["id"], row["account_id"], row["attempts"], row["locked_by"])
+    run = Run(
+        db,
+        provider,
+        row["id"],
+        row["account_id"],
+        row["attempts"],
+        row["locked_by"],
+        json.loads(row["input"]),
+    )
     try:
         if run.attempts > MAX_ATTEMPTS:
             raise RunError("INTERNAL", "The run stopped several times")
         async with asyncio.timeout(RUN_SECONDS):
-            output = await WORKFLOWS[row["workflow"]](run, db)
+            output = await WORKFLOWS[row["workflow"]].execute(run, db)
         await run.complete(output)
         logger.info("Agent run completed: tenant=%s run=%s", db.tenant.slug, run.id)
     except LostRunError:
@@ -88,6 +92,7 @@ async def main() -> int:
                 if not await run_next(db, provider):
                     async with db.transaction() as conn:
                         await remove_old_traces(conn, datetime.now(UTC))
+                        await start_automatic(conn, datetime.now(UTC))
                 if stop.is_set():
                     break
         except Exception:  # keep running through a database outage

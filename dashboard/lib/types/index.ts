@@ -551,14 +551,29 @@ export interface AgentSettings {
   spent_usd: number;
   completed: number;
   average_cost_usd: number | null;
+  levels: Record<ProposalKind, number>;
+  max_levels: Record<ProposalKind, number>;
+  auto_deal_review: boolean;
+  feedback: { workflow: string; useful: number; not_useful: number }[];
 }
+
+export type AgentSettingsChange = Pick<AgentSettings, "is_enabled" | "monthly_budget_usd" | "levels" | "auto_deal_review">;
 
 export interface BriefClaim {
   text: string;
   evidence: string[];
 }
 
-export interface AccountBrief {
+export interface AgentEvidence {
+  id: string;
+  text: string;
+  at: string;
+  source: string;
+  source_ids: string[];
+}
+
+/** The latest finished result, and the state of a newer request. */
+export interface AgentRun {
   is_enabled: boolean;
   state: "queued" | "running" | "completed" | "failed" | "expired" | null;
   error_code: string | null;
@@ -566,10 +581,124 @@ export interface AccountBrief {
   created_at: string | null;
   cost_usd: number | null;
   model: string | null;
-  brief: { status: "ok" | "insufficient_evidence"; changes: BriefClaim[]; importance: BriefClaim[]; questions: string[] } | null;
-  evidence: { id: string; text: string; at: string; source: string; source_ids: string[] }[];
+  evidence: AgentEvidence[];
   has_newer_activity: boolean;
   my_feedback: boolean | null;
+}
+
+export interface AccountBrief extends AgentRun {
+  brief: { status: "ok" | "insufficient_evidence"; changes: BriefClaim[]; importance: BriefClaim[]; questions: string[] } | null;
+}
+
+export type DealCause =
+  | "TOO_MANY_CONTACTS"
+  | "SPONSOR_SILENT"
+  | "OPT_OUT"
+  | "DEAL_DELAYED"
+  | "FEW_CONTACTS_KNOWN"
+  | "LOW_INTEREST"
+  | "NO_REAL_PROBLEM"
+  | "OTHER";
+export type DealDecision = "CONTINUE" | "CHANGE_APPROACH" | "PAUSE" | "CLOSE_LOST";
+export type LossReason =
+  | "NO_BUDGET"
+  | "COMPETITOR"
+  | "NO_DECISION"
+  | "SPONSOR_LEFT"
+  | "TIMING"
+  | "PRODUCT_FIT"
+  | "TOO_MUCH_CONTACT"
+  | "OTHER";
+
+export interface Conclusion {
+  decision: DealDecision;
+  cause: DealCause;
+  loss_reason?: LossReason | null;
+}
+
+export interface DealReview extends AgentRun {
+  output: {
+    status: "ok" | "insufficient_evidence";
+    explanations: { cause: DealCause; statement: string; evidence_for: BriefClaim[]; evidence_against: BriefClaim[]; settled_by: string }[];
+    most_likely: DealCause | "UNCLEAR";
+    missing: string[];
+    agenda: string[];
+  } | null;
+  conclusion: (Conclusion & { actor: string; created_at: string }) | null;
+}
+
+interface PersonFinding {
+  role: string;
+  member_id: string;
+  evidence: string[];
+}
+
+export interface Coverage extends AgentRun {
+  output: {
+    status: "ok" | "insufficient_evidence";
+    known: number;
+    missing_departments: string[];
+    has_senior: boolean;
+    silent: PersonFinding[];
+    unreachable: PersonFinding[];
+  } | null;
+}
+
+export interface PreparedText extends AgentRun {
+  output: { status: "ok" | "insufficient_evidence" | "nobody_reachable"; role?: string; roles?: string[] } | null;
+}
+
+export interface DataCheck extends AgentRun {
+  output: {
+    status: "ok" | "problems";
+    findings: { code: string; source: string; fix: string; evidence: string[] }[];
+  } | null;
+}
+
+export type ProposalKind = "CRM_TASK" | "COMMITTEE_UPDATE" | "MESSAGE_DRAFT" | "CONTENT_KIT" | "DATA_FIX";
+
+export interface KitPiece {
+  role: string;
+  points: BriefClaim[];
+}
+
+type ProposalContent =
+  | { kind: "CRM_TASK"; content: { title: string; items: string[] } }
+  | { kind: "COMMITTEE_UPDATE"; content: { member_id: string; role: string; change: "DEACTIVATE" | "REACTIVATE"; reason: "BOUNCED" | "REPLIED" } }
+  | { kind: "MESSAGE_DRAFT"; content: { member_id: string; role: string; subject: string; body: string } }
+  | { kind: "CONTENT_KIT"; content: { summary: BriefClaim[]; pieces: KitPiece[] } }
+  | { kind: "DATA_FIX"; content: { fix: "IMPORT_AGAIN"; object_types: string[] } };
+
+export type Proposal = ProposalContent & {
+  id: string;
+  run_id: string;
+  workflow: string;
+  account_domain: string | null;
+  action_id: string | null;
+  /** Sent back with a decision, so that it counts only for the text on the screen. */
+  content_hash: string;
+  version: number;
+  editable: string[];
+  edited_by: string | null;
+  state: "waiting_approval" | "approved" | "rejected" | "done" | "failed" | "expired";
+  result: { send_before?: string; warning?: string | null; error?: string };
+  is_mine: boolean;
+  evidence: AgentEvidence[];
+  created_at: string;
+  expires_at: string;
+  decision: "APPROVED" | "REJECTED" | "WITHDRAWN" | null;
+  reason: RejectionReason | null;
+  decided_by: string | null;
+  decided_at: string | null;
+};
+
+export interface ApprovedContent {
+  id: string;
+  title: string;
+  body: string;
+  departments: string[];
+  created_by: string;
+  created_at: string;
 }
 
 export type BriefProblem = "WRONG" | "NOTHING_NEW" | "MISSING" | "UNCLEAR";
