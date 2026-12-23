@@ -26,6 +26,7 @@ from governor.reconcile import match_contacts
 from orchestrator.decision_log import record_outcomes
 from pipelines.transforms.fatigue import run_fatigue
 from pipelines.transforms.intent import run_intent
+from pipelines.transforms.learning import run_learning
 from pipelines.transforms.nba import run_nba
 from storage.config import get_storage_settings
 from storage.tenancy import Tenant, TenantDatabase, TenantDirectory, TenantError, create_pool
@@ -114,7 +115,8 @@ def run_dbt(tenant: Tenant, *args: str) -> None:
 
 
 async def _fatigue(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
-    return await run_fatigue(db, cache, as_of)
+    is_enabled = get_storage_settings().feature_recovery_model
+    return await run_fatigue(db, cache, as_of, with_recovery=is_enabled)
 
 
 async def _scores(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
@@ -132,6 +134,10 @@ async def _nba(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int
         }
 
 
+async def _learn(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
+    return await run_learning(db, as_of)
+
+
 async def _dbt(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
     await asyncio.to_thread(run_dbt, db.tenant, "build")
     return {"built": 1}
@@ -143,6 +149,7 @@ JOBS: dict[str, Callable[[TenantDatabase, Any, datetime], Awaitable[dict[str, in
     "intent": _scores,
     "nba": _nba,
     "dbt": _dbt,
+    "learn": _learn,
 }
 
 
@@ -180,8 +187,8 @@ def main() -> int:
 
     failed = False
     as_of = datetime.now(UTC)
-    # dbt needs its own installation, so "all" means the scoring jobs
-    names = [n for n in JOBS if n != "dbt"] if args.job == "all" else [args.job]
+    # dbt needs its own installation, and learning is weekly, so "all" means the scoring jobs
+    names = [n for n in JOBS if n not in ("dbt", "learn")] if args.job == "all" else [args.job]
     for tenant in [args.tenant] if args.tenant else list_tenants():
         try:
             for name in names:

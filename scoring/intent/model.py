@@ -9,7 +9,7 @@ already encoded as features in the AccountFeatureVector; no manual bonus
 is applied here.
 
 Artifact lifecycle:
-    - ``train.py`` trains and saves the model to ``artifacts/intent_model.joblib``
+    - ``train.py`` trains and saves the model to ``artifacts/intent_model.json``
     - ``IntentNetworkModel.load(path)`` restores it at runtime
     - ``IntentNetworkModel.predict(fv)`` requires the model to be loaded
     - Tests use ``IntentNetworkModel.from_training_run(X, y)`` to build
@@ -26,14 +26,16 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-from scoring.models import AccountFeatureVector, IntentScore
+from scoring.logistic import LogisticModel
+from scoring.models import FEATURE_NAMES, AccountFeatureVector, IntentScore
+from scoring.uncertainty import assess
 
 logger = logging.getLogger(__name__)
 
-MODEL_VERSION = "1.0.0"
+MODEL_VERSION = "2.0.0"
 
 _ARTIFACTS_DIR = os.path.join(os.path.dirname(__file__), "artifacts")
-_DEFAULT_MODEL_PATH = os.path.join(_ARTIFACTS_DIR, "intent_model.joblib")
+_DEFAULT_MODEL_PATH = os.path.join(_ARTIFACTS_DIR, "intent_model.json")
 
 
 class IntentNetworkModel:
@@ -53,7 +55,9 @@ class IntentNetworkModel:
     MODEL_VERSION: ClassVar[str] = MODEL_VERSION
 
     def __init__(self) -> None:
-        self._pipeline: Any = None  # sklearn Pipeline once loaded
+        self._pipeline: Any = None  # a LogisticModel once fitted or loaded
+        self.version = MODEL_VERSION
+        self.data_source = "SYNTHETIC"
 
     # ------------------------------------------------------------------
     # Construction
@@ -70,28 +74,31 @@ class IntentNetworkModel:
         instance._fit(X, y)
         return instance
 
+    @classmethod
+    def from_model(cls, model: LogisticModel, version: str, data_source: str) -> IntentNetworkModel:
+        """Wrap a model from the registry."""
+        instance = cls()
+        instance._pipeline, instance.version, instance.data_source = model, version, data_source
+        return instance
+
     # ------------------------------------------------------------------
     # Persistence
     # ------------------------------------------------------------------
 
     def save(self, path: str = _DEFAULT_MODEL_PATH) -> None:
-        """Serialise the fitted pipeline to disk using joblib."""
-        import joblib
-
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        joblib.dump(self._pipeline, path)
+        """Serialise the fitted pipeline to disk."""
+        self._require_fitted()
+        self._pipeline.save(path)
         logger.info("IntentNetworkModel saved to %s", path)
 
     def load(self, path: str = _DEFAULT_MODEL_PATH) -> None:
         """Load a pre-fitted pipeline from disk."""
-        import joblib
-
         if not os.path.exists(path):
             raise FileNotFoundError(
                 f"Intent model artifact not found at {path}. "
                 "Run scoring/intent/train.py to generate it."
             )
-        self._pipeline = joblib.load(path)
+        self._pipeline = LogisticModel.load(path, FEATURE_NAMES)
         logger.info("IntentNetworkModel loaded from %s", path)
 
     # ------------------------------------------------------------------
@@ -110,26 +117,16 @@ class IntentNetworkModel:
         Raises:
             RuntimeError: If the model has not been loaded or trained.
         """
-        self._require_fitted()
-        X = np.array([fv.to_feature_array()])
-        prob = float(self._pipeline.predict_proba(X)[0, 1])
-        score = _probability_to_score(prob)
-        confidence = _compute_confidence(fv)
-        breakdown = _build_intent_breakdown(fv, prob)
-        return IntentScore(
-            account_id=fv.account_id,
-            account_domain=fv.account_domain,
-            score=score,
-            confidence=confidence,
-            signal_breakdown=breakdown,
-            model_version=MODEL_VERSION,
-        )
+        return self.predict_batch([fv])[0]
 
-    def predict_batch(self, feature_vectors: list[AccountFeatureVector]) -> list[IntentScore]:
+    def predict_batch(
+        self, feature_vectors: list[AccountFeatureVector], high_intent: float = 70.0
+    ) -> list[IntentScore]:
         """Predict intent scores for a batch of accounts.
 
         Args:
             feature_vectors: List of feature vectors (one per account).
+            high_intent: Lowest score that counts as high intent.
 
         Returns:
             List of IntentScore objects in the same order.
@@ -139,16 +136,23 @@ class IntentNetworkModel:
             return []
         X = np.array([fv.to_feature_array() for fv in feature_vectors])
         probs = self._pipeline.predict_proba(X)[:, 1]
+        lows, highs = self._pipeline.predict_range(X)
         return [
             IntentScore(
                 account_id=fv.account_id,
                 account_domain=fv.account_domain,
                 score=_probability_to_score(float(prob)),
                 confidence=_compute_confidence(fv),
-                signal_breakdown=_build_intent_breakdown(fv, float(prob)),
-                model_version=MODEL_VERSION,
+                signal_breakdown=_build_intent_breakdown(fv, float(prob))
+                | {
+                    "evidence": assess(
+                        fv, float(low) * 100, float(high) * 100, lambda s: s >= high_intent
+                    ),
+                    "trained_on": self.data_source,
+                },
+                model_version=self.version,
             )
-            for fv, prob in zip(feature_vectors, probs, strict=True)
+            for fv, prob, low, high in zip(feature_vectors, probs, lows, highs, strict=True)
         ]
 
     # ------------------------------------------------------------------
@@ -156,25 +160,8 @@ class IntentNetworkModel:
     # ------------------------------------------------------------------
 
     def _fit(self, X: np.ndarray, y: np.ndarray) -> None:
-        from sklearn.linear_model import LogisticRegression
-        from sklearn.pipeline import Pipeline
-        from sklearn.preprocessing import StandardScaler
-
-        self._pipeline = Pipeline(
-            [
-                ("scaler", StandardScaler()),
-                (
-                    "clf",
-                    LogisticRegression(
-                        max_iter=1000,
-                        class_weight="balanced",
-                        random_state=42,
-                        C=1.0,
-                    ),
-                ),
-            ]
-        )
-        self._pipeline.fit(X, y)
+        # Rows must be in time order: the last quarter calibrates the probabilities
+        self._pipeline = LogisticModel.train(X, y, C=1.0)
 
     def _require_fitted(self) -> None:
         if self._pipeline is None:

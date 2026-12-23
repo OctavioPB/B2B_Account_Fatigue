@@ -113,13 +113,13 @@ class AccountReader:
             row = await conn.fetchrow(
                 """
                 SELECT account_domain, score AS intent_score, COALESCE(confidence, 0) AS confidence,
-                       computed_at
+                       signal_breakdown::text, computed_at
                 FROM account_scores WHERE account_id = $1 AND score_type = 'INTENT'
                 ORDER BY computed_at DESC LIMIT 1
                 """,
                 account_id,
             )
-        return dict(row) if row else None
+        return _score(row) if row else None
 
     async def churn(self, account_id: Any) -> dict[str, Any] | None:
         """Return the latest churn prediction."""
@@ -134,7 +134,7 @@ class AccountReader:
                 """,
                 account_id,
             )
-        return _decode(row, "signal_breakdown") if row else None
+        return _score(row) if row else None
 
     async def current_action(self, account_id: Any) -> dict[str, Any] | None:
         """Return the active Next Best Action."""
@@ -247,3 +247,15 @@ class AccountReader:
                 domain,
             )
         return [dict(r) for r in rows]
+
+
+def _score(row: Any) -> dict[str, Any]:
+    """Move what describes the certainty of a score out of the breakdown.
+
+    Scores from before migration 0009 do not have it.
+    """
+    score = _decode(row, "signal_breakdown")
+    breakdown = score["signal_breakdown"] or {}
+    for key in ("evidence", "trained_on", "time_to_loss"):
+        score[key] = breakdown.pop(key, None)
+    return score

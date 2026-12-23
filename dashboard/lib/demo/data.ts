@@ -6,6 +6,7 @@ import type {
   AccountSummary,
   AccountFatigueScore,
   IntentScore,
+  ScoreEvidence,
   ChurnPrediction,
   NextBestAction,
   AccountListResponse,
@@ -66,13 +67,24 @@ function fatigue(
   };
 }
 
+function certainty(domain: string, value: number, spread: number, max: number): ScoreEvidence {
+  const isPoor = domain === "veridian.com";
+  const width = isPoor ? spread * 3 : spread;
+  return {
+    low: Math.max(0, value - width),
+    high: Math.min(max, value + width),
+    status: isPoor ? "insufficient" : "enough",
+    missing: isPoor ? ["FEW_SIGNALS", "ROLES_UNKNOWN"] : [],
+  };
+}
+
 function intent(domain: string, score: number): IntentScore {
-  return { account_domain: domain, intent_score: score, confidence: 0.74 + (score % 20) / 100, computed_at: H(1) };
+  return { account_domain: domain, intent_score: score, confidence: 0.74 + (score % 20) / 100, evidence: certainty(domain, score, 9, 100), trained_on: "SYNTHETIC", computed_at: H(1) };
 }
 
 function churn(domain: string, prob: number): ChurnPrediction {
   const risk = prob >= 0.75 ? "CRITICAL" : prob >= 0.5 ? "HIGH" : prob >= 0.2 ? "MEDIUM" : "LOW";
-  return { account_domain: domain, churn_probability: prob, risk_level: risk, is_high_risk: prob >= 0.5, signal_breakdown: {}, computed_at: H(1) };
+  return { account_domain: domain, churn_probability: prob, risk_level: risk, is_high_risk: prob >= 0.5, signal_breakdown: {}, evidence: certainty(domain, prob, 0.08, 1), trained_on: "SYNTHETIC", computed_at: H(1) };
 }
 
 function nba(

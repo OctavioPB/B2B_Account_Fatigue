@@ -11,6 +11,8 @@ import { CommitteeHeatmap } from "@/components/CommitteeHeatmap";
 import { EvidenceLine } from "@/components/EvidenceLine";
 import { FatigueScoreBadge } from "@/components/FatigueScoreBadge";
 import { NBAActionCard } from "@/components/NBAActionCard";
+import { RecoveryPanel } from "@/components/RecoveryPanel";
+import { ScoreNote, ScoreValue } from "@/components/ScoreCertainty";
 import { SignalTimeline } from "@/components/SignalTimeline";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Card, LoadError, Notice, Page, Section, StatCard, Unknown } from "@/components/ui";
@@ -23,6 +25,9 @@ const grid = (min: number): React.CSSProperties => ({
   gap: 16,
   marginBottom: 20,
 });
+
+const points = (value: number) => String(Math.round(value));
+const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 export default function AccountDetailPage() {
   const params = useParams<{ domain: string }>();
@@ -68,14 +73,21 @@ export default function AccountDetailPage() {
         />
         <StatCard
           label="Intent score"
-          value={intent ? Math.round(intent.intent_score) : <Unknown />}
-          note={intent && `${Math.round(intent.confidence * 100)}% confidence`}
+          value={intent ? <ScoreValue value={intent.intent_score} evidence={intent.evidence} format={points} /> : <Unknown />}
+          note={intent && <ScoreNote score={intent} format={points} />}
         />
         <StatCard
           label="Churn probability"
           accent={churn?.is_high_risk ? "#E03448" : "var(--gold)"}
-          value={churn ? `${Math.round(churn.churn_probability * 100)}%` : <Unknown />}
-          note={churn && `${churn.risk_level.charAt(0)}${churn.risk_level.slice(1).toLowerCase()} risk`}
+          value={churn ? <ScoreValue value={churn.churn_probability} evidence={churn.evidence} format={percent} /> : <Unknown />}
+          note={
+            churn && (
+              <ScoreNote score={churn} format={percent}>
+                {churn.evidence?.status !== "insufficient" && <div>{`${churn.risk_level.charAt(0)}${churn.risk_level.slice(1).toLowerCase()} risk`}</div>}
+                {churn.time_to_loss && <div>{`Open deal lost within 8 weeks: ${percent(churn.time_to_loss.within_weeks["8"] ?? 0)}`}</div>}
+              </ScoreNote>
+            )
+          }
         />
       </div>
       <EvidenceLine dataAsOf={data.data_as_of} coverage={data.signal_coverage} />
@@ -111,6 +123,7 @@ export default function AccountDetailPage() {
         </Section>
       </div>
 
+      <RecoveryPanel domain={domain} />
       <AccountBrief domain={domain} />
       <AgentWork domain={domain} />
 

@@ -73,12 +73,33 @@ class FatigueScoreResponse(_BaseResponse):
     computed_at: datetime
 
 
+class ScoreEvidence(_BaseResponse):
+    """How sure a score is. The unit is the one of the score."""
+
+    low: float
+    high: float
+    status: Literal["enough", "borderline", "insufficient"]
+    missing: list[str] = Field(
+        default_factory=list,
+        description="NO_RECENT_SIGNALS | FEW_SIGNALS | FEW_ACTIVE_PEOPLE | ROLES_UNKNOWN",
+    )
+
+
+class TimeToLoss(_BaseResponse):
+    """Probability that an open deal is lost within a number of weeks."""
+
+    within_weeks: dict[str, float]
+    median_week: int | None = None
+
+
 class IntentScoreResponse(_BaseResponse):
     account_domain: str
     intent_score: float = Field(ge=0.0, le=100.0, description="0–100 account-level intent score")
     data_as_of: datetime | None = None
     signal_coverage: SignalCoverage | None = None
     confidence: float = Field(ge=0.0, le=1.0)
+    evidence: ScoreEvidence | None = None
+    trained_on: str | None = Field(None, description="SYNTHETIC | TENANT")
     computed_at: datetime
 
 
@@ -88,7 +109,55 @@ class ChurnPredictionResponse(_BaseResponse):
     risk_level: str = Field(description="LOW | MEDIUM | HIGH | CRITICAL")
     is_high_risk: bool
     signal_breakdown: dict[str, Any] = Field(default_factory=dict)
+    evidence: ScoreEvidence | None = None
+    trained_on: str | None = Field(None, description="SYNTHETIC | TENANT")
+    time_to_loss: TimeToLoss | None = None
     computed_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Recovery
+# ---------------------------------------------------------------------------
+
+
+class RecoveryForecast(_BaseResponse):
+    """Contact load and the expected date. The ranges hold 80% of the probability."""
+
+    level: float = Field(description="0-100. An account at its usual contact rate is at 50")
+    level_low: float
+    level_high: float
+    half_life_days: float
+    ready_at: datetime
+    ready_low: datetime
+    ready_high: datetime
+
+
+class RecoveryPoint(_BaseResponse):
+    at: datetime
+    level: float
+    low: float
+    high: float
+
+
+class RecoveryResponse(_BaseResponse):
+    account_domain: str
+    model_version: str = Field(description="'built-in' has hand-set values")
+    is_learned: bool = Field(description="The half-life was learned from this account's replies")
+    sets_pauses: bool = Field(description="False: pauses keep the fixed length of the playbook")
+    ready_level: float
+    current: RecoveryForecast
+    curve: list[RecoveryPoint]
+    without_plan: RecoveryForecast | None = None
+    with_plan: RecoveryForecast | None = None
+
+
+class PlannedContact(BaseModel):
+    at: datetime
+    channel: Literal["EMAIL", "PHONE", "LINKEDIN"] = "EMAIL"
+
+
+class WhatIfRequest(BaseModel):
+    contacts: list[PlannedContact] = Field(min_length=1, max_length=20)
 
 
 # ---------------------------------------------------------------------------

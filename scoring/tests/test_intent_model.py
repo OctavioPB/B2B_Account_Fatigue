@@ -54,7 +54,7 @@ class TestFromTrainingRun:
         assert model._pipeline is not None
 
     def test_model_version_constant(self):
-        assert IntentNetworkModel.MODEL_VERSION == "1.0.0"
+        assert IntentNetworkModel.MODEL_VERSION == "2.0.0"
 
 
 # ---------------------------------------------------------------------------
@@ -185,7 +185,7 @@ class TestSaveLoad:
         original_score = trained_model.predict(fv).score
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            path = os.path.join(tmpdir, "intent_model.joblib")
+            path = os.path.join(tmpdir, "intent_model.json")
             trained_model.save(path)
 
             loaded = IntentNetworkModel()
@@ -197,7 +197,7 @@ class TestSaveLoad:
     def test_load_missing_file_raises(self):
         model = IntentNetworkModel()
         with pytest.raises(FileNotFoundError):
-            model.load("/nonexistent/path/model.joblib")
+            model.load("/nonexistent/path/model.json")
 
 
 # ---------------------------------------------------------------------------

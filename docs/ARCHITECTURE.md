@@ -69,7 +69,10 @@ harmoni/
 ├── scoring/
 │   ├── fatigue/            # Account Fatigue Score engine
 │   ├── intent/             # Intent Network Model
-│   └── churn/              # Churn Predictor
+│   ├── churn/              # Churn Predictor and time to loss
+│   ├── recovery/           # Contact load and when it falls
+│   ├── logistic.py         # Calibrated model with ranges, used by intent and churn
+│   └── registry.py         # Versions, activation and rollback
 ├── governor/               # Contact limits for every sender
 ├── orchestrator/
 │   ├── rules/              # Deterministic NBA rules engine (production)
@@ -80,6 +83,7 @@ harmoni/
 ├── mcp_server/             # The Governor as tools for agents
 ├── pipelines/
 │   ├── jobs.py             # Score, action and dbt jobs, per tenant
+│   ├── models.py           # Command to activate or roll back a model
 │   ├── reports/            # Coordination Gap Report, Value Ledger, weekly summary
 │   ├── replay.py           # Past decisions under another playbook
 │   ├── dags/               # Airflow DAG definitions
@@ -109,6 +113,7 @@ harmoni/
 | [0008](adr/0008-tenant-isolation.md) | One schema and database role per tenant |
 | [0009](adr/0009-outreach-governor.md) | Every sender asks the Outreach Governor, and PostgreSQL decides |
 | [0010](adr/0010-agent-boundaries.md) | Agents read and propose, code decides and executes |
+| [0011](adr/0011-recovery-model.md) | Contact load halves over time. A learned model sets pause lengths only after a test |
 | [0012](adr/0012-decision-logging-and-controlled-variation.md) | Every action, response and outcome is recorded |
 | [0013](adr/0013-integrations-agents-and-comparison.md) | Messages leave through one queue, agents use MCP, and pilots compare accounts at random |
 | [0014](adr/0014-approvals-and-autonomy.md) | Approvals are tied to exact content, and autonomy stops at level 2 |

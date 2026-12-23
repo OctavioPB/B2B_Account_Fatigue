@@ -299,12 +299,18 @@ class ActionCooldownEngine:
         self,
         account_id: str,
         fatigue_score: Any,
+        ttl_seconds: int | None = None,
     ) -> dict[str, Any]:
         """Start an account cooldown if a freshly computed fatigue score requires it.
 
         HIGH and CRITICAL scores start a lock, or replace a less severe one. An
         existing lock is never extended by a repeated score of the same severity
         and never cleared by a lower one: it ends when its duration ends.
+
+        Args:
+            account_id: Account UUID string.
+            fatigue_score: The new score.
+            ttl_seconds: Length of a new lock. The duration of the severity if not given.
 
         Returns:
             Dict with keys action ("set" | "active" | "no_change"), ttl (seconds
@@ -325,7 +331,7 @@ class ActionCooldownEngine:
         if fatigue_score.is_over_threshold and (
             lock is None or self._durations[severity] > self._durations[lock.severity]
         ):
-            ttl = self.set_account_cooldown(account_id, severity)
+            ttl = self.set_account_cooldown(account_id, severity, ttl_seconds)
             return {"action": "set", "ttl": ttl, "severity": severity.value}
         if lock is not None:
             return {"action": "active", "ttl": lock.ttl_seconds, "severity": lock.severity.value}

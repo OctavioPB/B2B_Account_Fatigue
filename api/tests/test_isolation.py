@@ -190,6 +190,7 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "content": {"title": "Security", "body": "Data is encrypted in transit and at rest."},
         "{proposal_id}": {"content_hash": "0" * 64, "changes": {"title": "x"}},
         "approve": {"content_hash": "0" * 64},
+        "what-if": {"contacts": [{"at": "2099-01-01T00:00:00Z"}]},
         "reject": {"content_hash": "0" * 64, "reason": "DISAGREE"},
     }
     values = {

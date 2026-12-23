@@ -3,7 +3,7 @@
 Generates synthetic labeled dataset where label=1 represents a churned deal
 (opportunity closed-lost within 30 days), trains a logistic regression, and
 asserts AUC-ROC ≥ 0.70. Saves the artifact to
-scoring/churn/artifacts/churn_model.joblib.
+scoring/churn/artifacts/churn_model.json.
 
 Run::
 
@@ -37,7 +37,7 @@ _N_SAMPLES = int(os.getenv("CHURN_N_SAMPLES", "2000"))
 _RANDOM_SEED = int(os.getenv("CHURN_RANDOM_SEED", "42"))
 _MODEL_PATH = os.getenv(
     "CHURN_MODEL_PATH",
-    os.path.join(os.path.dirname(__file__), "artifacts", "churn_model.joblib"),
+    os.path.join(os.path.dirname(__file__), "artifacts", "churn_model.json"),
 )
 _AUC_THRESHOLD = 0.70
 
@@ -78,6 +78,10 @@ def generate_synthetic_churn_data(
     days_since = rng.exponential(scale=15, size=n)  # higher mean → more likely to churn
     decayed = total_7d * rng.uniform(0.3, 1.2, n)
 
+    missing_roles = rng.integers(0, 4, size=n).astype(float)
+    single_contact = (unique_m_30d == 1).astype(float)
+    inactive_sponsor = rng.integers(0, 2, size=n).astype(float)
+
     X = np.column_stack(
         [
             total_7d,
@@ -99,6 +103,9 @@ def generate_synthetic_churn_data(
             vel_14d,
             days_since,
             decayed,
+            missing_roles,
+            single_contact,
+            inactive_sponsor,
         ]
     )
 
@@ -124,6 +131,9 @@ def generate_synthetic_churn_data(
             -0.05,  # velocity_14d
             0.08,  # days_since_last_signal     ← disengagement
             -0.02,  # decayed_score_7d
+            0.08,  # missing_role_groups
+            0.06,  # single_active_contact
+            0.10,  # inactive_sponsor
         ]
     )
 
@@ -147,14 +157,12 @@ def train(
     Returns:
         (fitted_predictor, auc_roc)
     """
-    from sklearn.model_selection import train_test_split
-
     logger.info("Generating %d synthetic churn samples (seed=%d)…", n_samples, random_state)
     X, y = generate_synthetic_churn_data(n_samples, random_state)
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.20, random_state=random_state, stratify=y
-    )
+    # Synthetic rows have no dates, so their order stands for time
+    cut = int(len(y) * 0.8)
+    X_train, X_test, y_train, y_test = X[:cut], X[cut:], y[:cut], y[cut:]
 
     logger.info(
         "Training: %d samples (%d churn), Test: %d samples (%d churn)",
@@ -166,7 +174,9 @@ def train(
 
     predictor = ChurnPredictor.from_training_run(X_train, y_train)
 
-    harness = EvaluationHarness(model_name=f"ChurnPredictor v{predictor.MODEL_VERSION}")
+    harness = EvaluationHarness(
+        model_name=f"ChurnPredictor v{predictor.MODEL_VERSION}", data_source="SYNTHETIC"
+    )
     result = harness.evaluate(predictor._pipeline, X_test, y_test)
 
     print(harness.report(result))

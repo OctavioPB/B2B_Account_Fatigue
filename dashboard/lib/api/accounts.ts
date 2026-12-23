@@ -7,6 +7,8 @@ import type {
   Benchmark,
   CommitteeRole,
   GapReport,
+  PlannedContact,
+  Recovery,
   TimelineEvent,
 } from "@/lib/types";
 import { api } from "./index";
@@ -40,6 +42,13 @@ export async function fetchCommittee(domain: string, token: string): Promise<Com
 /** Null when there are too few similar accounts. */
 export const fetchBenchmark = (domain: string, token: string) =>
   api.get<Benchmark | null>(`/accounts/${encodeURIComponent(domain)}/benchmark`, token);
+
+export const fetchRecovery = (domain: string, token: string) =>
+  api.get<Recovery>(`/accounts/${encodeURIComponent(domain)}/recovery`, token);
+
+/** Nothing is stored. */
+export const askWhatIf = (domain: string, contacts: PlannedContact[], token: string) =>
+  api.post<Recovery>(`/accounts/${encodeURIComponent(domain)}/recovery/what-if`, { contacts }, token);
 
 export const recordActionEvent = (actionId: string, event: ActionEvent, token: string) =>
   api.post<void>(`/actions/${encodeURIComponent(actionId)}/events`, event, token);

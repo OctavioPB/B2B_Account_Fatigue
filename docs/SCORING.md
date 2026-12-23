@@ -66,3 +66,6 @@ The intent and churn models use the same features:
 - `velocity_14d`
 - `days_since_last_signal`
 - `decayed_score_7d`
+- `missing_role_groups`
+- `single_active_contact`
+- `inactive_sponsor`

@@ -22,6 +22,8 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `GET` | `/v1/accounts/{domain}` | Profile, scores, current action and evidence |
 | `GET` | `/v1/accounts/{domain}/fatigue` | Fatigue score and its components |
 | `GET` | `/v1/accounts/{domain}/intent` | Intent score and its signals |
+| `GET` | `/v1/accounts/{domain}/recovery` | Contact load, expected date with its range, and a curve. `503` if `FEATURE_RECOVERY_MODEL` is off |
+| `POST` | `/v1/accounts/{domain}/recovery/what-if` | The same with planned contacts: `{"contacts": [{"at": "2027-01-10T09:00:00Z", "channel": "EMAIL"}]}`. Up to 20, within 45 days. Stores nothing |
 | `GET` | `/v1/accounts/{domain}/nba` | Current next best action |
 | `GET` | `/v1/accounts/{domain}/timeline` | Recent contacts and responses, by role |
 | `GET` | `/v1/accounts/{domain}/committee` | Activity per role and channel |
@@ -146,6 +148,20 @@ Needs `FEATURE_MCP_SERVER=true`. The address is `<MCP_PUBLIC_URL>/mcp` (Streamab
 | `reserve_contact`, `confirm_contact`, `release_contact` | `governor:reserve` |
 
 An administrator approves each agent in the dashboard. Set-up: [runbook](runbooks/integrations.md#agents).
+
+## Certainty of Scores
+
+Intent and churn scores include `evidence` and `trained_on`. Both are `null` for scores from before this existed.
+
+```json
+{"evidence": {"low": 0.21, "high": 0.78, "status": "insufficient", "missing": ["FEW_SIGNALS"]}, "trained_on": "SYNTHETIC"}
+```
+
+- `low` and `high` hold about 80% of the probability, in the unit of the score
+- `status`: `enough`, `borderline` (the range crosses a limit) or `insufficient` (it crosses a limit and data is missing). Do not act on the number of an `insufficient` score
+- `missing`: `NO_RECENT_SIGNALS`, `FEW_SIGNALS`, `FEW_ACTIVE_PEOPLE`, `ROLES_UNKNOWN`
+- `trained_on`: `SYNTHETIC` or `TENANT`
+- Churn also has `time_to_loss` for accounts with an open deal, after that model was learned and activated
 
 ## Agent Workflows
 

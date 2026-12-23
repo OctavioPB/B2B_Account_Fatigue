@@ -136,6 +136,9 @@ FEATURE_NAMES: list[str] = [
     "velocity_14d",
     "days_since_last_signal",
     "decayed_score_7d",
+    "missing_role_groups",
+    "single_active_contact",
+    "inactive_sponsor",
 ]
 
 
@@ -182,6 +185,11 @@ class AccountFeatureVector:
 
     # ---- Decay-weighted score ----
     decayed_score_7d: float = 0.0  # Σ strength_score_i * exp(-λ * days_old_i)
+
+    # ---- Gaps in the committee ----
+    missing_role_groups: int = 0  # of decision makers, managers and users: nobody known
+    single_active_contact: int = 0  # 1 if exactly one person signalled in 30d
+    inactive_sponsor: int = 0  # 1 if a C-level or VP is known, and none signalled in 30d
 
     def to_feature_array(self) -> list[float]:
         """Return ordered feature values matching FEATURE_NAMES."""
