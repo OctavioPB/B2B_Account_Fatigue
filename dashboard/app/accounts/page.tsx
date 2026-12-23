@@ -30,11 +30,9 @@ const MOCK_ACCOUNTS = [
 const SEVERITY_OPTS: (FatigueSeverity | "ALL")[] = ["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"];
 
 export default function AccountsPage() {
-  const { data, isLoading } = useAccountList();
+  const { isLoading } = useAccountList();
   const [severityFilter, setSeverityFilter] = useState<FatigueSeverity | "ALL">("ALL");
   const [sort, setSort] = useState<{ field: SortField; dir: SortDir }>({ field: "fatigue", dir: "desc" });
-
-  const accounts = data?.items?.length ? data.items : MOCK_ACCOUNTS;
 
   const filtered = MOCK_ACCOUNTS
     .filter((a) => severityFilter === "ALL" || a.severity === severityFilter)

@@ -23,19 +23,6 @@ const prose: React.CSSProperties = {
   maxWidth: 760,
 };
 
-const sectionTitle = (italic?: string) => (
-  <span>
-    {italic ? (
-      <>
-        {italic.split(" ").slice(0, -1).join(" ")}{" "}
-        <em style={{ fontStyle: "italic", color: "var(--gold)" }}>
-          {italic.split(" ").slice(-1)[0]}
-        </em>
-      </>
-    ) : null}
-  </span>
-);
-
 const h2: React.CSSProperties = {
   fontFamily: "'Fraunces', Georgia, serif",
   fontSize: 22,
@@ -459,7 +446,7 @@ function BusinessView() {
         <p style={{ ...prose, marginTop: 12, marginBottom: 28 }}>
           harmoni sits between existing tools and the people who use them. It does not replace CRM or
           marketing automation — it reads signals from all of them and produces a single, consolidated
-          view of each buying committee's health. Every recommendation is scoped to the account, not
+          view of each buying committee&apos;s health. Every recommendation is scoped to the account, not
           the contact.
         </p>
         <div style={{ ...card, padding: 28 }}>

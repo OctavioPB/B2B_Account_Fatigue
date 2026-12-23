@@ -5,7 +5,6 @@
 // One-click dispatch button — direct CTA, not "Click here".
 
 import type { NextBestAction, NBAActionType } from "@/lib/types";
-import { FatigueScoreBadge } from "./FatigueScoreBadge";
 
 const ACTION_META: Record<
   NBAActionType,

@@ -4,11 +4,12 @@
 // Fraunces italic title — "Revenue Intelligence" with italic key word.
 // KPI stat card pattern for the form container (white, card shadow, gold accent bar).
 
-import { useState } from "react";
+import type { Route } from "next";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const login = useAuthStore((s) => s.login);
@@ -54,8 +55,10 @@ export default function LoginPage() {
 
       login(mockToken, email.split("@")[1]?.split(".")[0] ?? "demo");
 
-      const next = params.get("next") ?? "/dashboard";
-      router.push(next);
+      // Only follow paths inside this app, never another site
+      const next = params.get("next") ?? "";
+      const isInternal = /^\/(?![/\\])/.test(next);
+      router.push((isInternal ? next : "/dashboard") as Route);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
@@ -286,5 +289,14 @@ export default function LoginPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+// useSearchParams needs a Suspense boundary for the page to be prerendered
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }
