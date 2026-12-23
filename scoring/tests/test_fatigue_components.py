@@ -153,6 +153,32 @@ class TestEngagementDecayCalculator:
         result = self.calc.compute(prior, _NOW)
         assert result.score == 0.0
 
+    def test_sustained_non_response_scores_100(self):
+        rows = [_row(d, sent=1) for d in range(1, 30)]
+        assert self.calc.compute(rows, _NOW).score == 100.0
+
+    def test_non_response_grows_with_volume(self):
+        def score(sends: int) -> float:
+            return self.calc.compute([_row(10, sent=sends), _row(1, sent=1)], _NOW).score
+
+        assert score(5) == 0.0
+        assert 0.0 < score(10) < score(15) < score(20) == 100.0
+
+    def test_first_campaign_is_not_non_response(self):
+        # 30 messages sent in the last two days: too early to expect answers
+        rows = [_row(1, sent=15), _row(2, sent=15)]
+        assert self.calc.compute(rows, _NOW).score == 0.0
+
+    def test_ordinary_open_rate_is_not_non_response(self):
+        rows = [_row(d, sent=5, opened=1) for d in range(1, 30)]
+        assert self.calc.compute(rows, _NOW).score == 0.0
+
+    def test_reply_after_last_send_ends_non_response(self):
+        rows = [_row(d, sent=1) for d in range(3, 30)]
+        assert self.calc.compute(rows, _NOW).score == 100.0
+        rows.append(_row(1, sent=0, replied=1))
+        assert self.calc.compute(rows, _NOW).score == 0.0
+
     def test_reply_loss_scores_higher_than_open_loss(self):
         prior = _row(15, sent=10, opened=8, clicked=4, replied=4)
         lost_opens = _row(2, sent=10, opened=0, clicked=4, replied=4)

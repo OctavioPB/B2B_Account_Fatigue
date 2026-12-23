@@ -59,7 +59,9 @@ ROLE_WEIGHTS: dict[SeniorityLevel, float] = {
 # Title keyword patterns → seniority (longest/highest-priority first)
 _SENIORITY_RULES: list[tuple[re.Pattern[str], SeniorityLevel]] = [
     (
-        re.compile(r"\b(chief|ceo|cfo|cto|coo|ciso|cmo|president|founder|owner)\b"),
+        re.compile(
+            r"\b(chief|ceo|cfo|cto|coo|ciso|cmo|(?<!vice )(?<!vice-)president|founder|owner)\b"
+        ),
         SeniorityLevel.C_SUITE,
     ),
     (re.compile(r"\b(evp|svp|vp|vice president|vice-president)\b"), SeniorityLevel.VP),

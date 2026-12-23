@@ -225,14 +225,32 @@ class TestApplyFatigueScore:
         assert result["action"] == "set"
         assert engine.is_account_on_cooldown("acct-1") is True
 
-    def test_clears_cooldown_when_severity_drops(self, engine):
-        # First set a HIGH cooldown
+    def test_lower_score_does_not_end_cooldown_early(self, engine):
         engine.set_account_cooldown("acct-1", FatigueSeverity.HIGH)
-        # Now score has recovered to LOW
         score = self._make_score(20.0, FatigueSeverity.LOW)
         result = engine.apply_fatigue_score("acct-1", score)
-        assert result["action"] == "cleared"
-        assert engine.is_account_on_cooldown("acct-1") is False
+        assert result["action"] == "active"
+        assert engine.is_account_on_cooldown("acct-1") is True
+
+    def test_repeated_score_does_not_extend_cooldown(self, engine, redis):
+        engine.set_account_cooldown("acct-1", FatigueSeverity.HIGH)
+        redis.expire("cooldown:account:acct-1", 100)
+        result = engine.apply_fatigue_score("acct-1", self._make_score(65.0, FatigueSeverity.HIGH))
+        assert result["action"] == "active"
+        assert result["ttl"] <= 100
+
+    def test_critical_score_replaces_high_cooldown(self, engine):
+        engine.set_account_cooldown("acct-1", FatigueSeverity.HIGH)
+        score = self._make_score(85.0, FatigueSeverity.CRITICAL)
+        result = engine.apply_fatigue_score("acct-1", score)
+        assert result["action"] == "set"
+        assert result["ttl"] == COOLDOWN_TTL_SECONDS[FatigueSeverity.CRITICAL]
+
+    def test_high_score_does_not_shorten_critical_cooldown(self, engine):
+        engine.set_account_cooldown("acct-1", FatigueSeverity.CRITICAL)
+        result = engine.apply_fatigue_score("acct-1", self._make_score(65.0, FatigueSeverity.HIGH))
+        assert result["action"] == "active"
+        assert result["severity"] == "CRITICAL"
 
     def test_no_change_when_below_threshold_and_not_set(self, engine):
         score = self._make_score(15.0, FatigueSeverity.LOW)

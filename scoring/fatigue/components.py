@@ -6,7 +6,7 @@ Each calculator is a single-responsibility class with one public method:
 The five components and their fatigue signals:
 
 1. OutreachFrequencyCalculator  — messages sent per week vs. segment baseline.
-2. EngagementDecayCalculator    — falling open/click/reply rate trend.
+2. EngagementDecayCalculator    — falling open/click/reply rate, or none at all.
 3. NegativeSignalCalculator     — unsubscribes, spam reports, bounces.
 4. ContactConcentrationCalculator — over-reliance on a single committee member.
 5. RecencyCalculator            — how long outreach has gone without a meaningful reply.
@@ -146,12 +146,35 @@ _ENGAGEMENT_WEIGHTS: dict[str, float] = {
 
 _DECAY_RECENT_DAYS = 7
 
+# Non-response: a weighted engagement rate below this counts as a shortfall.
+# 0.02 is equal to one open for every five messages, with no clicks or replies.
+_NON_RESPONSE_EXPECTED_RATE = 0.02
+# Non-response starts to count above the first number of sends in 30 days and
+# has full effect at the second.
+_NON_RESPONSE_MIN_SENDS = 5
+_NON_RESPONSE_FULL_SENDS = 20
+# Sends this close to the last send are ignored: people need time to respond.
+_NON_RESPONSE_GRACE_DAYS = 3
+
+
+def _weighted_engagement(rows: list[OutreachDaySummary]) -> float:
+    return sum(
+        r.replied_count * _ENGAGEMENT_WEIGHTS["replied"]
+        + r.clicked_count * _ENGAGEMENT_WEIGHTS["clicked"]
+        + r.opened_count * _ENGAGEMENT_WEIGHTS["opened"]
+        for r in rows
+    )
+
 
 class EngagementDecayCalculator:
-    """Score based on how much engagement rates have fallen recently.
+    """Score based on lost engagement: a falling rate, or no response at all.
 
-    Compares the weighted engagement rate (replies > clicks > opens) in the 7
-    days up to the last send against the 23 days before that.
+    The score is the higher of two measures:
+
+    - Decay: the weighted engagement rate (replies > clicks > opens) in the 7
+      days up to the last send, against the 23 days before that.
+    - Non-response: sustained outreach that almost nobody has responded to.
+      Decay cannot see this case because there is no earlier rate to fall from.
 
     Stable or rising engagement → score = 0.
     Engagement dropped to zero despite ongoing outreach → score = 100.
@@ -180,15 +203,7 @@ class EngagementDecayCalculator:
 
         def _engagement_rate(rows: list[OutreachDaySummary]) -> float:
             sent = sum(r.sent_count for r in rows)
-            if sent == 0:
-                return 0.0
-            engaged = sum(
-                r.replied_count * _ENGAGEMENT_WEIGHTS["replied"]
-                + r.clicked_count * _ENGAGEMENT_WEIGHTS["clicked"]
-                + r.opened_count * _ENGAGEMENT_WEIGHTS["opened"]
-                for r in rows
-            )
-            return engaged / sent
+            return _weighted_engagement(rows) / sent if sent else 0.0
 
         recent_rate = _engagement_rate(recent)
         prior_rate = _engagement_rate(prior)
@@ -205,9 +220,13 @@ class EngagementDecayCalculator:
             decay_ratio = max(0.0, 1.0 - recent_rate / prior_rate)
             score = min(100.0, decay_ratio * 100.0)
 
+        non_response = self._non_response_score(outreach_rows, last_send, as_of) if recent else 0.0
+        score = max(score, non_response)
+
         return ComponentResult(
             score=round(score, 2),
             breakdown={
+                "non_response_score": round(non_response, 2),
                 "recent_sent_7d": recent_sent,
                 "prior_sent_8_30d": prior_sent,
                 "recent_engagement_rate": round(recent_rate, 4),
@@ -215,6 +234,36 @@ class EngagementDecayCalculator:
                 "decay_ratio": round(decay_ratio, 4),
             },
         )
+
+    @staticmethod
+    def _non_response_score(
+        outreach_rows: list[OutreachDaySummary],
+        last_send: datetime | None,
+        as_of: datetime,
+    ) -> float:
+        """Return 0–100 for sustained outreach with little or no response."""
+        if last_send is None:
+            return 0.0
+        sent = sum(
+            r.sent_count
+            for r in _rows_in_window(
+                outreach_rows,
+                last_send,
+                from_days=_ACTIVE_WINDOW_DAYS,
+                to_days=_NON_RESPONSE_GRACE_DAYS,
+            )
+        )
+        if sent <= _NON_RESPONSE_MIN_SENDS:
+            return 0.0
+        # Responses that arrive after the last send still count.
+        window_start = last_send - timedelta(days=_ACTIVE_WINDOW_DAYS)
+        responses = [r for r in outreach_rows if window_start < r.sent_date <= as_of]
+        rate = _weighted_engagement(responses) / sent
+        shortfall = max(0.0, 1.0 - rate / _NON_RESPONSE_EXPECTED_RATE)
+        volume = (sent - _NON_RESPONSE_MIN_SENDS) / (
+            _NON_RESPONSE_FULL_SENDS - _NON_RESPONSE_MIN_SENDS
+        )
+        return 100.0 * shortfall * min(1.0, volume)
 
 
 # ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@ Default weights (sum to 1.0):
 
     outreach_frequency    0.30  — volume is the primary fatigue driver
     negative_signal       0.30  — opt-outs / spam are the sharpest signal
-    engagement_decay      0.25  — falling rates indicate passive resistance
+    engagement_decay      0.25  — falling rates, or no response to sustained outreach
     contact_concentration 0.10  — over-reliance on one member
     recency               0.05  — staleness of last meaningful exchange
 

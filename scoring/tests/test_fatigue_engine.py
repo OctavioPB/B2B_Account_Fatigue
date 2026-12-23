@@ -187,13 +187,6 @@ class TestCompositeScore:
         healthy = self.engine.compute("a", "b.com", _make_healthy_rows(), as_of=_NOW)
         assert high.score > healthy.score
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "Known gap, PLAN_V2 task 11.7: an account that never engaged has no decay "
-            "baseline, so heavy unanswered outreach reaches only MEDIUM."
-        ),
-    )
     def test_high_fatigue_rows_trigger_threshold(self):
         result = self.engine.compute("a", "b.com", _make_high_fatigue_rows(), as_of=_NOW)
         assert result.is_over_threshold  # HIGH or CRITICAL
