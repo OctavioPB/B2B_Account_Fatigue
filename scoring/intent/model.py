@@ -148,7 +148,7 @@ class IntentNetworkModel:
                 signal_breakdown=_build_intent_breakdown(fv, float(prob)),
                 model_version=MODEL_VERSION,
             )
-            for fv, prob in zip(feature_vectors, probs)
+            for fv, prob in zip(feature_vectors, probs, strict=True)
         ]
 
     # ------------------------------------------------------------------

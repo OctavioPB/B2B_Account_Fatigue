@@ -95,12 +95,7 @@ class CRMActivityConnector(BaseConnector):
 
         # Fall back to explicit company_domain field
         if account_domain is None:
-            company_domain = raw_event.get("company_domain", "")
-            if company_domain:
-                from identity.resolver import is_free_email_domain, normalize_domain
-
-                nd = normalize_domain(company_domain)
-                account_domain = None if is_free_email_domain(nd) else nd
+            account_domain = self._resolve_domain(raw_event.get("company_domain") or "")
 
         if account_domain is None:
             return None, {}

@@ -136,7 +136,8 @@ async def dispatch_event(
 
             delay = min(base_delay * (2 ** (attempt - 1)), 30.0)
             logger.warning(
-                "Webhook delivery failed: id=%s attempt=%d/%d status=%s error=%s — retrying in %.1fs",
+                "Webhook delivery failed: id=%s attempt=%d/%d status=%s error=%s — "
+                "retrying in %.1fs",
                 target.webhook_id,
                 attempt,
                 max_retries,
@@ -186,7 +187,7 @@ async def fan_out(
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
     final: list[DeliveryResult] = []
-    for target, result in zip(subscribed, results):
+    for target, result in zip(subscribed, results, strict=True):
         if isinstance(result, BaseException):
             logger.error("Unexpected error dispatching to %s: %s", target.target_url, result)
             final.append(

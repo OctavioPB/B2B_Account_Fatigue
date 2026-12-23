@@ -60,7 +60,7 @@ class CachedEnricher(BaseEnricher):
     def __init__(
         self,
         enricher: BaseEnricher,
-        redis: aioredis.Redis,  # type: ignore[type-arg]
+        redis: aioredis.Redis,
         ttl: int = _DEFAULT_FIRM_TTL,
     ) -> None:
         self._enricher = enricher
@@ -112,7 +112,7 @@ class CachedIPEnricher(BaseIPEnricher):
     def __init__(
         self,
         enricher: BaseIPEnricher,
-        redis: aioredis.Redis,  # type: ignore[type-arg]
+        redis: aioredis.Redis,
         ttl: int = _DEFAULT_IP_TTL,
     ) -> None:
         self._enricher = enricher

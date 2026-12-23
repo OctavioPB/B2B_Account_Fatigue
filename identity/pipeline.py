@@ -192,7 +192,8 @@ class ResolutionPipeline:
 
     async def _enrich_firmographic(self, domain: str) -> None:
         """Fire firmographic enrichment and persist the result."""
-        assert self._firmographic is not None
+        if self._firmographic is None:
+            return
         try:
             firm_data = await self._firmographic.enrich(domain)
             if firm_data is not None:

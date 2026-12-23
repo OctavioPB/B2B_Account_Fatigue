@@ -17,9 +17,9 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Callable
+from typing import Any
 
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -30,7 +30,7 @@ _SECRET_PATTERN = re.compile(r"(secret|password|token|key|credential)", re.IGNOR
 _MAX_BODY_BYTES = 8_192  # do not store bodies larger than 8 KB
 
 
-def _sanitise_body(raw: bytes) -> dict | None:
+def _sanitise_body(raw: bytes) -> dict[str, Any] | None:
     """Parse JSON body and strip sensitive keys; return None on parse failure."""
     if not raw:
         return None
@@ -51,7 +51,7 @@ def _resource_info(path: str) -> tuple[str | None, str | None]:
     return resource_type, resource_id
 
 
-async def _write_audit_row(row: dict) -> None:
+async def _write_audit_row(row: dict[str, Any]) -> None:
     """Persist an audit row — best effort, never raises."""
     # In production: INSERT into audit_log via asyncpg connection pool.
     # For now: emit as a structured log so the audit trail is captured by
@@ -62,7 +62,7 @@ async def _write_audit_row(row: dict) -> None:
 class AuditLogMiddleware(BaseHTTPMiddleware):
     """Appends one audit row per write request, fire-and-forget."""
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if request.method not in _WRITE_METHODS:
             return await call_next(request)
 

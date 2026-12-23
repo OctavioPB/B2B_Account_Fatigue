@@ -18,7 +18,7 @@ from abc import ABC, abstractmethod
 from datetime import UTC, datetime
 from typing import Any
 
-from identity.resolver import is_free_email_domain, normalize_domain
+from identity.resolver import is_free_email_domain, is_valid_domain, normalize_domain
 from ingestion.kafka.producer import HarmoniProducer
 from ingestion.kafka.topics import TopicConfig
 
@@ -94,7 +94,7 @@ class BaseConnector(ABC):
     def _resolve_domain(email: str) -> str | None:
         """Return normalized domain or None if free-email / invalid."""
         domain = normalize_domain(email)
-        if is_free_email_domain(domain):
+        if not is_valid_domain(domain) or is_free_email_domain(domain):
             return None
         return domain
 

@@ -28,6 +28,7 @@ import httpx
 
 from identity.enrichment.base import BaseIPEnricher
 from identity.models import IPResolutionData
+from identity.resolver import normalize_domain
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +134,7 @@ class KickfireIPEnricher(BaseIPEnricher):
         confidence = raw_confidence / 100 if raw_confidence > 1 else raw_confidence
         return IPResolutionData(
             ip_address=ip_address,
-            domain=domain.lower().lstrip("www."),
+            domain=normalize_domain(domain),
             company_name=record.get("companyName"),
             confidence=min(max(confidence, 0.0), 1.0),
             source=self.source_name,

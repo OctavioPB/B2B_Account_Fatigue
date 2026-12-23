@@ -299,15 +299,9 @@ class TestContactConcentrationCalculator:
     def test_all_to_one_member_returns_100(self):
         rows = [
             _row(1, member_id="m1", sent=100),
-            _row(2, member_id="m2", sent=0),  # no sends (won't appear in per_member if sent=0)
-        ]
-        # Actually with sent=0 the row contributes 0, only m1 counts
-        # → single member case → 0. Let's use a real 2-member with all to m1
-        rows2 = [
-            _row(1, member_id="m1", sent=100),
             _row(2, member_id="m2", sent=1),  # tiny amount to m2
         ]
-        result = self.calc.compute(rows2, _NOW)
+        result = self.calc.compute(rows, _NOW)
         # Should be very high (close to 100)
         assert result.score > 80.0
 

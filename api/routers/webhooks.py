@@ -75,7 +75,7 @@ async def register_webhook(
     # Return the signing secret once — never again.
     # In production: include signing_secret in a separate field of this response.
     response_dict = webhook.model_dump()
-    response_dict["signing_secret"] = signing_secret  # type: ignore[assignment]
+    response_dict["signing_secret"] = signing_secret
 
     return webhook
 

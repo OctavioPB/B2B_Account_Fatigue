@@ -78,7 +78,7 @@ class AccountRepository:
             )
         if row is None:
             raise RuntimeError(f"Failed to create/upsert account for domain={domain!r}")
-        return _row_to_account(row)  # type: ignore[arg-type]
+        return _row_to_account(row)
 
     async def update_firmographic(self, domain: str, data: FirmographicData) -> Account | None:
         """Write enriched firmographic data to an existing account row."""
@@ -154,7 +154,7 @@ class AccountRepository:
                 alias_type.value,
                 note,
             )
-        return _row_to_alias(row)  # type: ignore[arg-type]
+        return _row_to_alias(row)
 
     # ------------------------------------------------------------------
     # CRM cross-reference
@@ -198,7 +198,7 @@ class AccountRepository:
                 crm_company_id,
                 crm_company_name,
             )
-        return _row_to_crm_xref(row)  # type: ignore[arg-type]
+        return _row_to_crm_xref(row)
 
 
 # ---------------------------------------------------------------------------
@@ -275,7 +275,7 @@ class CommitteeMemberRepository:
                 crm_contact_id,
                 crm_source,
             )
-        return _row_to_member(row)  # type: ignore[arg-type]
+        return _row_to_member(row)
 
     async def touch_last_signal(self, member_id: str) -> None:
         """Update last_signal_at to now for a committee member."""

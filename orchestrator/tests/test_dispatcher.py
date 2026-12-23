@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
 from orchestrator.actions.dispatcher import (
     ActionDispatcher,
     CompositeDispatcher,
-    DispatchResult,
     HubSpotDispatcher,
     SalesloftDispatcher,
     SlackDispatcher,
 )
-from orchestrator.models import ActionType, NextBestAction
+from orchestrator.models import ActionType, DispatchResult, NextBestAction
 
 _NOW = datetime(2024, 7, 1, tzinfo=UTC)
 
@@ -25,16 +25,16 @@ _NOW = datetime(2024, 7, 1, tzinfo=UTC)
 
 
 def _make_action(action_type: ActionType = ActionType.NURTURE, **kwargs) -> NextBestAction:
-    defaults = dict(
-        account_id="test-account-uuid",
-        account_domain="acme.com",
-        action_type=action_type,
-        rationale="Unit test action",
-        fatigue_score=30.0,
-        intent_score=55.0,
-        churn_probability=0.15,
-        created_at=_NOW,
-    )
+    defaults: dict[str, Any] = {
+        "account_id": "test-account-uuid",
+        "account_domain": "acme.com",
+        "action_type": action_type,
+        "rationale": "Unit test action",
+        "fatigue_score": 30.0,
+        "intent_score": 55.0,
+        "churn_probability": 0.15,
+        "created_at": _NOW,
+    }
     defaults.update(kwargs)
     return NextBestAction(**defaults)
 

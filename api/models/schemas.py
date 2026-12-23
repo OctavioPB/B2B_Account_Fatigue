@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 # ---------------------------------------------------------------------------
 # Shared base
@@ -120,7 +120,7 @@ class AccountListResponse(_BaseResponse):
 
 
 class SignalIngestRequest(BaseModel):
-    member_email: str = Field(description="Email of the CommitteeMember emitting the signal")
+    member_email: EmailStr = Field(description="Email of the CommitteeMember emitting the signal")
     signal_type: str = Field(
         description=(
             "One of: email_open, email_click, email_reply, page_view, pricing_page_view, "
@@ -133,10 +133,8 @@ class SignalIngestRequest(BaseModel):
 
     @field_validator("member_email")
     @classmethod
-    def email_not_empty(cls, v: str) -> str:
-        if "@" not in v:
-            raise ValueError("member_email must be a valid email address")
-        return v.strip().lower()
+    def lowercase_email(cls, v: str) -> str:
+        return v.lower()
 
 
 class SignalIngestResponse(_BaseResponse):

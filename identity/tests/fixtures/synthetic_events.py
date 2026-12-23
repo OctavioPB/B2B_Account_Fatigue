@@ -121,7 +121,7 @@ _CRM_MAP: dict[tuple[str, str], str] = {
     ("SALESFORCE", "sf-006"): "foster.edu",
 }
 
-_IP_MAP: dict[str, tuple[str, float]] = {
+_IP_MAP: dict[str, tuple[str | None, float]] = {
     "10.0.0.1": ("darcy.co.uk", 0.92),
     "10.0.0.2": ("coulson.io", 0.88),
     "10.0.0.3": ("may.com", 0.85),
@@ -219,7 +219,7 @@ def make_synthetic_dataset() -> tuple[
         )
 
     # ---- Strategy 4: IP enrichment — HIGH/MEDIUM confidence (5 events) ----
-    for ip, (domain, _conf) in list(_IP_MAP.items())[:5]:
+    for ip, (ip_domain, _conf) in list(_IP_MAP.items())[:5]:
         events.append(
             SyntheticEvent(
                 signal=ResolutionInput(
@@ -227,13 +227,13 @@ def make_synthetic_dataset() -> tuple[
                     source_event_id=f"ip-{ip}",
                     source_topic="harmoni.web.pageview",
                 ),
-                expected_domain=domain,
+                expected_domain=ip_domain,
                 expected_high_confidence=False,  # MEDIUM
             )
         )
 
     # ---- Strategy 4b: IP enrichment — LOW confidence (5 events, should quarantine) ----
-    for ip, (domain, _conf) in list(_IP_MAP.items())[5:10]:
+    for ip, (ip_domain, _conf) in list(_IP_MAP.items())[5:10]:
         events.append(
             SyntheticEvent(
                 signal=ResolutionInput(
@@ -241,7 +241,7 @@ def make_synthetic_dataset() -> tuple[
                     source_event_id=f"ip-low-{ip}",
                     source_topic="harmoni.web.pageview",
                 ),
-                expected_domain=domain,  # domain exists but confidence is LOW
+                expected_domain=ip_domain,  # domain exists but confidence is LOW
                 expected_high_confidence=False,
             )
         )

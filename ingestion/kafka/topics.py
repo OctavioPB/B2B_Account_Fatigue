@@ -98,5 +98,5 @@ def get_topic(name: str) -> TopicConfig:
     """Return TopicConfig by name; raises KeyError for unknown topics."""
     try:
         return TOPIC_BY_NAME[name]
-    except KeyError:
-        raise KeyError(f"Unknown topic: {name!r}. Valid topics: {list(TOPIC_BY_NAME)}")
+    except KeyError as exc:
+        raise KeyError(f"Unknown topic: {name!r}. Valid topics: {list(TOPIC_BY_NAME)}") from exc

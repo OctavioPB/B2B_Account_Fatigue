@@ -326,7 +326,9 @@ class AsyncAccountResolver:
                         account_id=account_id,
                         confidence=confidence,
                         strategy="ip_enrichment",
-                        reason=f"IP confidence={ip_result.confidence:.2f} source={ip_result.source}",
+                        reason=(
+                            f"IP confidence={ip_result.confidence:.2f} source={ip_result.source}"
+                        ),
                     )
 
         # ------------------------------------------------------------------

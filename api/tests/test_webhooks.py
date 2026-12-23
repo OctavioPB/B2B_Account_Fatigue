@@ -131,9 +131,6 @@ class TestDeleteWebhook:
         # Register as original tenant
         app.dependency_overrides[get_current_tenant] = lambda: mock_tenant
         app.dependency_overrides[get_settings] = lambda: test_settings
-        with httpx.Client(app=app, base_url="http://test") as c:
-            pass  # just confirm setup is OK
-
         reg = client.post(
             "/v1/webhooks",
             json={"target_url": "https://tenant-a.example.com/h", "event_types": ["nba.created"]},
@@ -149,8 +146,7 @@ class TestDeleteWebhook:
             rate_limit_rpm=60,
         )
         app.dependency_overrides[get_current_tenant] = lambda: other
-        with httpx.Client(app=app, base_url="http://test") as c2:
-            r2 = c2.delete(f"/v1/webhooks/{webhook_id}")
+        r2 = client.delete(f"/v1/webhooks/{webhook_id}")
         assert r2.status_code == 404
 
 

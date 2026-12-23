@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
@@ -27,7 +28,7 @@ def trained_model() -> IntentNetworkModel:
 
 
 def _make_fv(**kwargs) -> AccountFeatureVector:
-    defaults = {
+    defaults: dict[str, Any] = {
         "account_id": "test-acct",
         "account_domain": "example.com",
         "as_of": datetime(2024, 6, 1, tzinfo=UTC),
@@ -163,7 +164,7 @@ class TestPredictBatch:
         ]
         batch_results = trained_model.predict_batch(fvs)
         single_results = [trained_model.predict(fv) for fv in fvs]
-        for br, sr in zip(batch_results, single_results):
+        for br, sr in zip(batch_results, single_results, strict=True):
             assert br.score == pytest.approx(sr.score, abs=0.001)
 
     def test_batch_preserves_order(self, trained_model):

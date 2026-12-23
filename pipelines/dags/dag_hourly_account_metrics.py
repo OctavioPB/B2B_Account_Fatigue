@@ -90,7 +90,7 @@ def _run_dbt(
         "--no-use-colors",
     ]
     logger.info("Running: %s", " ".join(cmd))
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - fixed command, no user input
         cmd,
         capture_output=True,
         text=True,

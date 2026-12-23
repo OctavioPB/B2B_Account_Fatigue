@@ -161,7 +161,7 @@ def fatigue_score_refresh_dag() -> None:
                 SUM(CASE WHEN e.event_type = 'CLICK'       THEN 1 ELSE 0 END) AS clicked_count,
                 SUM(CASE WHEN e.event_type = 'REPLY'       THEN 1 ELSE 0 END) AS replied_count,
                 SUM(CASE WHEN e.event_type = 'REPLY' AND e.is_meaningful THEN 1 ELSE 0 END)
-                                                                               AS meaningful_reply_count,
+                    AS meaningful_reply_count,
                 SUM(CASE WHEN e.event_type = 'BOUNCE'      THEN 1 ELSE 0 END) AS bounced_count,
                 SUM(CASE WHEN e.event_type = 'UNSUBSCRIBE' THEN 1 ELSE 0 END) AS unsubscribed_count,
                 SUM(CASE WHEN e.event_type = 'SPAM_REPORT' THEN 1 ELSE 0 END) AS spam_reported_count

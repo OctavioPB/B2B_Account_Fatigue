@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -63,18 +65,18 @@ def _noisy_test_data(n: int = 100, random_state: int = 0) -> tuple[np.ndarray, n
 
 class TestEvaluationResult:
     def _make_result(self, auc: float = 0.80, **kwargs) -> EvaluationResult:
-        defaults = dict(
-            model_name="TestModel",
-            n_samples=100,
-            n_positive=50,
-            n_negative=50,
-            accuracy=0.80,
-            precision=0.78,
-            recall=0.82,
-            f1_score=0.80,
-            auc_roc=auc,
-            confusion_matrix=[[40, 10], [8, 42]],
-        )
+        defaults: dict[str, Any] = {
+            "model_name": "TestModel",
+            "n_samples": 100,
+            "n_positive": 50,
+            "n_negative": 50,
+            "accuracy": 0.80,
+            "precision": 0.78,
+            "recall": 0.82,
+            "f1_score": 0.80,
+            "auc_roc": auc,
+            "confusion_matrix": [[40, 10], [8, 42]],
+        }
         defaults.update(kwargs)
         return EvaluationResult(**defaults)
 

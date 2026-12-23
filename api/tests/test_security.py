@@ -247,8 +247,8 @@ class TestInjectionPrevention:
         assert r.status_code in (404, 422)
 
     def test_null_byte_in_domain(self, client):
-        r = client.get("/v1/accounts/acme\x00.com")
-        assert r.status_code != 500
+        r = client.get("/v1/accounts/acme%00.com")
+        assert r.status_code == 422
 
     def test_signal_body_rejects_xss_in_email_field(self, client):
         payload = {

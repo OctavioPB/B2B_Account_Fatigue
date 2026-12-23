@@ -116,7 +116,7 @@ class TestWebAnalyticsConnector:
     ) -> None:
         raw = {"contact_email": "cfo@acme.com", "page_location": "/pricing"}
         connector.ingest(raw)
-        domain_arg = mock_producer.produce.call_args[1]["account_domain"]
+        domain_arg = mock_producer.produced_messages[0]["account_domain"]
         assert domain_arg == "acme.com"
 
 

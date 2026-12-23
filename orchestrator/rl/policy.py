@@ -52,7 +52,7 @@ class RLPolicy:
         checkpoint_path: str | None = None,
         seed: int | None = None,
     ) -> None:
-        self._rng = random.Random(seed)
+        self._rng = random.Random(seed)  # noqa: S311 - reproducible exploration
         if checkpoint_path is not None:
             logger.warning(
                 "RLPolicy: checkpoint_path=%s provided but stub ignores it. "

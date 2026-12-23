@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
@@ -27,7 +28,7 @@ def trained_predictor() -> ChurnPredictor:
 
 
 def _make_fv(**kwargs) -> AccountFeatureVector:
-    defaults = {
+    defaults: dict[str, Any] = {
         "account_id": "test-acct",
         "account_domain": "example.com",
         "as_of": datetime(2024, 6, 1, tzinfo=UTC),
@@ -183,7 +184,7 @@ class TestPredictBatch:
         ]
         batch = trained_predictor.predict_batch(fvs)
         singles = [trained_predictor.predict(fv) for fv in fvs]
-        for br, sr in zip(batch, singles):
+        for br, sr in zip(batch, singles, strict=True):
             assert br.churn_probability == pytest.approx(sr.churn_probability, abs=0.001)
 
     def test_batch_preserves_order(self, trained_predictor):

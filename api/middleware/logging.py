@@ -11,9 +11,9 @@ import json
 import logging
 import time
 import uuid
-from collections.abc import Callable
+from typing import Any
 
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -25,7 +25,7 @@ _REQUEST_ID_HEADER = "X-Request-ID"
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
     """Adds X-Request-ID and emits a structured access log line per request."""
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = request.headers.get(_REQUEST_ID_HEADER) or str(uuid.uuid4())
 
         # Make the request_id available to downstream code via request.state
@@ -89,7 +89,7 @@ class _JsonFormatter(logging.Formatter):
         if record.name == "harmoni.access":
             return record.getMessage()
 
-        payload: dict = {
+        payload: dict[str, Any] = {
             "ts": self.formatTime(record, self.datefmt),
             "level": record.levelname,
             "logger": record.name,

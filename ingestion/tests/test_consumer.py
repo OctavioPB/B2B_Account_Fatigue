@@ -91,6 +91,8 @@ def test_poll_returns_consumed_message(
 ) -> None:
     mock_msg = _make_mock_message()
     mock_confluent_consumer.poll.return_value = mock_msg
+    # The fixture's side_effect would take precedence over a return_value
+    consumer._schema.deserialize.side_effect = None
     consumer._schema.deserialize.return_value = {"event_id": "123", "account_domain": "acme.com"}
 
     result = consumer.poll()
@@ -196,7 +198,9 @@ def test_context_manager_calls_close(
     mock_confluent_consumer: MagicMock,
 ) -> None:
     mgr = make_mock_schema_manager()
-    with patch("ingestion.kafka.consumer.Consumer", return_value=mock_confluent_consumer):
-        with HarmoniConsumer(mock_kafka_config, mgr, "g", [topics.WEB_PAGEVIEW]):
-            pass
+    with (
+        patch("ingestion.kafka.consumer.Consumer", return_value=mock_confluent_consumer),
+        HarmoniConsumer(mock_kafka_config, mgr, "g", [topics.WEB_PAGEVIEW]),
+    ):
+        pass
     mock_confluent_consumer.close.assert_called_once()

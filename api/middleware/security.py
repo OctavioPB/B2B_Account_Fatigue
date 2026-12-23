@@ -21,9 +21,7 @@ Additionally removes headers that leak server information:
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -34,7 +32,7 @@ _HTML_PATHS = {"/docs", "/redoc"}
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Injects OWASP-compliant security headers on every response."""
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response: Response = await call_next(request)
 
         is_html = request.url.path in _HTML_PATHS
@@ -78,7 +76,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-XSS-Protection"] = "1; mode=block"
 
         # Remove information-leaking server headers
-        response.headers.pop("Server", None)
-        response.headers.pop("X-Powered-By", None)
+        for name in ("Server", "X-Powered-By"):
+            if name in response.headers:
+                del response.headers[name]
 
         return response

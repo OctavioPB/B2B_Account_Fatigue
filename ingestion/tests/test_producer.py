@@ -184,9 +184,12 @@ def test_context_manager_flushes_on_exit(
     mock_confluent_producer: MagicMock,
 ) -> None:
     mgr = make_mock_schema_manager()
-    with patch("ingestion.kafka.producer.Producer", return_value=mock_confluent_producer):
-        with HarmoniProducer(mock_kafka_config, mgr):
-            pass
+    mock_confluent_producer.flush.return_value = 0
+    with (
+        patch("ingestion.kafka.producer.Producer", return_value=mock_confluent_producer),
+        HarmoniProducer(mock_kafka_config, mgr),
+    ):
+        pass
     mock_confluent_producer.flush.assert_called()
 
 

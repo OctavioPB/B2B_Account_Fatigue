@@ -6,13 +6,20 @@ Redis, or external services are required.
 
 from __future__ import annotations
 
+import os
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from api.config import Settings
+# api.main builds an app on import, which needs these settings to exist.
+os.environ.setdefault("DATABASE_URL", "postgresql://test:test@localhost:5432/harmoni_test")
+os.environ.setdefault("API_SECRET_KEY", "test-jwt-secret-32-chars-minimum!")
+os.environ.setdefault("HARMONI_ADMIN_TOKEN", "test-admin-secret")
+
+from api.config import Settings, get_settings
 from api.main import create_app
 from api.middleware.auth import TenantContext, get_current_tenant, require_admin
 
@@ -120,7 +127,7 @@ def app(test_settings):
 
 
 @pytest.fixture
-def client(app, mock_tenant, test_settings) -> TestClient:
+def client(app, mock_tenant, test_settings) -> Iterator[TestClient]:
     """TestClient with auth dependency overridden to return mock_tenant."""
     app.dependency_overrides[get_current_tenant] = lambda: mock_tenant
     app.dependency_overrides[get_settings] = lambda: test_settings
@@ -136,7 +143,7 @@ def authed_client(client, valid_token) -> TestClient:
 
 
 @pytest.fixture
-def admin_client(app, test_settings) -> TestClient:
+def admin_client(app, test_settings) -> Iterator[TestClient]:
     """TestClient with admin dependency overridden."""
     app.dependency_overrides[require_admin] = lambda: None
     app.dependency_overrides[get_settings] = lambda: test_settings
