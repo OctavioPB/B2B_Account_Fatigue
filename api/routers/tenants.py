@@ -6,14 +6,16 @@ to end-user tenants or referenced in public API documentation.
 
 from __future__ import annotations
 
+import asyncio
 import logging
-import uuid
-from datetime import UTC, datetime
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from api.config import Settings, get_settings
 from api.middleware.auth import require_admin
 from api.models.schemas import TenantCreateRequest, TenantResponse
+from storage.migrate import create_tenant as provision
 
 logger = logging.getLogger(__name__)
 
@@ -23,40 +25,28 @@ router = APIRouter(
     dependencies=[Depends(require_admin)],
 )
 
-_NOW = datetime(2024, 7, 1, tzinfo=UTC)
-
-
-def _slug_to_schema(slug: str) -> str:
-    """Convert a tenant slug to a safe PostgreSQL schema name."""
-    return f"tenant_{slug.replace('-', '_')}"
-
 
 @router.post("", response_model=TenantResponse, status_code=status.HTTP_201_CREATED)
-async def create_tenant(body: TenantCreateRequest) -> TenantResponse:
-    """Provision a new tenant.
-
-    Creates a PostgreSQL schema for data isolation and registers the tenant
-    record. The schema is created lazily on first use by Alembic migrations
-    scoped to the tenant.
-    """
-    schema_name = _slug_to_schema(body.slug)
-    tenant_id = uuid.uuid4()
-
-    logger.info(
-        "Tenant provisioned: id=%s slug=%s schema=%s plan=%s",
-        tenant_id,
+async def create_tenant(
+    request: Request,
+    body: TenantCreateRequest,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> dict[str, Any]:
+    """Create a tenant with its own schema, tables and database role."""
+    exists = await request.app.state.pool.fetchval(
+        "SELECT EXISTS (SELECT 1 FROM public.tenants WHERE slug = $1)", body.slug
+    )
+    if exists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=f"Tenant {body.slug!r} already exists"
+        )
+    tenant = await asyncio.to_thread(
+        provision,
+        settings.database_url,
         body.slug,
-        schema_name,
+        body.display_name,
         body.plan,
+        body.rate_limit_rpm,
     )
-
-    return TenantResponse(
-        id=tenant_id,
-        slug=body.slug,
-        display_name=body.display_name,
-        schema_name=schema_name,
-        plan=body.plan,
-        is_active=True,
-        rate_limit_rpm=body.rate_limit_rpm,
-        created_at=_NOW,
-    )
+    logger.info("Tenant provisioned: id=%s schema=%s", tenant["id"], tenant["schema_name"])
+    return tenant

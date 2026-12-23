@@ -7,10 +7,10 @@ contact-level data without account context (account-first rule).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 # ---------------------------------------------------------------------------
 # Shared base
@@ -26,6 +26,15 @@ class _BaseResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class SignalCoverage(_BaseResponse):
+    """How complete the evidence behind the scores is."""
+
+    sources_connected: list[str] = Field(description="Sources with events in the last 90 days")
+    sources_missing: list[str]
+    members_known: int
+    members_with_activity: int
+
+
 class FatigueComponentResponse(_BaseResponse):
     name: str
     score: float = Field(ge=0.0, le=100.0)
@@ -38,6 +47,8 @@ class FatigueScoreResponse(_BaseResponse):
     account_domain: str
     score: float = Field(ge=0.0, le=100.0)
     severity: str = Field(description="LOW | MEDIUM | HIGH | CRITICAL")
+    data_as_of: datetime | None = None
+    signal_coverage: SignalCoverage | None = None
     components: list[FatigueComponentResponse] = Field(default_factory=list)
     is_over_threshold: bool
     computed_at: datetime
@@ -46,6 +57,8 @@ class FatigueScoreResponse(_BaseResponse):
 class IntentScoreResponse(_BaseResponse):
     account_domain: str
     intent_score: float = Field(ge=0.0, le=100.0, description="0–100 account-level intent score")
+    data_as_of: datetime | None = None
+    signal_coverage: SignalCoverage | None = None
     confidence: float = Field(ge=0.0, le=1.0)
     computed_at: datetime
 
@@ -70,9 +83,10 @@ class NBAResponse(_BaseResponse):
     action_type: str
     priority: int
     rationale: str
-    fatigue_score: float
-    intent_score: float
-    churn_probability: float
+    # Null when the score was missing or too old at decision time
+    fatigue_score: float | None = None
+    intent_score: float | None = None
+    churn_probability: float | None = None
     is_active: bool
     expires_at: datetime | None = None
     created_at: datetime
@@ -88,7 +102,9 @@ class AccountProfileResponse(_BaseResponse):
     domain: str
     display_name: str | None = None
     industry: str | None = None
-    arr_usd: float | None = Field(None, description="Annual Recurring Revenue in USD")
+    arr_band: str | None = Field(
+        None, description="STARTUP | SMB | MID_MARKET | ENTERPRISE | LARGE_ENTERPRISE"
+    )
     employee_count: int | None = None
     committee_size: int = Field(0, description="Number of tracked BuyingCommittee members")
     is_active: bool
@@ -96,10 +112,50 @@ class AccountProfileResponse(_BaseResponse):
     updated_at: datetime
 
 
+class AccountListItem(AccountProfileResponse):
+    """An account with its latest scores. A null score has not been computed."""
+
+    fatigue_score: float | None = None
+    fatigue_severity: str | None = None
+    intent_score: float | None = None
+    churn_probability: float | None = None
+    churn_risk_level: str | None = None
+    action_type: str | None = None
+
+
+class TimelineEventResponse(_BaseResponse):
+    """A contact or a response, described by role and never by name."""
+
+    id: str
+    event_type: str
+    channel: str
+    direction: str
+    sender_type: str
+    is_probable_machine: bool
+    occurred_at: datetime
+    member_title: str | None = None
+    member_seniority: str | None = None
+
+
+class CommitteeRoleResponse(_BaseResponse):
+    """Engagement of one committee role in the last 30 days."""
+
+    member_id: UUID
+    title: str | None = None
+    seniority: str
+    role_weight: float
+    email: int
+    web: int
+    webinar: int
+    crm: int
+
+
 class AccountSummaryResponse(_BaseResponse):
     """Composite view of an account's current health signals."""
 
     account: AccountProfileResponse
+    data_as_of: datetime | None = Field(None, description="When the newest event arrived")
+    signal_coverage: SignalCoverage
     fatigue: FatigueScoreResponse | None = None
     intent: IntentScoreResponse | None = None
     churn: ChurnPredictionResponse | None = None
@@ -107,7 +163,7 @@ class AccountSummaryResponse(_BaseResponse):
 
 
 class AccountListResponse(_BaseResponse):
-    items: list[AccountProfileResponse]
+    items: list[AccountListItem]
     total: int
     page: int = Field(ge=1)
     page_size: int = Field(ge=1, le=200)
@@ -119,16 +175,26 @@ class AccountListResponse(_BaseResponse):
 # ---------------------------------------------------------------------------
 
 
+SignalType = Literal[
+    "email_open",
+    "email_click",
+    "email_reply",
+    "page_view",
+    "pricing_page_view",
+    "webinar_attend",
+    "video_view",
+    "crm_note",
+    "unsubscribe",
+    "spam_report",
+    "bounce",
+]
+
+
 class SignalIngestRequest(BaseModel):
     member_email: EmailStr = Field(description="Email of the CommitteeMember emitting the signal")
-    signal_type: str = Field(
-        description=(
-            "One of: email_open, email_click, email_reply, page_view, pricing_page_view, "
-            "webinar_attend, video_view, crm_note, unsubscribe, spam_report, bounce"
-        )
-    )
+    signal_type: SignalType
     channel: str = Field(description="Source channel: email | web | webinar | crm | video")
-    occurred_at: datetime
+    occurred_at: AwareDatetime
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("member_email")
@@ -185,7 +251,6 @@ _VALID_EVENT_TYPES = {
     "cooldown.cleared",
     "churn.high",
     "churn.critical",
-    "signal.ingested",
 }
 
 
@@ -219,6 +284,27 @@ class WebhookResponse(_BaseResponse):
     is_active: bool
     failure_count: int
     last_success_at: datetime | None = None
+    created_at: datetime
+
+
+class WebhookCreatedResponse(WebhookResponse):
+    """Returned once, when the webhook is created."""
+
+    signing_secret: str = Field(
+        description="Verifies X-Harmoni-Signature. It is not shown again, so store it now"
+    )
+
+
+class WebhookDeliveryResponse(_BaseResponse):
+    id: UUID
+    webhook_id: UUID
+    event_type: str
+    status: str = Field(description="pending | retrying | success | failed")
+    http_status: int | None = None
+    attempt_count: int
+    last_attempt_at: datetime | None = None
+    delivered_at: datetime | None = None
+    error_detail: str | None = None
     created_at: datetime
 
 

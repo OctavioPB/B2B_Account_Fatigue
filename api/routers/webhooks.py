@@ -1,28 +1,35 @@
 """Webhook registration endpoints.
 
-Tenants register target URLs to receive real-time NBA and scoring events.
-All webhook payloads are signed with HMAC-SHA256 using the per-registration secret.
+Tenants register target URLs to receive decision and scoring events. Payloads are
+signed with HMAC-SHA256 using the secret of each registration.
 
 Endpoints:
   POST   /v1/webhooks              — register a new webhook
-  GET    /v1/webhooks              — list all webhooks for the tenant
+  GET    /v1/webhooks              — list the tenant's webhooks
+  GET    /v1/webhooks/deliveries   — recent deliveries and their result
   DELETE /v1/webhooks/{webhook_id} — deactivate a webhook
 """
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import secrets
 import uuid
-from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import Response
 
+from api.config import Settings, get_settings
+from api.db.webhooks import WebhookRepository
 from api.middleware.auth import TenantContext, get_current_tenant
-from api.models.schemas import WebhookRegisterRequest, WebhookResponse
+from api.models.schemas import (
+    WebhookCreatedResponse,
+    WebhookDeliveryResponse,
+    WebhookRegisterRequest,
+    WebhookResponse,
+)
+from storage.crypto import SecretBox
 
 logger = logging.getLogger(__name__)
 
@@ -30,81 +37,54 @@ router = APIRouter(prefix="/v1/webhooks", tags=["webhooks"])
 
 _Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
 
-_NOW = datetime(2024, 7, 1, tzinfo=UTC)
 
-# In-memory stub store (replaced by DB in production)
-_WEBHOOK_STORE: dict[str, WebhookResponse] = {}
-
-
-def _hash_secret(secret: str) -> str:
-    """One-way hash of the signing secret stored in the DB."""
-    return hashlib.sha256(secret.encode()).hexdigest()
+def _get_repository(request: Request, tenant: _Tenant) -> WebhookRepository:
+    return WebhookRepository(request.app.state.pool, tenant.tenant_id)
 
 
-@router.post("", response_model=WebhookResponse, status_code=status.HTTP_201_CREATED)
+_Webhooks = Annotated[WebhookRepository, Depends(_get_repository)]
+
+
+@router.post("", response_model=WebhookCreatedResponse, status_code=status.HTTP_201_CREATED)
 async def register_webhook(
     body: WebhookRegisterRequest,
     tenant: _Tenant,
-) -> WebhookResponse:
-    """Register a new webhook endpoint for NBA and scoring events."""
+    webhooks: _Webhooks,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> dict[str, Any]:
+    """Register a webhook. The response is the only one that includes the signing secret."""
     signing_secret = secrets.token_hex(32)
-    webhook_id = uuid.uuid4()
-
-    webhook = WebhookResponse(
-        id=webhook_id,
-        tenant_id=uuid.UUID(tenant.tenant_id),
-        target_url=body.target_url,
-        description=body.description,
-        event_types=body.event_types,
-        is_active=True,
-        failure_count=0,
-        last_success_at=None,
-        created_at=_NOW,
-    )
-
-    _WEBHOOK_STORE[str(webhook_id)] = webhook
-
-    logger.info(
-        "Webhook registered: tenant=%s id=%s url=%s events=%s",
-        tenant.tenant_slug,
-        webhook_id,
+    # Encrypted and not hashed: signing a delivery needs the original value
+    webhook = await webhooks.create(
         body.target_url,
+        body.description,
         body.event_types,
+        SecretBox(settings.encryption_key).encrypt(signing_secret),
     )
-
-    # Return the signing secret once — never again.
-    # In production: include signing_secret in a separate field of this response.
-    response_dict = webhook.model_dump()
-    response_dict["signing_secret"] = signing_secret
-
-    return webhook
+    logger.info("Webhook registered: tenant=%s id=%s", tenant.tenant_slug, webhook["id"])
+    return {**webhook, "signing_secret": signing_secret}
 
 
 @router.get("", response_model=list[WebhookResponse])
-async def list_webhooks(tenant: _Tenant) -> list[WebhookResponse]:
+async def list_webhooks(webhooks: _Webhooks) -> list[dict[str, Any]]:
     """List all active webhooks for the authenticated tenant."""
-    tenant_uuid = tenant.tenant_id
-    return [w for w in _WEBHOOK_STORE.values() if str(w.tenant_id) == tenant_uuid and w.is_active]
+    return await webhooks.list_active()
+
+
+@router.get("/deliveries", response_model=list[WebhookDeliveryResponse])
+async def list_deliveries(
+    webhooks: _Webhooks, limit: int = Query(default=50, ge=1, le=200)
+) -> list[dict[str, Any]]:
+    """List recent deliveries, newest first."""
+    return await webhooks.deliveries(limit)
 
 
 @router.delete("/{webhook_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
-async def delete_webhook(webhook_id: str, tenant: _Tenant) -> Response:
-    """Deactivate a webhook registration."""
-    webhook = _WEBHOOK_STORE.get(webhook_id)
-
-    if webhook is None or str(webhook.tenant_id) != tenant.tenant_id:
+async def delete_webhook(webhook_id: uuid.UUID, tenant: _Tenant, webhooks: _Webhooks) -> Response:
+    """Deactivate a webhook registration. Its delivery history is kept."""
+    if not await webhooks.deactivate(webhook_id):
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Webhook {webhook_id!r} not found",
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Webhook {str(webhook_id)!r} not found"
         )
-
-    # Soft-delete: set is_active=False (preserves delivery log linkage)
-    updated = webhook.model_copy(update={"is_active": False})
-    _WEBHOOK_STORE[webhook_id] = updated
-
-    logger.info(
-        "Webhook deactivated: tenant=%s id=%s",
-        tenant.tenant_slug,
-        webhook_id,
-    )
+    logger.info("Webhook deactivated: tenant=%s id=%s", tenant.tenant_slug, webhook_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

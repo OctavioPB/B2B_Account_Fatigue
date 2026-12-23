@@ -6,9 +6,10 @@ domain validation, and signal ingestion.
 
 from __future__ import annotations
 
+import psycopg2
 from fastapi.testclient import TestClient
 
-from api.tests.conftest import _make_token
+from api.tests.conftest import MOCK_TENANT_ID, _make_token
 
 # ===========================================================================
 # GET /health (sanity — no auth)
@@ -81,8 +82,9 @@ def test_get_account_invalid_domain(client):
 
 
 def test_get_account_domain_with_subdomain(client):
+    """A subdomain is a different key and no account has it."""
     r = client.get("/v1/accounts/api.acme.com")
-    assert r.status_code == 200
+    assert r.status_code == 404
 
 
 # ===========================================================================
@@ -217,3 +219,79 @@ def test_invalid_token_returns_401(app, test_settings):
     assert r.status_code == 401
 
     app.dependency_overrides.clear()
+
+
+# ===========================================================================
+# Stored data
+# ===========================================================================
+
+
+def test_summary_returns_stored_scores_and_their_evidence(client):
+    body = client.get("/v1/accounts/acme.com").json()
+    assert body["account"]["arr_band"] == "ENTERPRISE"
+    assert body["fatigue"]["score"] == 72.5
+    assert body["churn"]["churn_probability"] == 0.5512
+    assert body["current_nba"]["action_type"] == "COOLDOWN"
+    assert body["data_as_of"] is not None
+    assert body["signal_coverage"]["sources_connected"] == ["email"]
+    assert "crm" in body["signal_coverage"]["sources_missing"]
+
+
+def test_list_includes_scores(client):
+    item = client.get("/v1/accounts").json()["items"][0]
+    assert (item["domain"], item["fatigue_severity"]) == ("acme.com", "HIGH")
+    assert item["intent_score"] == 61.2
+
+
+def test_unknown_account_is_404_and_not_invented(client):
+    for path in ("", "/fatigue", "/intent", "/nba", "/timeline", "/committee"):
+        r = client.get(f"/v1/accounts/unknown-company.com{path}")
+        assert r.status_code == 404, path
+
+
+def test_account_without_scores_returns_null(real_client, postgres_url, make_tenant):
+    tenant = make_tenant()
+    conn = psycopg2.connect(postgres_url)
+    with conn, conn.cursor() as cursor:
+        cursor.execute(f"INSERT INTO {tenant.schema_name}.accounts (domain) VALUES ('new.com')")  # noqa: S608
+    conn.close()
+    headers = {"Authorization": f"Bearer {_make_token(tenant_id=tenant.id)}"}
+    body = real_client.get("/v1/accounts/new.com", headers=headers).json()
+    assert body["fatigue"] is body["intent"] is body["churn"] is body["current_nba"] is None
+    assert body["data_as_of"] is None
+    r = real_client.get("/v1/accounts/new.com/fatigue", headers=headers)
+    assert (r.status_code, r.json()["code"]) == (404, "ScoreNotFoundError")
+
+
+def test_timeline_and_committee_describe_roles_without_contact_details(client):
+    timeline = client.get("/v1/accounts/acme.com/timeline")
+    committee = client.get("/v1/accounts/acme.com/committee")
+    assert timeline.json()[0]["member_title"] == "CFO"
+    assert committee.json()[0]["email"] == 1
+    assert "cfo@" not in timeline.text + committee.text
+
+
+def test_signal_reaches_the_publisher(app, client):
+    payload = {
+        "member_email": "alice@acme.com",
+        "signal_type": "email_click",
+        "channel": "email",
+        "occurred_at": "2026-07-01T10:00:00Z",
+    }
+    assert client.post("/v1/accounts/acme.com/signals", json=payload).status_code == 202
+    assert app.state.publisher.sent[-1][:4] == (
+        MOCK_TENANT_ID,
+        "acme.com",
+        "alice@acme.com",
+        "email_click",
+    )
+
+
+def test_unknown_signal_type_is_rejected(client):
+    payload = {
+        "member_email": "alice@acme.com",
+        "signal_type": "telepathy",
+        "channel": "email",
+        "occurred_at": "2026-07-01T10:00:00Z",
+    }
+    assert client.post("/v1/accounts/acme.com/signals", json=payload).status_code == 422

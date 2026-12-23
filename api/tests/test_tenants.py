@@ -128,37 +128,18 @@ class TestTenantAuthorization:
         app.dependency_overrides.clear()
 
 
-class TestMultiTenantIsolation:
-    """Verify that tenant A cannot access tenant B's data using real JWT decode."""
+def test_new_tenant_can_use_the_api_at_once(admin_client):
+    from api.tests.conftest import _make_token
 
-    def test_different_tenant_tokens_produce_different_account_ids(self, app, test_settings):
-        from api.config import get_settings
-        from api.tests.conftest import _make_token
+    created = admin_client.post(
+        "/v1/tenants", json={"slug": "ready-co", "display_name": "Ready"}
+    ).json()
+    token = _make_token(tenant_id=created["id"])
+    r = admin_client.get("/v1/accounts", headers={"Authorization": f"Bearer {token}"})
+    assert (r.status_code, r.json()["total"]) == (200, 0)
 
-        app.dependency_overrides.clear()
-        app.dependency_overrides[get_settings] = lambda: test_settings
 
-        token_a = _make_token(
-            tenant_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            slug="tenant-a",
-            schema="tenant_a",
-        )
-        token_b = _make_token(
-            tenant_id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-            slug="tenant-b",
-            schema="tenant_b",
-        )
-
-        with TestClient(app, raise_server_exceptions=False) as c:
-            r_a = c.get("/v1/accounts/acme.com", headers={"Authorization": f"Bearer {token_a}"})
-            r_b = c.get("/v1/accounts/acme.com", headers={"Authorization": f"Bearer {token_b}"})
-
-        assert r_a.status_code == 200
-        assert r_b.status_code == 200
-
-        # The account IDs are tenant-scoped (UUID v5 includes tenant_id in seed)
-        id_a = r_a.json()["account"]["id"]
-        id_b = r_b.json()["account"]["id"]
-        assert id_a != id_b, "Tenant A and B must see different account IDs for the same domain"
-
-        app.dependency_overrides.clear()
+def test_existing_slug_returns_409(admin_client):
+    body = {"slug": "twice-co", "display_name": "Twice"}
+    assert admin_client.post("/v1/tenants", json=body).status_code == 201
+    assert admin_client.post("/v1/tenants", json=body).status_code == 409

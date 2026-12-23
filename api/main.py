@@ -20,20 +20,26 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.config import Settings, get_settings
+from api.db.tenants import TenantCache
 from api.exceptions import (
     AccountNotFoundError,
     CooldownActiveError,
     FeatureDisabledError,
     HarmoniError,
     InvalidDomainError,
+    KafkaProducerError,
+    ScoreNotFoundError,
     TenantIsolationError,
     TenantNotFoundError,
 )
 from api.middleware.audit import AuditLogMiddleware
 from api.middleware.logging import RequestLoggingMiddleware, configure_logging
 from api.middleware.rate_limit import RateLimitMiddleware
-from api.middleware.security import SecurityHeadersMiddleware
+from api.middleware.security import SecurityHeadersMiddleware, apply_security_headers
 from api.routers import accounts, health, tenants, webhooks
+from api.signals import KafkaSignalPublisher
+from storage.crypto import EncryptionError
+from storage.tenancy import create_pool
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +49,8 @@ logger = logging.getLogger(__name__)
 
 _EXCEPTION_STATUS: dict[type[HarmoniError], int] = {
     AccountNotFoundError: status.HTTP_404_NOT_FOUND,
+    ScoreNotFoundError: status.HTTP_404_NOT_FOUND,
+    KafkaProducerError: status.HTTP_503_SERVICE_UNAVAILABLE,
     InvalidDomainError: status.HTTP_422_UNPROCESSABLE_ENTITY,
     TenantNotFoundError: status.HTTP_401_UNAUTHORIZED,
     TenantIsolationError: status.HTTP_403_FORBIDDEN,
@@ -70,8 +78,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         redis_client = aioredis.from_url(cfg.redis_url, decode_responses=True)
         app.state.redis = redis_client
-        logger.info("harmoni API starting — redis=%s", cfg.redis_url)
+        # Connections open on first use, so the API can start before the database
+        pool = await create_pool(cfg.database_url, min_size=0, max_size=cfg.database_pool_max)
+        app.state.pool = pool
+        app.state.tenants = TenantCache(pool)
+        logger.info("harmoni API started")
         yield
+        await pool.close()
         await redis_client.aclose()
         logger.info("harmoni API shutdown complete")
 
@@ -117,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_middleware(
             RateLimitMiddleware,
             redis_client=redis_for_rl,
+            settings=cfg,
             default_rpm=cfg.rate_limit_rpm_default,
         )
 
@@ -132,6 +146,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ------------------------------------------------------------------
     # Exception handlers
     # ------------------------------------------------------------------
+
+    app.state.publisher = KafkaSignalPublisher()
+
+    @app.exception_handler(EncryptionError)
+    async def encryption_error_handler(request: Request, exc: EncryptionError) -> JSONResponse:
+        logger.error("Encryption is not available: %s", exc)
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "error": "Secure storage is not configured",
+                "code": "ENCRYPTION_UNAVAILABLE",
+                "request_id": getattr(request.state, "request_id", None),
+            },
+        )
 
     @app.exception_handler(HarmoniError)
     async def harmoni_error_handler(request: Request, exc: HarmoniError) -> JSONResponse:
@@ -150,7 +178,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled error on %s %s", request.method, request.url.path)
         request_id = getattr(request.state, "request_id", None)
-        return JSONResponse(
+        response = JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
                 "error": "Internal server error",
@@ -158,6 +186,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "request_id": request_id,
             },
         )
+        # This handler runs outside the middleware
+        apply_security_headers(response, request.url.path)
+        return response
 
     return app
 

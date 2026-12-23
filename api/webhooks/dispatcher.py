@@ -8,6 +8,7 @@ Signing header: X-Harmoni-Signature: sha256=<hex_digest>
 Payload shape:
   {
     "event": "<event_type>",
+    "event_id": "<the same on every retry>",
     "tenant_id": "<uuid>",
     "occurred_at": "<iso8601>",
     "data": { ... }
@@ -59,13 +60,23 @@ def _sign_payload(payload_bytes: bytes, secret: str) -> str:
     return f"sha256={sig}"
 
 
-def _build_payload(event_type: str, tenant_id: str, data: dict[str, Any]) -> bytes:
-    envelope = {
+def _build_payload(
+    event_type: str,
+    tenant_id: str,
+    data: dict[str, Any],
+    *,
+    occurred_at: str | None = None,
+    event_id: str | None = None,
+) -> bytes:
+    envelope: dict[str, Any] = {
         "event": event_type,
         "tenant_id": tenant_id,
-        "occurred_at": datetime.now(tz=UTC).isoformat(),
+        "occurred_at": occurred_at or datetime.now(tz=UTC).isoformat(),
         "data": data,
     }
+    if event_id is not None:
+        # Receivers use it to ignore a delivery that arrives twice
+        envelope["event_id"] = event_id
     return json.dumps(envelope, default=str).encode()
 
 

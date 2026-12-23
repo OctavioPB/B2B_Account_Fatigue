@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # Database
     # -------------------------------------------------------------------------
     database_url: str = Field(..., description="asyncpg-compatible PostgreSQL DSN")
+    database_pool_max: int = Field(10, ge=1, description="Most connections per process")
+    encryption_key: str = Field("", description="Fernet key for stored tokens and secrets")
     clickhouse_host: str = Field("localhost", description="ClickHouse hostname")
     clickhouse_port: int = Field(9000, description="ClickHouse native port")
     redis_url: str = Field("redis://localhost:6379/0", description="Redis DSN")

@@ -13,10 +13,14 @@ import json
 import logging
 
 import redis.asyncio as aioredis
+from fastapi import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp
+
+from api.config import Settings
+from api.middleware.auth import TenantContext, resolve_token
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +34,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     Unauthenticated requests (e.g. /health) are exempt.
     """
 
-    def __init__(self, app: ASGIApp, redis_client: aioredis.Redis, default_rpm: int = 60) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        redis_client: aioredis.Redis,
+        settings: Settings,
+        default_rpm: int = 60,
+    ) -> None:
         super().__init__(app)
+        self._settings = settings
         self._redis = redis_client
         self._default_rpm = default_rpm
 
@@ -40,12 +51,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if _is_exempt(request.url.path):
             return await call_next(request)
 
-        tenant_id = _extract_tenant_id(request)
-        if tenant_id is None:
-            # No tenant context yet (auth will reject it downstream)
+        tenant = await _tenant_of(request, self._settings)
+        if tenant is None:
+            # No valid tenant token. Authentication rejects it downstream
             return await call_next(request)
 
-        rpm_limit = getattr(request.state, "rate_limit_rpm", self._default_rpm)
+        tenant_id = tenant.tenant_id
+        rpm_limit = tenant.rate_limit_rpm or self._default_rpm
         key = f"ratelimit:{tenant_id}:{_window_key()}"
 
         try:
@@ -98,13 +110,19 @@ def _is_exempt(path: str) -> bool:
     return path in {"/health", "/docs", "/redoc", "/openapi.json"}
 
 
-def _extract_tenant_id(request: Request) -> str | None:
-    """Best-effort tenant extraction from Authorization header without full decode."""
+async def _tenant_of(request: Request, settings: Settings) -> TenantContext | None:
+    """Return the tenant of a request with a valid token, or None."""
     auth = request.headers.get("Authorization", "")
-    if not auth.startswith("Bearer "):
+    tenants = getattr(request.app.state, "tenants", None)
+    if not auth.startswith("Bearer ") or tenants is None:
         return None
-    # Use request.state if already decoded by a prior middleware
-    return getattr(request.state, "tenant_id", None)
+    try:
+        return await resolve_token(auth.removeprefix("Bearer "), settings, tenants)
+    except HTTPException:
+        return None
+    except Exception as exc:  # noqa: BLE001 - the route reports the database error
+        logger.warning("Rate limit could not read the tenant: %s", type(exc).__name__)
+        return None
 
 
 def _window_key() -> str:

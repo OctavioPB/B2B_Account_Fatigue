@@ -1,45 +1,48 @@
-"""Account endpoints — all roll up to the Account entity (domain key).
+"""Account endpoints. Everything rolls up to the account (domain key).
 
 Endpoints:
-  GET  /v1/accounts                       — paginated account list
+  GET  /v1/accounts                       — paginated list, most fatigued first
   GET  /v1/accounts/{domain}              — full account summary
   GET  /v1/accounts/{domain}/fatigue      — latest fatigue score
   GET  /v1/accounts/{domain}/intent       — latest intent score
   GET  /v1/accounts/{domain}/nba          — current next best action
-  POST /v1/accounts/{domain}/signals      — ingest a new intent signal
+  GET  /v1/accounts/{domain}/timeline     — recent contacts and responses, by role
+  GET  /v1/accounts/{domain}/committee    — engagement per committee role
+  POST /v1/accounts/{domain}/signals      — send a new intent signal
 """
 
 from __future__ import annotations
 
 import logging
 import uuid
-from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
-from api.exceptions import InvalidDomainError
-from api.middleware.auth import TenantContext, get_current_tenant
+from api.db.accounts import AccountReader
+from api.exceptions import AccountNotFoundError, InvalidDomainError, ScoreNotFoundError
+from api.middleware.auth import TenantContext, get_current_tenant, get_tenant_db
 from api.models.schemas import (
+    AccountListItem,
     AccountListResponse,
-    AccountProfileResponse,
     AccountSummaryResponse,
-    ChurnPredictionResponse,
+    CommitteeRoleResponse,
     FatigueScoreResponse,
     IntentScoreResponse,
     NBAResponse,
     SignalIngestRequest,
     SignalIngestResponse,
+    TimelineEventResponse,
 )
+from api.signals import SignalPublisher
 from identity.resolver import is_valid_domain
+from storage.tenancy import TenantDatabase
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1/accounts", tags=["accounts"])
 
 _Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
-
-_NOW = datetime(2024, 7, 1, tzinfo=UTC)  # stub timestamp
 
 
 def _normalize_domain(raw: str) -> str:
@@ -50,152 +53,99 @@ def _normalize_domain(raw: str) -> str:
     return domain
 
 
-# ---------------------------------------------------------------------------
-# Stub data helpers (replaced by real DB queries in production)
-# ---------------------------------------------------------------------------
+def _get_reader(db: Annotated[TenantDatabase, Depends(get_tenant_db)]) -> AccountReader:
+    return AccountReader(db)
 
 
-def _stub_account(domain: str, tenant: TenantContext) -> AccountProfileResponse:
-    return AccountProfileResponse(
-        id=uuid.uuid5(uuid.NAMESPACE_DNS, f"{tenant.tenant_id}:{domain}"),
-        domain=domain,
-        display_name=domain.split(".")[0].title(),
-        industry="Technology",
-        arr_usd=250000.0,
-        employee_count=120,
-        committee_size=5,
-        is_active=True,
-        created_at=_NOW,
-        updated_at=_NOW,
-    )
+_Reader = Annotated[AccountReader, Depends(_get_reader)]
 
 
-def _stub_fatigue(domain: str) -> FatigueScoreResponse:
-    return FatigueScoreResponse(
-        account_domain=domain,
-        score=42.0,
-        severity="MEDIUM",
-        components=[],
-        is_over_threshold=False,
-        computed_at=_NOW,
-    )
+async def _find_account(domain: str, reader: _Reader) -> dict[str, Any]:
+    normalized = _normalize_domain(domain)
+    account = await reader.profile(normalized)
+    if account is None:
+        raise AccountNotFoundError(f"No account for {normalized}")
+    return account
 
 
-def _stub_intent(domain: str) -> IntentScoreResponse:
-    return IntentScoreResponse(
-        account_domain=domain,
-        intent_score=67.5,
-        confidence=0.82,
-        computed_at=_NOW,
-    )
-
-
-def _stub_churn(domain: str) -> ChurnPredictionResponse:
-    return ChurnPredictionResponse(
-        account_domain=domain,
-        churn_probability=0.18,
-        risk_level="LOW",
-        is_high_risk=False,
-        signal_breakdown={},
-        computed_at=_NOW,
-    )
-
-
-def _stub_nba(domain: str, tenant: TenantContext) -> NBAResponse:
-    return NBAResponse(
-        id=uuid.uuid5(uuid.NAMESPACE_DNS, f"{tenant.tenant_id}:{domain}:nba"),
-        account_domain=domain,
-        action_type="NURTURE",
-        priority=7,
-        rationale="Default nurture — no high-urgency signals detected",
-        fatigue_score=42.0,
-        intent_score=67.5,
-        churn_probability=0.18,
-        is_active=True,
-        expires_at=None,
-        created_at=_NOW,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Routes
-# ---------------------------------------------------------------------------
+_Account = Annotated[dict[str, Any], Depends(_find_account)]
 
 
 @router.get("", response_model=AccountListResponse)
 async def list_accounts(
-    tenant: _Tenant,
+    reader: _Reader,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
 ) -> AccountListResponse:
-    """Return a paginated list of accounts for the authenticated tenant."""
-    stub_domains = ["acme.com", "globex.com", "initech.com"]
-    items = [_stub_account(d, tenant) for d in stub_domains]
+    """Return a page of accounts with their latest scores, most fatigued first."""
+    rows, total = await reader.list_accounts(page_size, (page - 1) * page_size)
     return AccountListResponse(
-        items=items,
-        total=len(items),
+        items=[AccountListItem(**r) for r in rows],
+        total=total,
         page=page,
         page_size=page_size,
-        has_next=False,
+        has_next=page * page_size < total,
     )
 
 
 @router.get("/{domain}", response_model=AccountSummaryResponse)
-async def get_account(domain: str, tenant: _Tenant) -> AccountSummaryResponse:
-    """Return the full health summary for one account (fatigue + intent + churn + NBA)."""
-    try:
-        norm = _normalize_domain(domain)
-    except InvalidDomainError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
-
-    return AccountSummaryResponse(
-        account=_stub_account(norm, tenant),
-        fatigue=_stub_fatigue(norm),
-        intent=_stub_intent(norm),
-        churn=_stub_churn(norm),
-        current_nba=_stub_nba(norm, tenant),
-    )
+async def get_account(account: _Account, reader: _Reader) -> dict[str, Any]:
+    """Return the full health summary. A score that was never computed is null."""
+    account_id, domain = account["id"], account["domain"]
+    return {
+        "account": account,
+        "fatigue": await reader.fatigue(account_id),
+        "intent": await reader.intent(account_id),
+        "churn": await reader.churn(account_id),
+        "current_nba": await reader.current_action(account_id),
+        **await reader.evidence(account_id, domain),
+    }
 
 
 @router.get("/{domain}/fatigue", response_model=FatigueScoreResponse)
-async def get_fatigue(domain: str, tenant: _Tenant) -> FatigueScoreResponse:
+async def get_fatigue(account: _Account, reader: _Reader) -> dict[str, Any]:
     """Return the latest Account Fatigue Score."""
-    try:
-        norm = _normalize_domain(domain)
-    except InvalidDomainError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
-
-    return _stub_fatigue(norm)
+    score = await reader.fatigue(account["id"])
+    if score is None:
+        raise ScoreNotFoundError(f"No fatigue score yet for {account['domain']}")
+    return {**score, **await reader.evidence(account["id"], account["domain"])}
 
 
 @router.get("/{domain}/intent", response_model=IntentScoreResponse)
-async def get_intent(domain: str, tenant: _Tenant) -> IntentScoreResponse:
+async def get_intent(account: _Account, reader: _Reader) -> dict[str, Any]:
     """Return the latest Intent Score for the account."""
-    try:
-        norm = _normalize_domain(domain)
-    except InvalidDomainError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
-
-    return _stub_intent(norm)
+    score = await reader.intent(account["id"])
+    if score is None:
+        raise ScoreNotFoundError(f"No intent score yet for {account['domain']}")
+    return {**score, **await reader.evidence(account["id"], account["domain"])}
 
 
 @router.get("/{domain}/nba", response_model=NBAResponse)
-async def get_nba(domain: str, tenant: _Tenant) -> NBAResponse:
+async def get_nba(account: _Account, reader: _Reader) -> dict[str, Any]:
     """Return the active Next Best Action for the account."""
-    try:
-        norm = _normalize_domain(domain)
-    except InvalidDomainError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+    action = await reader.current_action(account["id"])
+    if action is None:
+        raise ScoreNotFoundError(f"No active recommendation for {account['domain']}")
+    return action
 
-    return _stub_nba(norm, tenant)
+
+@router.get("/{domain}/timeline", response_model=list[TimelineEventResponse])
+async def get_timeline(
+    account: _Account, reader: _Reader, limit: int = Query(default=50, ge=1, le=200)
+) -> list[dict[str, Any]]:
+    """Return recent contacts and responses, newest first."""
+    return await reader.timeline(account["id"], account["domain"], limit)
+
+
+@router.get("/{domain}/committee", response_model=list[CommitteeRoleResponse])
+async def get_committee(account: _Account, reader: _Reader) -> list[dict[str, Any]]:
+    """Return the engagement of each known committee role in the last 30 days."""
+    return await reader.committee(account["id"], account["domain"])
+
+
+def _get_publisher(request: Request) -> SignalPublisher:
+    publisher: SignalPublisher = request.app.state.publisher
+    return publisher
 
 
 @router.post(
@@ -207,27 +157,28 @@ async def ingest_signal(
     domain: str,
     body: SignalIngestRequest,
     tenant: _Tenant,
+    publisher: Annotated[SignalPublisher, Depends(_get_publisher)],
 ) -> SignalIngestResponse:
-    """Accept an intent signal for asynchronous processing via the CEP pipeline."""
-    try:
-        norm = _normalize_domain(domain)
-    except InvalidDomainError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
-
-    signal_id = uuid.uuid4()
+    """Queue an intent signal. The response is sent after Kafka confirms it."""
+    norm = _normalize_domain(domain)
+    signal_id = await publisher.publish(
+        tenant.tenant_id,
+        norm,
+        body.member_email,
+        body.signal_type,
+        body.occurred_at,
+        body.metadata,
+    )
     logger.info(
-        "Signal ingested: tenant=%s domain=%s signal_id=%s type=%s",
+        "Signal queued: tenant=%s domain=%s signal_id=%s type=%s",
         tenant.tenant_slug,
         norm,
         signal_id,
         body.signal_type,
     )
-
     return SignalIngestResponse(
         accepted=True,
-        signal_id=signal_id,
+        signal_id=uuid.UUID(signal_id),
         account_domain=norm,
         message="Signal accepted for processing",
     )

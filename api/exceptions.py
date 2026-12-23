@@ -26,6 +26,10 @@ class AccountNotFoundError(HarmoniError):
     """Raised when an account domain cannot be found in the datastore."""
 
 
+class ScoreNotFoundError(HarmoniError):
+    """Raised when an account exists but has no score or action of the requested kind."""
+
+
 class InvalidDomainError(HarmoniError):
     """Raised when a supplied domain fails normalization or validation."""
 

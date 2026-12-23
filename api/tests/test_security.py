@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from api.tests.conftest import MOCK_ADMIN_TOKEN, _make_token
+from api.tests.conftest import MOCK_ADMIN_TOKEN, _make_token, seed_account
 
 # ===========================================================================
 # OWASP Security Headers
@@ -98,32 +98,26 @@ class TestTenantIsolation:
     'Confirm tenant isolation with penetration test (cross-tenant data access attempt)'
     """
 
-    def test_different_tenants_see_different_account_ids(self, app, test_settings):
-        from api.config import get_settings
+    def test_token_cannot_reach_another_tenants_schema(
+        self, real_client, postgres_url, make_tenant
+    ):
+        owner, other = make_tenant("owner"), make_tenant("other")
+        seed_account(postgres_url, owner.schema_name, "secret-deal.com")
 
-        app.dependency_overrides.clear()
-        app.dependency_overrides[get_settings] = lambda: test_settings
+        def get(tenant_id: str, schema: str) -> int:
+            token = _make_token(tenant_id=tenant_id, schema=schema)
+            headers = {"Authorization": f"Bearer {token}"}
+            return real_client.get("/v1/accounts/secret-deal.com", headers=headers).status_code
 
-        token_a = _make_token(
-            tenant_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            slug="tenant-a",
-            schema="tenant_a",
-        )
-        token_b = _make_token(
-            tenant_id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-            slug="tenant-b",
-            schema="tenant_b",
-        )
+        assert get(owner.id, owner.schema_name) == 200
+        assert get(other.id, other.schema_name) == 404
+        # The schema claim is ignored: the tenant record decides
+        assert get(other.id, owner.schema_name) == 404
 
-        with TestClient(app, raise_server_exceptions=False) as c:
-            r_a = c.get("/v1/accounts/acme.com", headers={"Authorization": f"Bearer {token_a}"})
-            r_b = c.get("/v1/accounts/acme.com", headers={"Authorization": f"Bearer {token_b}"})
-
-        assert r_a.status_code == 200
-        assert r_b.status_code == 200
-        assert r_a.json()["account"]["id"] != r_b.json()["account"]["id"]
-
-        app.dependency_overrides.clear()
+    def test_token_of_unknown_tenant_returns_401(self, real_client):
+        token = _make_token(tenant_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+        r = real_client.get("/v1/accounts", headers={"Authorization": f"Bearer {token}"})
+        assert r.status_code == 401
 
     def test_no_token_returns_401_not_data(self, app, test_settings):
         from api.config import get_settings
