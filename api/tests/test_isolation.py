@@ -68,6 +68,28 @@ def two_tenants(postgres_url, make_tenant):
         cursor.execute(f"SELECT id FROM {b.schema_name}.next_best_actions LIMIT 1")
         ids["action_id"] = str(cursor.fetchone()[0])
         cursor.execute(
+            f"INSERT INTO {b.schema_name}.governor_senders (name, kind, channels, purposes, "
+            "created_by) VALUES (%s, 'AGENT', '{EMAIL}', '{DEAL}', 'x') RETURNING id",
+            (MARKER,),
+        )
+        ids["sender_id"] = str(cursor.fetchone()[0])
+        cursor.execute(
+            f"""
+            WITH d AS (
+                INSERT INTO {b.schema_name}.governor_decisions (operation, actor, account_id,
+                    account_domain, channel, purpose, units, rule_id, evaluated, decision, reason,
+                    mode, playbook_version, usage, created_at)
+                SELECT 'RESERVE', 'x', id, domain, 'EMAIL', 'DEAL', 1, 'within_limits', 'ALLOW',
+                       'ALLOW', 'x', 'observe', 0, '{{}}', NOW()
+                FROM {b.schema_name}.accounts LIMIT 1 RETURNING id, account_id)
+            INSERT INTO {b.schema_name}.governor_reservations (id, account_id, channel, units,
+                                                               state, created_at, expires_at)
+            SELECT id, account_id, 'EMAIL', 1, 'RESERVED', NOW(), NOW() + INTERVAL '1 hour' FROM d
+            RETURNING id
+            """
+        )
+        ids["reservation_id"] = str(cursor.fetchone()[0])
+        cursor.execute(
             f"INSERT INTO {b.schema_name}.tenant_playbooks (version, settings, note, created_by) "
             "VALUES (1, '{}', %s, 'x')",
             (MARKER,),
@@ -111,6 +133,7 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
     headers = {"Authorization": f"Bearer {token}"}
     assert real_client.get("/v1/users/me", headers=headers).json()["role"] == "admin"
     before = _snapshot(postgres_url, b.schema_name, b.id)
+    contact = {"account": DOMAIN, "channel": "EMAIL", "purpose": "DEAL"}
     bodies = {
         "signals": {
             "member_email": f"cfo@{DOMAIN}",
@@ -122,6 +145,12 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "users": {"email": f"{uuid.uuid4().hex}@alpha.com", "name": "New", "role": "viewer"},
         "{user_id}": {"role": "viewer"},
         "events": {"event_type": "ACCEPTED"},
+        "check": contact,
+        "reservations": {**contact, "idempotency_key": "k"},
+        "overrides": {**contact, "reason": "WRONG_DATA"},
+        "mode": {"mode": "enforce"},
+        "senders": {"name": "a", "kind": "AGENT", "channels": ["EMAIL"], "purposes": ["DEAL"]},
+        "{sender_id}": {"is_active": False},
     }
     values = {**ids, "domain": DOMAIN}
     reached = []
@@ -137,8 +166,9 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
             if "{" in template and not template.endswith("/signals"):
                 # Something of B, named by A, does not exist
                 assert response.status_code in (404, 422), (method, template)
-            # The domain in the path can be repeated in the answer
-            content = response.text.replace(DOMAIN, "") if "{" in template else response.text
+            # A domain in the request can be repeated in the answer
+            repeats = "{" in template or (body or {}).get("account") == DOMAIN
+            content = response.text.replace(DOMAIN, "") if repeats else response.text
             assert MARKER not in content, (method, template)
             # Without a token, nothing is available
             assert real_client.request(method, path, json=body).status_code in (401, 403), template

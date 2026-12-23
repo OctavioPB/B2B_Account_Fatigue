@@ -32,6 +32,7 @@ from api.exceptions import (
     TenantIsolationError,
     TenantNotFoundError,
 )
+from api.metrics import MetricsMiddleware
 from api.middleware.audit import AuditLogMiddleware
 from api.middleware.logging import RequestLoggingMiddleware, configure_logging
 from api.middleware.rate_limit import RateLimitMiddleware
@@ -40,6 +41,7 @@ from api.routers import (
     accounts,
     actions,
     connections,
+    governor,
     health,
     playbook,
     reports,
@@ -115,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "connections", "description": "CRM connections and import progress"},
             {"name": "actions", "description": "Responses to recommendations"},
             {"name": "reports", "description": "Patterns in the contact history"},
+            {"name": "governor", "description": "One contact limit for every sender"},
             {"name": "playbook", "description": "Thresholds, weights and pause lengths"},
             {"name": "users", "description": "Sign-in and access"},
             {"name": "tenants (admin)", "description": "Tenant provisioning (admin only)"},
@@ -137,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware)
 
     app.add_middleware(RequestLoggingMiddleware)
+    app.add_middleware(MetricsMiddleware)
 
     # Audit log for all write operations (POST/PUT/PATCH/DELETE)
     app.add_middleware(AuditLogMiddleware)
@@ -161,6 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(connections.router)
     app.include_router(actions.router)
     app.include_router(reports.router)
+    app.include_router(governor.router)
     app.include_router(playbook.router)
     app.include_router(users.router)
 

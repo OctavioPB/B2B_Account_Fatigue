@@ -30,8 +30,14 @@ from starlette.types import ASGIApp
 logger = logging.getLogger(__name__)
 
 _WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-# Notifications from other systems. They change no data and are not stored
-_NOT_AUDITED = "/v1/integrations/"
+_NOT_AUDITED = (
+    # Notifications from other systems. They change no data and are not stored
+    "/v1/integrations/",
+    # The Governor's own ledger already records these, with more detail (ADR 0009)
+    "/v1/governor/check",
+    "/v1/governor/reservations",
+    "/v1/governor/overrides",
+)
 # Contact emails are personal data and add nothing to an audit entry
 _SECRET_PATTERN = re.compile(r"(secret|password|token|key|credential|email)", re.IGNORECASE)
 _MAX_BODY_BYTES = 8_192  # do not store bodies larger than 8 KB

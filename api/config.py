@@ -90,11 +90,13 @@ class Settings(BaseSettings):
     feature_rl_orchestrator: bool = Field(
         False, description="Enable RL-based NBA policy (research only)"
     )
+    feature_governor: bool = Field(False, description="Enable /v1/governor (ADR 0009)")
 
     # -------------------------------------------------------------------------
     # Observability
     # -------------------------------------------------------------------------
     log_level: str = Field("INFO", description="Root logger level")
+    metrics_token: str = Field("", description="Bearer token for /metrics. Empty turns it off")
     log_json: bool = Field(True, description="Emit structured JSON logs")
 
 

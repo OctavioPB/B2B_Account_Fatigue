@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+import secrets
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from api.circuit_breakers import circuit_breaker_status
+from api.config import Settings, get_settings
 
 router = APIRouter(tags=["health"])
 
@@ -22,3 +25,16 @@ async def health() -> dict[str, Any]:
         "integrations": breakers,
         "degraded": any_open,
     }
+
+
+@router.get("/metrics", include_in_schema=False)
+async def metrics(
+    request: Request, settings: Annotated[Settings, Depends(get_settings)]
+) -> Response:
+    """Metrics for Prometheus, without tenant or account names."""
+    if not settings.metrics_token:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    given = request.headers.get("Authorization", "").encode()
+    if not secrets.compare_digest(given, f"Bearer {settings.metrics_token}".encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED)
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

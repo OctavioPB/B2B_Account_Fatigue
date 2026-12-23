@@ -26,14 +26,14 @@ export const demoGapReport = (): GapReport => ({
     first_contact: daysAgo(89),
     last_contact: daysAgo(0.1),
     systems: ["HUBSPOT", "HUBSPOT_MARKETING"],
-    channels: ["CALL", "EMAIL", "MEETING"],
+    channels: ["EMAIL", "MEETING", "PHONE"],
   },
   overlaps: {
     accounts: 17,
     share_of_contacted: 0.415,
     weeks: 39,
     examples: [
-      { domain: "nexbank.io", week: daysAgo(9), senders: 4, people: 3, contacts: 11, recipients: 2, channels: ["CALL", "EMAIL"] },
+      { domain: "nexbank.io", week: daysAgo(9), senders: 4, people: 3, contacts: 11, recipients: 2, channels: ["EMAIL", "PHONE"] },
       { domain: "cloudstack.io", week: daysAgo(16), senders: 3, people: 2, contacts: 8, recipients: 3, channels: ["EMAIL"] },
       { domain: "medcore.com", week: daysAgo(23), senders: 2, people: 1, contacts: 6, recipients: 1, channels: ["EMAIL"] },
     ],

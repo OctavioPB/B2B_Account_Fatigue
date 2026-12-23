@@ -259,6 +259,7 @@ export interface PlaybookSettings {
   pause_days: { high: number; critical: number };
   high_intent_score: number;
   role_weights: Record<string, number>;
+  contact_budget: { account_per_week: number; person_per_week: number };
 }
 
 export interface PlaybookVersion {
@@ -359,3 +360,82 @@ export type SignalType =
   | "bounce";
 
 export type SignalChannel = "email" | "web" | "webinar" | "crm" | "video";
+
+// ---------------------------------------------------------------------------
+// Outreach Governor
+// ---------------------------------------------------------------------------
+
+export type GovernorMode = "observe" | "warn" | "enforce";
+export type GovernorDecision = "ALLOW" | "DELAY" | "DENY";
+export type SenderKind = "AUTOMATION" | "AGENT" | "HUMAN_TOOL";
+
+export interface GovernorLogEntry {
+  id: string;
+  created_at: string;
+  sender: string;
+  account_domain: string;
+  channel: string;
+  purpose: string;
+  rule_id: string;
+  reason: string;
+  evaluated: GovernorDecision;
+  decision: GovernorDecision;
+  retry_at: string | null;
+  override_reason: string | null;
+}
+
+export interface GovernorOverview {
+  mode: GovernorMode;
+  since: string;
+  requests: number;
+  within_limits: number;
+  delayed: number;
+  denied: number;
+  overrides: number;
+  essential: number;
+  budgets: { account_domain: string; units_used: number; units_limit: number; paused_until: string | null }[];
+  upcoming: {
+    id: string;
+    account_domain: string;
+    channel: string;
+    purpose: string;
+    sender: string;
+    created_at: string;
+    expires_at: string;
+  }[];
+  conflicts: GovernorLogEntry[];
+  override_list: GovernorLogEntry[];
+  bypasses: {
+    total: number;
+    contacts: number;
+    by_sender: { sender_system: string; sender_type: string; contacts: number; accounts: number }[];
+    examples: {
+      account_domain: string;
+      channel: string;
+      sender_system: string;
+      sender_type: string;
+      occurred_at: string;
+      role: string | null;
+    }[];
+  };
+}
+
+export interface NewSender {
+  name: string;
+  kind: SenderKind;
+  channels: string[];
+  purposes: string[];
+  daily_limit: number | null;
+}
+
+export interface Sender extends NewSender {
+  id: string;
+  rate_limit_rpm: number;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+  requests_7d: number;
+  within_limits_7d: number;
+  essential_7d: number;
+  last_request_at: string | null;
+}

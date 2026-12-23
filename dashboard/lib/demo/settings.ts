@@ -77,6 +77,7 @@ const DEFAULTS: PlaybookSettings = {
   },
   churn_thresholds: { medium: 0.2, high: 0.5, critical: 0.75 },
   pause_days: { high: 7, critical: 30 },
+  contact_budget: { account_per_week: 10, person_per_week: 3 },
   high_intent_score: 70,
   role_weights: { C_SUITE: 1, VP: 0.8, DIRECTOR: 0.6, MANAGER: 0.4, IC: 0.2 },
 };
@@ -101,6 +102,8 @@ export const demoPlaybook = (): Playbook => ({
     "pause_days.high": { min: 3, max: 30 },
     "pause_days.critical": { min: 14, max: 90 },
     high_intent_score: { min: 50, max: 95 },
+    "contact_budget.account_per_week": { min: 2, max: 50 },
+    "contact_budget.person_per_week": { min: 1, max: 10 },
     "fatigue_weights.negative_signal": { min: 0.15, max: 1 },
     role_weights: { min: 0, max: 1 },
   },

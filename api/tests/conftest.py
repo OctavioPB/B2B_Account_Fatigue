@@ -53,6 +53,8 @@ def test_settings(postgres_url: str) -> Settings:
         harmoni_admin_token=MOCK_ADMIN_TOKEN,
         redis_url="redis://localhost:6379/15",
         rate_limit_enabled=False,
+        feature_governor=True,
+        metrics_token="metrics-secret",
         log_json=False,
         log_level="WARNING",
     )
