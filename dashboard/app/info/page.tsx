@@ -220,7 +220,7 @@ function PipelineDiagram() {
     },
     {
       x: 700, w: 108, label: "REST API\n+ Dashboard",
-      sub: ["FastAPI / JWT", "Multi-tenant", "Next.js 14", "Webhooks"],
+      sub: ["FastAPI / JWT", "Multi-tenant", "Next.js 16", "Webhooks"],
       bg: "#0a1628", border: "#1A4D80", text: "#ffffff",
     },
   ];
@@ -751,7 +751,7 @@ function EngineeringView() {
                 { c: "RL experiments",    t: "RLlib (isolated)",            v: "—",       r: "Behind FEATURE_RL_ORCHESTRATOR=false feature flag. Not on the production import path. Requires offline eval to graduate." },
                 { c: "API framework",     t: "FastAPI + Pydantic v2",       v: "0.136.x", r: "Async-first, automatic OpenAPI generation, Pydantic v2 for validation performance. JWT via python-jose." },
                 { c: "Connection pool",   t: "PgBouncer (transaction mode)","v": "—",     r: "500 concurrent API users mapped to ~25 live PostgreSQL connections. Transaction mode: connection held only during query execution." },
-                { c: "Dashboard",         t: "Next.js 14 App Router",       v: "14.x",    r: "Server Components by default, Edge middleware for route protection, React Query for server state, Zustand for client state." },
+                { c: "Dashboard",         t: "Next.js 16 App Router",       v: "16.x",    r: "Server Components by default, a proxy for route protection, React Query for server state, Zustand for client state." },
                 { c: "Infrastructure",    t: "Terraform + Docker Compose",  v: "—",       r: "Terraform for AWS (VPC, MSK, RDS); Docker Compose for local dev parity. All services exposed with healthchecks." },
                 { c: "Observability",     t: "Prometheus + Grafana + Loki", v: "—",       r: "9-panel Grafana dashboard, 4 PagerDuty-wired alert rules (Kafka lag, DAG failure, API error rate, NBA dispatch failure)." },
               ].map((row, i) => (

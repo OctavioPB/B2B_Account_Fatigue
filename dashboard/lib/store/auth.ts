@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Role, Session } from "@/lib/types";
 
-// Tells the middleware that someone is signed in. It holds no token
+// Tells proxy.ts that someone is signed in. It holds no token
 const cookie = (seconds: number) => {
   document.cookie = `harmoni_token=1; path=/; max-age=${seconds}; SameSite=Strict`;
 };
