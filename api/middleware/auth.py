@@ -43,6 +43,9 @@ class TenantContext:
     user_id: str | None = None
     # Name of the person, or "system" for a token without a person
     actor: str = "system"
+    # Set for a credential that works only for the Governor (ADR 0009)
+    sender_id: str | None = None
+    sender_version: int | None = None
 
 
 def _decode_token(token: str, settings: Settings) -> dict[str, Any]:
@@ -91,6 +94,18 @@ async def resolve_token(
             detail="Unknown or inactive tenant",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if payload.get("sender"):
+        return TenantContext(
+            tenant_id=tenant.id,
+            tenant_slug=tenant.slug,
+            schema_name=tenant.schema_name,
+            plan=tenant.plan,
+            rate_limit_rpm=int(payload["rpm"]),
+            role="none",
+            actor=str(payload["name"]),
+            sender_id=str(payload["sender"]),
+            sender_version=int(payload["ver"]),
+        )
     role, user_id, actor = str(payload.get("role", "viewer")), None, "system"
     if payload.get("uid"):
         user = await users.get(str(payload["uid"])) if users else None
@@ -120,16 +135,27 @@ async def resolve_token(
     )
 
 
-async def get_current_tenant(
+async def get_governor_caller(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials, Security(_bearer)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> TenantContext:
-    """FastAPI dependency: authenticates the bearer token and returns the tenant."""
+    """FastAPI dependency: like get_current_tenant, but registered senders are allowed too."""
     state = request.app.state
     tenant = await resolve_token(credentials.credentials, settings, state.tenants, state.users)
     request.state.tenant_id = tenant.tenant_id
     request.state.user_id = tenant.user_id
+    return tenant
+
+
+async def get_current_tenant(
+    tenant: Annotated[TenantContext, Depends(get_governor_caller)],
+) -> TenantContext:
+    """FastAPI dependency: authenticates the bearer token and returns the tenant."""
+    if tenant.sender_id is not None:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "This credential works only for the Governor"
+        )
     return tenant
 
 
@@ -146,10 +172,8 @@ def require_role(needed: str) -> Callable[..., Awaitable[TenantContext]]:
     return _check
 
 
-def get_tenant_db(
-    request: Request, tenant: Annotated[TenantContext, Depends(get_current_tenant)]
-) -> TenantDatabase:
-    """FastAPI dependency: the database of the authenticated tenant only."""
+def database_of(request: Request, tenant: TenantContext) -> TenantDatabase:
+    """Return the database of an authenticated tenant."""
     tenants: TenantCache = request.app.state.tenants
     return tenants.database(
         Tenant(
@@ -160,6 +184,13 @@ def get_tenant_db(
             tenant.rate_limit_rpm,
         )
     )
+
+
+def get_tenant_db(
+    request: Request, tenant: Annotated[TenantContext, Depends(get_current_tenant)]
+) -> TenantDatabase:
+    """FastAPI dependency: the database of the authenticated tenant only."""
+    return database_of(request, tenant)
 
 
 async def require_admin(

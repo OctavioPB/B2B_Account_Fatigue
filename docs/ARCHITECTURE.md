@@ -67,6 +67,7 @@ harmoni/
 │   ├── fatigue/            # Account Fatigue Score engine
 │   ├── intent/             # Intent Network Model
 │   └── churn/              # Churn Predictor
+├── governor/               # Contact limits for every sender
 ├── orchestrator/
 │   ├── rules/              # Deterministic NBA rules engine (production)
 │   ├── decision_log.py     # Decisions, responses and outcomes
@@ -100,4 +101,5 @@ harmoni/
 | [0004](adr/0004-rl-orchestrator-behind-feature-flag.md) | RL orchestrator is feature-flagged and isolated |
 | [0007](adr/0007-owasp-security-hardening.md) | OWASP ASVS v4.0 Level 2 security hardening |
 | [0008](adr/0008-tenant-isolation.md) | One schema and database role per tenant |
+| [0009](adr/0009-outreach-governor.md) | Every sender asks the Outreach Governor, and PostgreSQL decides |
 | [0012](adr/0012-decision-logging-and-controlled-variation.md) | Every action, response and outcome is recorded |

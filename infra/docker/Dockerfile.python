@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends postgresql-clie
 COPY pyproject.toml README.md ./
 COPY api ./api
 COPY identity ./identity
+COPY governor ./governor
 COPY ingestion ./ingestion
 COPY orchestrator ./orchestrator
 COPY pipelines ./pipelines

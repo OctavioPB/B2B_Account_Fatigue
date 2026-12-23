@@ -56,7 +56,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             # No valid tenant token. Authentication rejects it downstream
             return await call_next(request)
 
-        tenant_id = tenant.tenant_id
+        # A registered sender has its own limit and does not use the tenant's
+        tenant_id = tenant.sender_id or tenant.tenant_id
         rpm_limit = tenant.rate_limit_rpm or self._default_rpm
         key = f"ratelimit:{tenant_id}:{_window_key()}"
 
@@ -107,7 +108,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
 
 def _is_exempt(path: str) -> bool:
-    return path in {"/health", "/docs", "/redoc", "/openapi.json"}
+    return path in {"/health", "/metrics", "/docs", "/redoc", "/openapi.json"}
 
 
 async def _tenant_of(request: Request, settings: Settings) -> TenantContext | None:

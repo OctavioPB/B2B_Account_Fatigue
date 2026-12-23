@@ -39,6 +39,16 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `POST` | `/v1/connections/hubspot` | Finish the connection |
 | `DELETE` | `/v1/connections/hubspot` | Disconnect and delete the stored tokens |
 | `POST` | `/v1/integrations/hubspot/webhooks` | Change notifications from HubSpot |
+| `POST` | `/v1/governor/check` | Would a contact be allowed now? Holds nothing |
+| `POST` | `/v1/governor/reservations` | Ask, and hold budget if the answer is `ALLOW` |
+| `POST` | `/v1/governor/reservations/{id}/confirm`, `/release` | The contact happened, or will not happen |
+| `GET` | `/v1/governor/accounts/{domain}` | Budget, next available date and current action |
+| `POST` | `/v1/governor/overrides` | Contact against a limit, with a reason. People only |
+| `GET` | `/v1/governor/overview` | Budgets, conflicts, overrides and bypasses of the last 7 days |
+| `PUT` | `/v1/governor/mode` | `observe`, `warn` or `enforce` (`admin`) |
+| `GET`, `POST` | `/v1/governor/senders` | Registered agents and tools. Adding one needs `admin` |
+| `PATCH` | `/v1/governor/senders/{id}` | Revoke or restore a sender (`admin`) |
+| `POST` | `/v1/governor/senders/{id}/credential` | Replace a credential (`admin`) |
 | `GET` | `/v1/playbook` | Current thresholds, weights and pause lengths, with their limits |
 | `GET` | `/v1/playbook/versions` | Every version |
 | `POST` | `/v1/playbook/preview` | Accounts that a change would affect |
@@ -90,6 +100,33 @@ curl -X POST https://api.harmoni.io/v1/actions/${ACTION_ID}/events \
 ```
 
 Reasons: `WRONG_TIMING`, `ALREADY_DONE`, `MISSING_CONTEXT`, `WRONG_DATA`, `DISAGREE`. `CHANGED` needs `changed_to`. Rejecting a pause does not end it.
+
+## Outreach Governor
+
+Needs `FEATURE_GOVERNOR=true`. The rules and limits are in [ADR 0009](adr/0009-outreach-governor.md). An administrator registers each agent or tool under **Governor → Agents and tools** and gives it the credential, which is shown once and works only for the Governor.
+
+```bash
+curl -X POST https://api.harmoni.io/v1/governor/reservations \
+  -H "Authorization: Bearer ${SENDER_CREDENTIAL}" -H "Content-Type: application/json" \
+  -d '{"account": "acme.com", "recipient": "cfo@acme.com", "channel": "EMAIL",
+       "purpose": "DEAL", "idempotency_key": "message-81"}'
+```
+
+```json
+{"id": "…", "decision": "DELAY", "evaluated": "DELAY", "mode": "enforce",
+ "rule_id": "account_limit", "reason": "The account's limit of 10 units in 7 days would be exceeded",
+ "retry_at": "2026-12-24T09:12:00Z", "recipient_known": true, "expires_at": null}
+```
+
+What a sender must do:
+
+1. Contact the account only if `decision` is `ALLOW`. Otherwise wait until `retry_at`, or stop if it is `null`.
+2. Send `recipient` whenever possible. Without it, opt-outs cannot be checked and `recipient_known` is `false`.
+3. Confirm after the contact, or release. A reservation ends after `hold_minutes` (15 by default, up to 1440).
+4. Repeat a failed request with the same `idempotency_key`.
+5. **Wait if there is no answer.**
+
+`governor/client.py` does this for Python, and keeps people's overrides in a file until the service returns. Purposes: `PROSPECTING`, `MARKETING`, `DEAL`, `CUSTOMER_SUCCESS`, `REPLY`, and the essential `SUPPORT`, `SECURITY`, `BILLING`, `LEGAL`.
 
 ## Webhook Events
 

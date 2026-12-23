@@ -20,6 +20,7 @@ from pydantic import (
     model_validator,
 )
 
+from governor.rules import Channel, Decision, Mode, Purpose
 from orchestrator.decision_log import REJECTION_REASONS
 from orchestrator.models import ActionType
 from scoring.models import FatigueSeverity
@@ -613,3 +614,171 @@ class BenchmarkResponse(_BaseResponse):
     people_contacted_30d: int
     median_people_contacted_30d: float
     busier_than: float
+
+
+# ---------------------------------------------------------------------------
+# Outreach Governor
+# ---------------------------------------------------------------------------
+
+
+class GovernorCheckRequest(BaseModel):
+    account: str = Field(max_length=255, description="Company domain")
+    channel: Channel
+    purpose: Purpose
+    recipient: EmailStr | None = Field(
+        None, description="Email of the person. Needed to respect opt-outs. Not stored"
+    )
+    role: str | None = Field(None, max_length=200, description="Job title, if there is no email")
+
+
+class GovernorReserveRequest(GovernorCheckRequest):
+    idempotency_key: str = Field(min_length=1, max_length=200)
+    hold_minutes: int = Field(15, ge=1, le=1440)
+
+
+class GovernorOverrideRequest(GovernorCheckRequest):
+    reason: Literal[
+        "CUSTOMER_ASKED", "AGREED_MEETING", "DEAL_DEADLINE", "WRONG_DATA", "SERVICE_UNAVAILABLE"
+    ]
+    contacted_at: AwareDatetime | None = Field(
+        None, description="If the contact already happened while the service was unavailable"
+    )
+    idempotency_key: str | None = Field(None, min_length=1, max_length=200)
+
+
+class GovernorAnswer(_BaseResponse):
+    id: UUID
+    decision: Decision = Field(description="What the sender must do")
+    evaluated: Decision = Field(description="Result of the rules before the mode is applied")
+    mode: Mode
+    rule_id: str
+    reason: str
+    retry_at: datetime | None
+    account_domain: str
+    recipient_known: bool = Field(description="If false, opt-outs could not be checked")
+    usage: dict[str, float]
+    expires_at: datetime | None = Field(None, description="End of the reservation")
+
+
+class GovernorAccountResponse(_BaseResponse):
+    account_domain: str
+    mode: Mode
+    available: bool
+    rule_id: str
+    reason: str
+    next_available_at: datetime | None
+    units_used: float
+    units_limit: float
+    fatigue_score: float | None
+    fatigue_severity: str | None
+    action_type: str | None
+    action_reason: str | None
+
+
+class GovernorModeRequest(BaseModel):
+    mode: Mode
+
+
+class SenderCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    kind: Literal["AUTOMATION", "AGENT", "HUMAN_TOOL"]
+    channels: list[Channel] = Field(min_length=1)
+    purposes: list[Purpose] = Field(min_length=1)
+    daily_limit: int | None = Field(None, ge=1, le=100_000)
+    rate_limit_rpm: int = Field(600, ge=1, le=6000)
+
+
+class SenderUpdate(BaseModel):
+    is_active: bool
+
+
+class SenderResponse(_BaseResponse):
+    id: UUID
+    name: str
+    kind: str
+    channels: list[str]
+    purposes: list[str]
+    daily_limit: int | None
+    rate_limit_rpm: int
+    is_active: bool
+    created_by: str
+    created_at: datetime
+    requests_7d: int = 0
+    within_limits_7d: int = 0
+    essential_7d: int = 0
+    last_request_at: datetime | None = None
+
+
+class SenderCredentialResponse(SenderResponse):
+    credential: str = Field(description="Shown once")
+
+
+class GovernorBudget(_BaseResponse):
+    account_domain: str
+    units_used: float
+    units_limit: float
+    paused_until: datetime | None
+
+
+class GovernorReservation(_BaseResponse):
+    id: UUID
+    account_domain: str
+    channel: str
+    purpose: str
+    sender: str
+    created_at: datetime
+    expires_at: datetime
+
+
+class GovernorLogEntry(_BaseResponse):
+    id: UUID
+    created_at: datetime
+    sender: str
+    account_domain: str
+    channel: str
+    purpose: str
+    rule_id: str
+    reason: str
+    evaluated: Decision
+    decision: Decision
+    retry_at: datetime | None
+    override_reason: str | None
+
+
+class BypassGroup(_BaseResponse):
+    sender_system: str
+    sender_type: str
+    contacts: int
+    accounts: int
+
+
+class BypassExample(_BaseResponse):
+    account_domain: str
+    channel: str
+    sender_system: str
+    sender_type: str
+    occurred_at: datetime
+    role: str | None
+
+
+class BypassSection(_BaseResponse):
+    total: int
+    contacts: int
+    by_sender: list[BypassGroup]
+    examples: list[BypassExample]
+
+
+class GovernorOverviewResponse(_BaseResponse):
+    mode: Mode
+    since: datetime
+    requests: int
+    within_limits: int
+    delayed: int
+    denied: int
+    overrides: int
+    essential: int
+    budgets: list[GovernorBudget]
+    upcoming: list[GovernorReservation]
+    conflicts: list[GovernorLogEntry]
+    override_list: list[GovernorLogEntry]
+    bypasses: BypassSection

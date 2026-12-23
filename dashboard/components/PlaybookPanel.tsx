@@ -30,6 +30,13 @@ const GROUPS: { title: string; fields: { path: string; label: string; step?: num
     ],
   },
   {
+    title: "Contact limits in any 7 days",
+    fields: [
+      { path: "contact_budget.account_per_week", label: "Units per account" },
+      { path: "contact_budget.person_per_week", label: "Units per person" },
+    ],
+  },
+  {
     title: "Churn probability that starts each level",
     fields: [
       { path: "churn_thresholds.medium", label: "Medium", step: 0.01 },

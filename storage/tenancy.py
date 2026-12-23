@@ -79,8 +79,9 @@ class TenantDatabase:
             return
 
         async with self._pool.acquire() as conn, conn.transaction():
-            await conn.execute(f'SET LOCAL ROLE "{self._schema}"')
-            await conn.execute(f'SET LOCAL search_path TO "{self._schema}"')
+            await conn.execute(
+                f'SET LOCAL ROLE "{self._schema}"; SET LOCAL search_path TO "{self._schema}"'
+            )
             token = _current.set((self, conn))
             try:
                 yield conn

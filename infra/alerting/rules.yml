@@ -204,6 +204,60 @@ groups:
             The dag_nba_orchestration DAG may have failed or stalled.
 
   # ---------------------------------------------------------------------------
+  # Outreach Governor. Automated senders wait while it does not answer (ADR 0009)
+  # ---------------------------------------------------------------------------
+  - name: harmoni.governor
+    rules:
+
+      - alert: GovernorLatencyHigh
+        expr: |
+          histogram_quantile(0.99,
+            sum by (le) (
+              rate(http_request_duration_seconds_bucket{endpoint=~"/v1/governor/(check|reservations)"}[5m])
+            )
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Governor p99 latency > 100 ms"
+          description: >
+            p99 is {{ $value | humanizeDuration }}. Check for lock waits on one account
+            and for a full connection pool.
+          runbook_url: "https://docs.harmoni.internal/runbooks/governor"
+
+      - alert: GovernorUnavailable
+        expr: |
+          sum(rate(http_requests_total{endpoint=~"/v1/governor/(check|reservations)", status=~"5.."}[2m]))
+          / sum(rate(http_requests_total{endpoint=~"/v1/governor/(check|reservations)"}[2m])) > 0.05
+          or up{job="harmoni-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "The Governor does not answer. Automated senders are waiting"
+          description: >
+            People can continue with an override, which is recorded when the service returns.
+          runbook_url: "https://docs.harmoni.internal/runbooks/governor"
+
+      - alert: GovernorOverrideRateHigh
+        expr: |
+          sum(increase(harmoni_governor_decisions_total{operation="OVERRIDE"}[1d]))
+          / sum(increase(harmoni_governor_decisions_total{operation="RESERVE"}[1d])) > 0.3
+          and sum(increase(harmoni_governor_decisions_total{operation="OVERRIDE"}[1d])) > 20
+        for: 1h
+        labels:
+          severity: warning
+          team: data
+        annotations:
+          summary: "People override {{ $value | humanizePercentage }} of Governor decisions"
+          description: >
+            Above 30% the limits are probably wrong. Review them before enforcing more.
+          runbook_url: "https://docs.harmoni.internal/runbooks/governor"
+
+  # ---------------------------------------------------------------------------
   # Infrastructure
   # ---------------------------------------------------------------------------
   - name: harmoni.infra

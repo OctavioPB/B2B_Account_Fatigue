@@ -134,6 +134,19 @@ class HarmoniApiUser(HttpUser):
             if r.status_code not in (200, 202):
                 r.failure(f"{r.status_code}: {r.text[:200]}")
 
+    @task(6)
+    def ask_governor(self):
+        """Needs FEATURE_GOVERNOR=true and a person's or sender's token. Gate: p99 < 100 ms."""
+        with self.client.post(
+            "/v1/governor/check",
+            json={"account": random.choice(_DOMAINS), "channel": "EMAIL", "purpose": "DEAL"},
+            headers=_HEADERS,
+            name="/v1/governor/check",
+            catch_response=True,
+        ) as r:
+            if r.status_code != 200:
+                r.failure(f"{r.status_code}")
+
     # ---------------------------------------------------------------------------
     # Health check — always fast, validates liveness under load
     # ---------------------------------------------------------------------------

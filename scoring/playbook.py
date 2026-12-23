@@ -33,6 +33,8 @@ LIMITS: dict[str, dict[str, float]] = {
     "churn_thresholds.critical": {"min": 0.4, "max": 0.95},
     "pause_days.high": {"min": 3, "max": 30},
     "pause_days.critical": {"min": 14, "max": 90},
+    "contact_budget.account_per_week": {"min": 2, "max": 50},
+    "contact_budget.person_per_week": {"min": 1, "max": 10},
     "high_intent_score": {"min": 50, "max": 95},
     "fatigue_weights.negative_signal": {"min": MIN_NEGATIVE_SIGNAL_WEIGHT, "max": 1},
     "role_weights": {"min": 0, "max": 1},
@@ -88,6 +90,16 @@ class PauseDays(_Settings):
         return self
 
 
+class ContactBudget(_Settings):
+    """Limits of the Outreach Governor in any 7 days. One email to one person is one unit."""
+
+    account_per_week: int = _limited("contact_budget.account_per_week")
+    person_per_week: int = _limited("contact_budget.person_per_week")
+
+
+_DEFAULT_BUDGET = ContactBudget(account_per_week=10, person_per_week=3)
+
+
 class Playbook(_Settings):
     """All settings of one version."""
 
@@ -97,6 +109,8 @@ class Playbook(_Settings):
     pause_days: PauseDays
     high_intent_score: float = _limited("high_intent_score")
     role_weights: dict[str, float]
+    # Versions from before the Governor do not have it
+    contact_budget: ContactBudget = _DEFAULT_BUDGET
 
     @model_validator(mode="after")
     def _weights_are_complete(self) -> Self:
@@ -199,7 +213,8 @@ BUILT_IN = PlaybookVersion(0, DEFAULT_PLAYBOOK, note="Built-in default")
 _COLUMNS = "version, settings::text AS settings, note, created_by, created_at"
 
 
-def _from_row(row: Any) -> PlaybookVersion:
+def playbook_from_row(row: Any) -> PlaybookVersion:
+    """Read a version from a row with the columns of ``tenant_playbooks``."""
     return PlaybookVersion(
         version=row["version"],
         playbook=Playbook.model_validate_json(row["settings"]),
@@ -214,7 +229,7 @@ async def load_playbook(conn: Any) -> PlaybookVersion:
     row = await conn.fetchrow(
         f"SELECT {_COLUMNS} FROM tenant_playbooks ORDER BY version DESC LIMIT 1"  # noqa: S608
     )
-    return _from_row(row) if row else BUILT_IN
+    return playbook_from_row(row) if row else BUILT_IN
 
 
 async def playbook_history(conn: Any, limit: int = 50) -> list[PlaybookVersion]:
@@ -223,7 +238,7 @@ async def playbook_history(conn: Any, limit: int = 50) -> list[PlaybookVersion]:
         f"SELECT {_COLUMNS} FROM tenant_playbooks ORDER BY version DESC LIMIT $1",  # noqa: S608
         limit,
     )
-    return [*map(_from_row, rows), BUILT_IN]
+    return [*map(playbook_from_row, rows), BUILT_IN]
 
 
 async def save_playbook(
@@ -257,4 +272,4 @@ async def save_playbook(
     )
     if row is None:  # both saved at the same moment
         raise PlaybookConflictError(conflict)
-    return _from_row(row)
+    return playbook_from_row(row)
