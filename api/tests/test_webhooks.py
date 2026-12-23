@@ -39,6 +39,9 @@ class TestWebhookRegistration:
         assert set(body["event_types"]) == {"nba.created", "fatigue.critical"}
         assert body["is_active"] is True
         assert "id" in body
+        # Shown here once and never in the list
+        assert len(body["signing_secret"]) == 64
+        assert body["signing_secret"] not in client.get("/v1/webhooks").text
 
     def test_register_requires_https(self, client):
         payload = {

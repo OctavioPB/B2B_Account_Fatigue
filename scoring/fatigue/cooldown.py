@@ -63,6 +63,26 @@ def _member_key(member_id: str) -> str:
     return f"{_PREFIX_MEMBER}{member_id}"
 
 
+class _NamespacedRedis:
+    """Adds a tenant prefix to every key."""
+
+    def __init__(self, client: Any, namespace: str) -> None:
+        self._client = client
+        self._prefix = f"{namespace}:"
+
+    def set(self, key: str, value: str, ex: int) -> Any:
+        return self._client.set(self._prefix + key, value, ex=ex)
+
+    def get(self, key: str) -> Any:
+        return self._client.get(self._prefix + key)
+
+    def delete(self, key: str) -> Any:
+        return self._client.delete(self._prefix + key)
+
+    def ttl(self, key: str) -> Any:
+        return self._client.ttl(self._prefix + key)
+
+
 # ---------------------------------------------------------------------------
 # ActionCooldownEngine
 # ---------------------------------------------------------------------------
@@ -74,10 +94,11 @@ class ActionCooldownEngine:
     Args:
         redis_client: Any Redis-compatible client exposing ``set``, ``get``,
             ``delete``, and ``ttl`` methods (redis-py or fakeredis work).
+        namespace: Tenant schema name. Keeps the keys of each tenant separate.
     """
 
-    def __init__(self, redis_client: Any) -> None:
-        self._redis = redis_client
+    def __init__(self, redis_client: Any, namespace: str = "") -> None:
+        self._redis = _NamespacedRedis(redis_client, namespace) if namespace else redis_client
 
     # ------------------------------------------------------------------
     # Account-level cooldowns
@@ -87,12 +108,15 @@ class ActionCooldownEngine:
         self,
         account_id: str,
         severity: FatigueSeverity,
+        ttl_seconds: int | None = None,
     ) -> int:
         """Set a cooldown lock for an entire account.
 
         Args:
             account_id: Account UUID string.
             severity:   Fatigue severity that triggered this cooldown.
+            ttl_seconds: Remaining time when restoring a lock. The full duration
+                for the severity if not given.
 
         Returns:
             TTL in seconds that was applied.
@@ -100,7 +124,7 @@ class ActionCooldownEngine:
         Raises:
             Exception: Propagated from Redis — caller must handle or alert.
         """
-        ttl = COOLDOWN_TTL_SECONDS[severity]
+        ttl = COOLDOWN_TTL_SECONDS[severity] if ttl_seconds is None else ttl_seconds
         key = _account_key(account_id)
         self._redis.set(key, severity.value, ex=ttl)
         logger.info(

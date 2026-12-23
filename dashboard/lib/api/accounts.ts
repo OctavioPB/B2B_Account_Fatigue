@@ -1,11 +1,10 @@
 // Typed API functions for account data — always imported from here, never raw fetch.
 
-import {
-  AccountFatigueScore,
+import type {
   AccountListResponse,
   AccountSummary,
-  IntentScore,
-  NextBestAction,
+  CommitteeRole,
+  TimelineEvent,
 } from "@/lib/types";
 import { api } from "./index";
 
@@ -27,34 +26,12 @@ export async function fetchAccountSummary(
   return api.get<AccountSummary>(`/accounts/${encodeURIComponent(domain)}`, token);
 }
 
-export async function fetchFatigueScore(
-  domain: string,
-  token: string
-): Promise<AccountFatigueScore> {
-  return api.get<AccountFatigueScore>(
-    `/accounts/${encodeURIComponent(domain)}/fatigue`,
-    token
-  );
+export async function fetchTimeline(domain: string, token: string): Promise<TimelineEvent[]> {
+  return api.get<TimelineEvent[]>(`/accounts/${encodeURIComponent(domain)}/timeline?limit=20`, token);
 }
 
-export async function fetchIntentScore(
-  domain: string,
-  token: string
-): Promise<IntentScore> {
-  return api.get<IntentScore>(
-    `/accounts/${encodeURIComponent(domain)}/intent`,
-    token
-  );
-}
-
-export async function fetchNBA(
-  domain: string,
-  token: string
-): Promise<NextBestAction> {
-  return api.get<NextBestAction>(
-    `/accounts/${encodeURIComponent(domain)}/nba`,
-    token
-  );
+export async function fetchCommittee(domain: string, token: string): Promise<CommitteeRole[]> {
+  return api.get<CommitteeRole[]>(`/accounts/${encodeURIComponent(domain)}/committee`, token);
 }
 
 export async function ingestSignal(

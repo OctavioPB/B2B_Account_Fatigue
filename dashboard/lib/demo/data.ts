@@ -9,8 +9,10 @@ import type {
   ChurnPrediction,
   NextBestAction,
   AccountListResponse,
+  CommitteeRole,
   FatigueSeverity,
   NBAActionType,
+  TimelineEvent,
 } from "@/lib/types";
 import type { TimelineSignal } from "@/components/SignalTimeline";
 
@@ -25,7 +27,7 @@ export interface HeatmapRow {
 
 export interface DemoAccountFull {
   profile: AccountProfile;
-  summary: AccountSummary;
+  summary: Omit<AccountSummary, "data_as_of" | "signal_coverage">;
   heatmap: HeatmapRow[];
   signals: TimelineSignal[];
 }
@@ -49,12 +51,18 @@ function fatigue(
     is_over_threshold: score >= 60,
     computed_at: H(0.5),
     components: [
-      { name: "Outreach frequency",   score: Math.round(score * 0.30), weight: 0.30, weighted_score: Math.round(score * 0.30 * 0.30), breakdown: {} },
-      { name: "Engagement decay",     score: Math.round(score * 0.25), weight: 0.25, weighted_score: Math.round(score * 0.25 * 0.25), breakdown: {} },
-      { name: "Negative signals",     score: Math.round(score * 0.20), weight: 0.20, weighted_score: Math.round(score * 0.20 * 0.20), breakdown: {} },
-      { name: "Contact concentration",score: Math.round(score * 0.15), weight: 0.15, weighted_score: Math.round(score * 0.15 * 0.15), breakdown: {} },
-      { name: "Recency gap",          score: Math.round(score * 0.10), weight: 0.10, weighted_score: Math.round(score * 0.10 * 0.10), breakdown: {} },
-    ],
+      ["outreach_frequency", 0.3],
+      ["engagement_decay", 0.3],
+      ["negative_signals", 0.25],
+      ["contact_concentration", 0.1],
+      ["recency", 0.05],
+    ].map(([name, weight]) => ({
+      name: String(name),
+      score,
+      weight: Number(weight),
+      weighted_score: Math.round(score * Number(weight) * 10) / 10,
+      breakdown: {},
+    })),
   };
 }
 
@@ -63,8 +71,8 @@ function intent(domain: string, score: number): IntentScore {
 }
 
 function churn(domain: string, prob: number): ChurnPrediction {
-  const risk = prob >= 0.6 ? "CRITICAL" : prob >= 0.35 ? "HIGH" : prob >= 0.15 ? "MEDIUM" : "LOW";
-  return { account_domain: domain, churn_probability: prob, risk_level: risk, is_high_risk: prob >= 0.35, signal_breakdown: {}, computed_at: H(1) };
+  const risk = prob >= 0.75 ? "CRITICAL" : prob >= 0.5 ? "HIGH" : prob >= 0.2 ? "MEDIUM" : "LOW";
+  return { account_domain: domain, churn_probability: prob, risk_level: risk, is_high_risk: prob >= 0.5, signal_breakdown: {}, computed_at: H(1) };
 }
 
 function nba(
@@ -93,12 +101,13 @@ function profile(
   domain: string, name: string, industry: string,
   arr: number, employees: number, committee: number,
 ): AccountProfile {
+  const band = arr >= 1_000_000 ? "LARGE_ENTERPRISE" : arr >= 400_000 ? "ENTERPRISE" : arr >= 100_000 ? "MID_MARKET" : "SMB";
   return {
     id: `demo-${domain}`,
     domain,
     display_name: name,
     industry,
-    arr_usd: arr,
+    arr_band: band,
     employee_count: employees,
     committee_size: committee,
     is_active: true,
@@ -446,9 +455,58 @@ export const DEMO_BY_DOMAIN: Record<string, DemoAccountFull> =
   Object.fromEntries(ACCOUNTS.map((a) => [a.profile.domain, a]));
 
 export const DEMO_ACCOUNT_LIST: AccountListResponse = {
-  items: ACCOUNTS.map((a) => a.profile),
+  items: ACCOUNTS.map(({ summary: s }) => ({
+    ...s.account,
+    fatigue_score: s.fatigue?.score ?? null,
+    fatigue_severity: s.fatigue?.severity ?? null,
+    intent_score: s.intent?.intent_score ?? null,
+    churn_probability: s.churn?.churn_probability ?? null,
+    churn_risk_level: s.churn?.risk_level ?? null,
+    action_type: s.current_nba?.action_type ?? null,
+  })).sort((a, b) => (b.fatigue_score ?? 0) - (a.fatigue_score ?? 0)),
   total: ACCOUNTS.length,
   page: 1,
   page_size: 50,
   has_next: false,
 };
+
+const find = (domain: string) => DEMO_BY_DOMAIN[domain] ?? ACCOUNTS[0];
+
+export function demoSummary(domain: string): AccountSummary {
+  const { summary, heatmap } = find(domain);
+  return {
+    ...summary,
+    data_as_of: H(0.3),
+    signal_coverage: {
+      sources_connected: ["email", "crm", "web", "webinar"],
+      sources_missing: [],
+      members_known: heatmap.length,
+      members_with_activity: heatmap.filter((m) => m.email + m.web + m.webinar + m.crm > 0).length,
+    },
+  };
+}
+
+export const demoTimeline = (domain: string): TimelineEvent[] =>
+  find(domain).signals.map((s) => ({
+    id: s.id,
+    event_type: s.signal_type,
+    channel: s.channel,
+    direction: "INBOUND",
+    sender_type: "UNKNOWN",
+    is_probable_machine: false,
+    occurred_at: s.occurred_at,
+    member_title: find(domain).heatmap.find((m) => m.memberName === s.member_name)?.memberTitle ?? null,
+    member_seniority: null,
+  }));
+
+export const demoCommittee = (domain: string): CommitteeRole[] =>
+  find(domain).heatmap.map((m, i) => ({
+    member_id: `demo-${i}`,
+    title: m.memberTitle,
+    seniority: "",
+    role_weight: 1,
+    email: m.email,
+    web: m.web,
+    webinar: m.webinar,
+    crm: m.crm,
+  }));

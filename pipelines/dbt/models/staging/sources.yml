@@ -8,8 +8,8 @@ sources:
     description: >
       Append-only tables populated by Kafka consumers landing deserialized
       Avro events. Never updated or deleted. All timestamps are UTC.
-    schema: public
-    database: harmoni
+    schema: "{{ var('tenant_schema') }}"
+    database: "{{ target.dbname }}"
     loaded_at_field: _loaded_at
     freshness:
       warn_after: {count: 2, period: hour}
@@ -105,8 +105,8 @@ sources:
     description: >
       Operational identity tables managed by the Python resolution pipeline.
       SCD Type 2 snapshots are applied to these by dbt snapshots.
-    schema: public
-    database: harmoni
+    schema: "{{ var('tenant_schema') }}"
+    database: "{{ target.dbname }}"
     tables:
       - name: accounts
         description: "Target B2B companies keyed by normalized email domain."

@@ -33,6 +33,8 @@
     {
       "name": "ingested_at",
       "type": {"type": "long", "logicalType": "timestamp-millis"}
-    }
+    },
+    {"name": "tenant_id", "type": ["null", "string"], "default": null, "doc": "Tenant that owns the event. Null only in single-tenant development"},
+    {"name": "contact_email", "type": ["null", "string"], "default": null, "doc": "Known visitor. Null for account-level visits"}
   ]
 }

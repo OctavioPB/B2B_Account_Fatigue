@@ -1,0 +1,31 @@
+# Airflow with the harmoni jobs. dbt has its own environment, because its
+# dependencies conflict with Airflow's.
+FROM apache/airflow:2.9.3-python3.11
+
+USER root
+RUN mkdir -p /opt/harmoni && chown airflow:0 /opt/harmoni
+USER airflow
+
+RUN python -m venv /opt/harmoni/dbt-env \
+    && /opt/harmoni/dbt-env/bin/pip install --no-cache-dir "dbt-core>=1.9,<2" "dbt-postgres>=1.9,<2"
+
+RUN pip install --no-cache-dir "apache-airflow==2.9.3" \
+    "asyncpg>=0.29" "cryptography>=41" "joblib>=1.4" "numpy>=1.26" "pandas>=2.1" \
+    "pydantic-settings>=2.3" "redis>=5.0" "scikit-learn>=1.5"
+
+COPY --chown=airflow:0 identity /opt/harmoni/app/identity
+COPY --chown=airflow:0 ingestion /opt/harmoni/app/ingestion
+COPY --chown=airflow:0 orchestrator /opt/harmoni/app/orchestrator
+COPY --chown=airflow:0 pipelines /opt/harmoni/app/pipelines
+COPY --chown=airflow:0 scoring /opt/harmoni/app/scoring
+COPY --chown=airflow:0 storage /opt/harmoni/app/storage
+COPY --chown=airflow:0 pipelines/dags /opt/airflow/dags
+COPY --chown=airflow:0 pipelines/dbt/profiles.yml.example /opt/harmoni/dbt-profiles/profiles.yml
+
+ENV PYTHONPATH=/opt/harmoni/app \
+    DBT_EXECUTABLE=/opt/harmoni/dbt-env/bin/dbt \
+    DBT_PROFILES_DIR=/opt/harmoni/dbt-profiles
+
+RUN cd /opt/harmoni/app && python -m scoring.intent.train && python -m scoring.churn.train \
+    && cd pipelines/dbt \
+    && $DBT_EXECUTABLE deps --profiles-dir $DBT_PROFILES_DIR --vars '{tenant_schema: tenant_build}'

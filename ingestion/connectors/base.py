@@ -24,6 +24,8 @@ from ingestion.kafka.topics import TopicConfig
 
 logger = logging.getLogger(__name__)
 
+_EVENT_NAMESPACE = uuid.UUID("5f0c1f0e-6d0b-4b52-9a53-2f8f9c1f7a10")
+
 
 class BaseConnector(ABC):
     """Abstract base for all harmoni source connectors."""
@@ -45,10 +47,10 @@ class BaseConnector(ABC):
             account_domain, normalized = self.normalize(raw_event)
         except Exception as exc:  # noqa: BLE001
             logger.warning(
-                "%s: normalization failed for event %r: %s — skipping",
+                "%s: normalization failed for event_id=%s: %s — skipping",
                 self.__class__.__name__,
-                raw_event,
-                exc,
+                raw_event.get("event_id"),
+                type(exc).__name__,
             )
             return
 
@@ -85,6 +87,17 @@ class BaseConnector(ABC):
     @staticmethod
     def _new_event_id() -> str:
         return str(uuid.uuid4())
+
+    @staticmethod
+    def _stable_event_id(source: str, *parts: object) -> str:
+        """Return the same id every time the source repeats an event.
+
+        Falls back to a random id when the source gives nothing to identify it.
+        """
+        if not any(part not in (None, "") for part in parts):
+            return str(uuid.uuid4())
+        key = "|".join("" if part is None else str(part) for part in parts)
+        return str(uuid.uuid5(_EVENT_NAMESPACE, f"{source}|{key}"))
 
     @staticmethod
     def _now_ms() -> int:

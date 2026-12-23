@@ -37,6 +37,7 @@ _ZOOM_EVENT_MAP: dict[str, str] = {
     "attendance": "ATTENDED_LIVE",
     "recording_view": "WATCHED_RECORDING",
     "no_show": "NO_SHOW",
+    "invitation": "INVITED",
 }
 
 # Title keywords → WebinarTopic classification
@@ -124,7 +125,10 @@ class WebinarAttendanceConnector(BaseConnector):
         webinar_title = raw_event.get("webinar_title") or payload_obj.get("topic", "")
 
         normalized: dict[str, Any] = {
-            "event_id": self._new_event_id(),
+            "event_id": self._stable_event_id("webinar", raw_event.get("event_id")),
+            "tenant_id": raw_event.get("tenant_id"),
+            "sender_type": raw_event.get("sender_type"),
+            "sender_system": raw_event.get("sender_system"),
             "account_domain": account_domain,
             "contact_email": contact_email,
             "contact_first_name": (

@@ -67,9 +67,7 @@ models:
 # ---------------------------------------------------------------------------
 snapshots:
   harmoni:
-    +target_schema: snapshots
-    +strategy: timestamp
-    +updated_at: updated_at
+    +schema: snapshots
     +invalidate_hard_deletes: false
     +meta:
       layer: snapshot

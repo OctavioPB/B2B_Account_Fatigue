@@ -3,8 +3,7 @@ name: CI
 on:
   push:
     branches: [master]
-  pull_request:
-    branches: [master]
+  pull_request:  # every base, because sprints are stacked
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -44,7 +43,7 @@ jobs:
         run: ruff format --check .
 
       - name: Run mypy
-        run: mypy api/ ingestion/ scoring/ orchestrator/ identity/ --ignore-missing-imports
+        run: mypy api/ ingestion/ scoring/ orchestrator/ identity/ storage/ pipelines/jobs.py pipelines/transforms/ --ignore-missing-imports
 
   # ---------------------------------------------------------------------------
   # Python: unit tests
@@ -69,9 +68,15 @@ jobs:
       - name: Install dependencies
         run: uv pip install --system -e ".[dev,api,ingestion,scoring]"
 
+      - name: Install dbt and its packages
+        run: |
+          pip install "dbt-core>=1.9,<2" "dbt-postgres>=1.9,<2"
+          cp pipelines/dbt/profiles.yml.example /tmp/profiles.yml
+          cd pipelines/dbt && dbt deps --profiles-dir /tmp --vars '{tenant_schema: tenant_ci}'
+
       - name: Run unit tests
         run: |
-          pytest -m "not integration and not smoke" \
+          pytest -m "not integration and not smoke and not e2e" \
             --cov \
             --cov-report=xml \
             --cov-report=term-missing \
@@ -139,6 +144,76 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
         # Only the services started above; the others need the full compose stack
         run: pytest tests/smoke -m smoke -k "postgres or redis" -v
+
+  # ---------------------------------------------------------------------------
+  # The whole system in containers: Kafka tests, then one event to the API
+  # ---------------------------------------------------------------------------
+  end-to-end:
+    name: Containers · End-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      - name: Install dependencies
+        run: uv pip install --system -e ".[dev,api,ingestion]"
+
+      - name: Create settings for this run
+        run: |
+          KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          sed -e "s|^API_SECRET_KEY=.*|API_SECRET_KEY=$(openssl rand -hex 32)|" \
+              -e "s|^HARMONI_ADMIN_TOKEN=.*|HARMONI_ADMIN_TOKEN=$(openssl rand -hex 32)|" \
+              -e "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$KEY|" .env.example > .env
+          grep -E "^(API_SECRET_KEY|HARMONI_ADMIN_TOKEN)=" .env >> "$GITHUB_ENV"
+
+      - name: Start the system
+        run: docker compose up -d --build --wait --wait-timeout 300 api consumer webhook-worker crm-sync
+
+      - name: Run the Kafka integration tests
+        run: pytest ingestion/tests -m integration -v
+
+      - name: Send an event and read the result
+        run: pytest tests/e2e -m e2e -v
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --tail 80 migrate api consumer webhook-worker crm-sync
+
+  container-images:
+    name: Containers · Airflow and Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the dashboard image
+        run: docker build -f infra/docker/Dockerfile.dashboard -t harmoni-dashboard .
+
+      - name: Build the Airflow image
+        run: docker build -f infra/docker/Dockerfile.airflow -t harmoni-airflow .
+
+      - name: Import the DAGs
+        run: |
+          docker run --rm --entrypoint bash harmoni-airflow -c '
+            airflow db migrate > /dev/null 2>&1
+            airflow dags list-import-errors
+            python - <<EOF
+          from airflow.models import DagBag
+          bag = DagBag("/opt/airflow/dags", include_examples=False)
+          assert not bag.import_errors, bag.import_errors
+          assert len(bag.dags) == 4, sorted(bag.dags)
+          import pipelines.jobs
+          EOF'
 
   # ---------------------------------------------------------------------------
   # Dashboard: type-check + build

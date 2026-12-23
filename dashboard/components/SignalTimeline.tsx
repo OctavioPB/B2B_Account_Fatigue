@@ -25,7 +25,7 @@ interface SignalTimelineProps {
 }
 
 function formatSignalType(t: string): string {
-  return t.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return t.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function SignalTimeline({ signals, maxItems = 10 }: SignalTimelineProps) {

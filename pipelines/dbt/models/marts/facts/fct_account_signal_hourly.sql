@@ -11,8 +11,7 @@
             'description': (
                 'Hourly aggregated signal counts per account per channel. '
                 'Primary input for the Account Fatigue Score engine (Sprint 6) '
-                'and Intent Network Model (Sprint 5). '
-                'Written to ClickHouse when run with --target clickhouse.'
+                'and Intent Network Model (Sprint 5).'
             )
         }
     )
@@ -48,7 +47,7 @@ aggregated as (
     select
         account_domain,
         -- Take the most recent account_id (may change if domain was re-resolved)
-        max(account_id)                                     as account_id,
+        max(account_id::text)::uuid                         as account_id,
         source_system,
         signal_hour,
 

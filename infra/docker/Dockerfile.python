@@ -1,0 +1,26 @@
+# One image for the API, the consumer, the webhook worker, the migrations and the jobs.
+# The command selects the role.
+FROM python:3.11-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+
+COPY pyproject.toml README.md ./
+COPY api ./api
+COPY identity ./identity
+COPY ingestion ./ingestion
+COPY orchestrator ./orchestrator
+COPY pipelines ./pipelines
+COPY scoring ./scoring
+COPY storage ./storage
+
+RUN pip install --no-cache-dir -e ".[api,ingestion,scoring]"
+
+# The models are trained on generated data until customer outcomes exist (Sprint 19)
+RUN python -m scoring.intent.train && python -m scoring.churn.train
+
+RUN useradd --create-home --uid 10001 harmoni
+USER harmoni
+
+EXPOSE 8000
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

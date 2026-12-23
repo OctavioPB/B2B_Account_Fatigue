@@ -257,8 +257,11 @@ class CommitteeMemberRepository:
                     first_name      = COALESCE($4, committee_members.first_name),
                     last_name       = COALESCE($5, committee_members.last_name),
                     title           = COALESCE($6, committee_members.title),
-                    seniority_level = $7::seniority_level,
-                    role_weight     = $8,
+                    -- An event without a title says nothing about seniority
+                    seniority_level = CASE WHEN $6::text IS NULL
+                        THEN committee_members.seniority_level ELSE $7::seniority_level END,
+                    role_weight     = CASE WHEN $6::text IS NULL
+                        THEN committee_members.role_weight ELSE $8 END,
                     crm_contact_id  = COALESCE($9, committee_members.crm_contact_id),
                     crm_source      = COALESCE($10, committee_members.crm_source),
                     updated_at      = NOW()
@@ -305,14 +308,17 @@ class QuarantineRepository:
         resolution_attempt: dict[str, Any],
         confidence: str,
     ) -> str:
-        """Insert a quarantine entry; return its UUID."""
+        """Insert a quarantine entry; return its UUID. Repeated events keep one entry."""
         qid = str(uuid.uuid4())
         async with self._pool.acquire() as conn:
-            await conn.execute(
+            stored_id = await conn.fetchval(
                 """
                 INSERT INTO resolution_quarantine
                     (id, event_id, source_topic, raw_event, resolution_attempt, confidence)
                 VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::resolution_confidence)
+                ON CONFLICT (source_topic, event_id)
+                DO UPDATE SET event_id = EXCLUDED.event_id
+                RETURNING id
                 """,
                 qid,
                 event_id,
@@ -321,7 +327,7 @@ class QuarantineRepository:
                 json.dumps(resolution_attempt),
                 confidence,
             )
-        return qid
+        return str(stored_id)
 
     async def list_pending(self, limit: int = 100) -> list[QuarantineEntry]:
         async with self._pool.acquire() as conn:
