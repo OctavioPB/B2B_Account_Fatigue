@@ -470,7 +470,7 @@ function BusinessView() {
               range: "0 – 100",
               desc: "A composite measure of collective cognitive load across the buying committee. Computed from outreach frequency, engagement decay rate, unsubscribe and spam signals, contact concentration, and recency of meaningful engagement. Refreshed every 30 minutes.",
               color: "#E03448",
-              thresholds: ["LOW < 40", "MEDIUM 40–59", "HIGH 60–79", "CRITICAL ≥ 80"],
+              thresholds: ["LOW < 30", "MEDIUM 30–59", "HIGH 60–79", "CRITICAL ≥ 80"],
             },
             {
               score: "Intent Score",
@@ -484,7 +484,7 @@ function BusinessView() {
               range: "0 – 1",
               desc: "A binary classifier predicting deal abandonment risk in the next 30 days. Features include engagement velocity, response rate trends, stakeholder activity gaps, and signal composition changes. Recomputed every 4 hours.",
               color: "#F07020",
-              thresholds: ["Critical ≥ 0.60", "High 0.35–0.59", "Medium 0.15–0.34", "Low < 0.15"],
+              thresholds: ["Critical ≥ 0.75", "High 0.50–0.74", "Medium 0.20–0.49", "Low < 0.20"],
             },
           ].map(({ score, range, desc, color, thresholds }) => (
             <div key={score} style={{ ...card, borderTop: `3px solid ${color}` }}>
@@ -533,12 +533,12 @@ function BusinessView() {
             </thead>
             <tbody>
               {[
-                { p: 1, action: "COOLDOWN",        trigger: "Fatigue ≥ 80 (CRITICAL)",                outcome: "Pause all outreach, enforce Redis cooldown lock (30 days). Protects the relationship." },
-                { p: 2, action: "DEAL REVIEW",     trigger: "Fatigue ≥ 60 AND churn ≥ 0.50",          outcome: "Flag for internal sales review before further outreach. No automated actions dispatched." },
-                { p: 3, action: "EXEC ESCALATION", trigger: "ARR > $500k AND intent ≥ 65",            outcome: "Route to AE for VP-to-VP or C-suite engagement. Signals strategic priority to the account." },
-                { p: 4, action: "ACCELERATE",      trigger: "Fatigue ≤ 30 AND intent ≥ 75",           outcome: "Compress the evaluation cycle. Schedule executive demo, send decision-support materials." },
-                { p: 5, action: "PRICING TRIGGER", trigger: "Intent ≥ 65 AND financial stakeholder active", outcome: "Surface pricing and ROI materials. Financial decision-maker has crossed the intent threshold." },
-                { p: 6, action: "RE-ENGAGE",       trigger: "Engagement gap > 10 days",               outcome: "Personalised re-engagement with new angle. Used for stalled mid-funnel accounts." },
+                { p: 1, action: "COOLDOWN",        trigger: "Fatigue ≥ 60 (HIGH or CRITICAL)",        outcome: "Pause all outreach for 7 days (HIGH) or 30 days (CRITICAL). Protects the relationship." },
+                { p: 2, action: "DEAL REVIEW",     trigger: "Churn ≥ 0.75 (CRITICAL)",                outcome: "Flag for internal sales review before further outreach. No automated actions dispatched." },
+                { p: 3, action: "EXEC ESCALATION", trigger: "Churn 0.50–0.74 (HIGH)",                  outcome: "Route to AE for VP-to-VP or C-suite engagement. Signals strategic priority to the account." },
+                { p: 4, action: "ACCELERATE",      trigger: "Intent ≥ 70, fatigue and churn LOW",           outcome: "Compress the evaluation cycle. Schedule executive demo, send decision-support materials." },
+                { p: 5, action: "PRICING TRIGGER", trigger: "Intent ≥ 70, fatigue or churn MEDIUM", outcome: "Surface pricing and ROI materials to an interested committee." },
+                { p: 6, action: "RE-ENGAGE",       trigger: "Churn 0.20–0.49 (MEDIUM), intent < 70",  outcome: "Personalised re-engagement with new angle. Used for drifting accounts." },
                 { p: 7, action: "NURTURE",         trigger: "Default — all other cases",              outcome: "Continue educational content track. Low-pressure, committee-appropriate pacing." },
               ].map((row, i) => (
                 <tr key={row.p} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#F9FAFB" }}>

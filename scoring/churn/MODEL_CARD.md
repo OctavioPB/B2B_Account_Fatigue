@@ -23,8 +23,10 @@ harmoni uses `ChurnPredictor` to flag accounts at risk of deal abandonment. The 
 |---|---|---|
 | LOW | 0.00 – 0.20 | Monitor; no action required |
 | MEDIUM | 0.20 – 0.50 | Trigger `RE_ENGAGE` nurture sequence |
-| HIGH | 0.50 – 0.75 | Trigger `EXEC_ESCALATION` or `DEAL_REVIEW` |
-| CRITICAL | 0.75 – 1.00 | Flag for immediate human intervention |
+| HIGH | 0.50 – 0.75 | Trigger `EXEC_ESCALATION` |
+| CRITICAL | 0.75 – 1.00 | Trigger `DEAL_REVIEW` for human review |
+
+A `COOLDOWN` takes precedence over all of these. Current values are generated in [docs/SCORING.md](../../docs/SCORING.md).
 
 **Out-of-scope use**: Individual contact churn scoring. Predictions must always roll up to the `Account` entity (domain key). Contact-level churn analysis violates the account-first rule in CLAUDE.md.
 

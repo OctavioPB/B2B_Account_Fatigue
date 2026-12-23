@@ -30,7 +30,7 @@
 
 ## 2. Starting point: what the code does today
 
-> **Update, 2026-12-22:** the pause, concentration, engagement-weight and training defects below were corrected after this research (Sprint 11, tasks 11.1–11.6). The tables describe the code at the commit named above.
+> **Update, 2026-12-22:** the pause, concentration, engagement-weight and training defects below were corrected after this research, as were missing-score handling, cooldown alignment, `superseded_by` and CI (Sprint 11). The tables describe the code at the commit named above.
 
 The research priorities depend on these findings. Each was confirmed by reading or running the code.
 

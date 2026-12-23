@@ -14,8 +14,8 @@ Key churn signals (anti-correlated with intent):
 Risk tiers (CHURN_RISK_THRESHOLDS):
   LOW      0.00 – 0.20   Monitor; no action required
   MEDIUM   0.20 – 0.50   Trigger RE_ENGAGE NBA action
-  HIGH     0.50 – 0.75   Trigger EXEC_ESCALATION or DEAL_REVIEW
-  CRITICAL 0.75 – 1.00   Flag for immediate human intervention
+  HIGH     0.50 – 0.75   Trigger EXEC_ESCALATION
+  CRITICAL 0.75 – 1.00   Trigger DEAL_REVIEW
 
 Artifact lifecycle mirrors IntentNetworkModel; see scoring/intent/model.py.
 """

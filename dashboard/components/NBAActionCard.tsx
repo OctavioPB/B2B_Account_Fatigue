@@ -10,7 +10,7 @@ const ACTION_META: Record<
   NBAActionType,
   { label: string; description: string; urgency: "low" | "medium" | "high" | "critical" }
 > = {
-  COOLDOWN:        { label: "Cooldown", description: "Pause all outreach — account fatigue is critical.", urgency: "critical" },
+  COOLDOWN:        { label: "Cooldown", description: "Pause all outreach — account fatigue is high.", urgency: "critical" },
   DEAL_REVIEW:     { label: "Deal Review", description: "Flag for internal review — churn risk elevated.", urgency: "high" },
   EXEC_ESCALATION: { label: "Exec Escalation", description: "Route to AE / VP for executive outreach.", urgency: "high" },
   PRICING_TRIGGER: { label: "Pricing Trigger", description: "Surface pricing and ROI content now.", urgency: "medium" },

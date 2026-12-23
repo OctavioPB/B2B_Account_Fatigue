@@ -68,6 +68,7 @@ Python · FastAPI · Next.js · Apache Kafka · Apache Airflow · dbt · Postgre
 |---|---|
 | [Setup](docs/SETUP.md) | Installation, migrations and configuration |
 | [Architecture](docs/ARCHITECTURE.md) | Scores, components, structure and decisions |
+| [Scoring reference](docs/SCORING.md) | Current weights, thresholds and pause durations |
 | [API and webhooks](docs/API.md) | Endpoints, events and signatures |
 | [Observability](docs/OBSERVABILITY.md) | Dashboards, alerts and logs |
 | Runbooks | [Incident response](docs/runbooks/incident_response.md) · [Partner onboarding](docs/runbooks/design_partner_onboarding.md) · [Setup debugging](docs/runbooks/setup_debugging.md) |
