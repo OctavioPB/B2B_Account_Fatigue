@@ -103,6 +103,7 @@ def fatigue_score_refresh_dag() -> None:
                     SELECT COUNT(*)
                     FROM dim_committee_member m
                     WHERE m.account_domain = dim_account.domain
+                      AND m.is_active
                 )               AS committee_size
             FROM dim_account
             WHERE dbt_valid_to IS NULL   -- current SCD row
