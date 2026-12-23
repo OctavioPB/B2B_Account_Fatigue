@@ -158,7 +158,7 @@ async def test_jobs_and_cache(postgres_url, two_tenants):
     finally:
         await pool.close()
     assert await asyncio.to_thread(_snapshot, postgres_url, b.schema_name, b.id) == before
-    assert all(key.startswith(f"{a.schema_name}:") for key in cache.keys("*"))
+    assert all(key.startswith(f"{a.schema_name}:") for key in cache.scan_iter("*"))
 
 
 def test_person_cannot_use_another_tenants_id(real_client, two_tenants, postgres_url):

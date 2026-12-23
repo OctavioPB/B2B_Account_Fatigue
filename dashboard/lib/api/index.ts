@@ -56,6 +56,9 @@ export const api = {
   put: <T>(path: string, body: unknown, token?: string) =>
     request<T>(path, { method: "PUT", body: JSON.stringify(body) }, token),
 
+  patch: <T>(path: string, body: unknown, token?: string) =>
+    request<T>(path, { method: "PATCH", body: JSON.stringify(body) }, token),
+
   delete: (path: string, token?: string) =>
     request<void>(path, { method: "DELETE" }, token),
 };

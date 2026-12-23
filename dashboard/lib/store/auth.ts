@@ -2,13 +2,20 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Role, Session } from "@/lib/types";
+
+// Tells the middleware that someone is signed in. It holds no token
+const cookie = (seconds: number) => {
+  document.cookie = `harmoni_token=1; path=/; max-age=${seconds}; SameSite=Strict`;
+};
 
 interface AuthState {
+  role: Role;
   token: string | null;
   tenantSlug: string | null;
   isAuthenticated: boolean;
   isDemo: boolean;
-  login: (token: string, tenantSlug: string) => void;
+  login: (session: Session) => void;
   enterDemo: () => void;
   logout: () => void;
 }
@@ -18,34 +25,23 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       token: null,
       tenantSlug: null,
+      role: "viewer",
       isAuthenticated: false,
       isDemo: false,
 
-      login: (token, tenantSlug) => {
-        document.cookie = `harmoni_token=${token}; path=/; max-age=3600; SameSite=Strict`;
-        set({ token, tenantSlug, isAuthenticated: true, isDemo: false });
+      login: ({ access_token, expires_in, tenant_slug, role }) => {
+        cookie(expires_in);
+        set({ token: access_token, tenantSlug: tenant_slug, role, isAuthenticated: true, isDemo: false });
       },
 
       enterDemo: () => {
-        const demoToken = [
-          btoa(JSON.stringify({ alg: "HS256", typ: "JWT" })),
-          btoa(JSON.stringify({
-            sub: "demo-tenant-id",
-            slug: "demo",
-            schema: "tenant_demo",
-            plan: "growth",
-            rpm: 120,
-            exp: Math.floor(Date.now() / 1000) + 86400,
-          })),
-          "demo-signature",
-        ].join(".");
-        document.cookie = `harmoni_token=${demoToken}; path=/; max-age=86400; SameSite=Strict`;
-        set({ token: demoToken, tenantSlug: "demo", isAuthenticated: true, isDemo: true });
+        cookie(86_400);
+        set({ token: "demo", tenantSlug: "demo", role: "admin", isAuthenticated: true, isDemo: true });
       },
 
       logout: () => {
-        document.cookie = "harmoni_token=; path=/; max-age=0";
-        set({ token: null, tenantSlug: null, isAuthenticated: false, isDemo: false });
+        cookie(0);
+        set({ token: null, tenantSlug: null, role: "viewer", isAuthenticated: false, isDemo: false });
       },
     }),
     {
@@ -53,6 +49,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         token: state.token,
         tenantSlug: state.tenantSlug,
+        role: state.role,
         isAuthenticated: state.isAuthenticated,
         isDemo: state.isDemo,
       }),

@@ -129,8 +129,6 @@ This document captures all work intentionally deferred from the beta launch (Spr
 | In-memory webhook store — replace with DB-backed store | `api/routers/webhooks.py` | Durability | S11 |
 | Airflow DAG uses `LocalExecutor` — migrate to `CeleryExecutor` for prod scale | `infra/` | Scalability | S12 |
 | ClickHouse schema not yet created | `pipelines/` | Analytics queries | S11 |
-| `scripts/issue_jwt.py` referenced in onboarding runbook but not yet written | `scripts/` | Onboarding blocker | S11 |
-| `scripts/seed_accounts.py` referenced in onboarding runbook but not yet written | `scripts/` | Onboarding blocker | S11 |
 | `@vitejs/plugin-react` missing from `package.json` devDependencies | `dashboard/package.json` | Test suite broken | S11 |
 | TLS commented out in `pgbouncer.ini` | `infra/docker/pgbouncer.ini` | Security (prod) | S11 |
 | Salesforce AppExchange ID is TBD | `docs/runbooks/design_partner_onboarding.md` | Partner onboarding | S12 |

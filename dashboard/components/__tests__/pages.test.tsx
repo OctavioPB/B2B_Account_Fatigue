@@ -76,7 +76,7 @@ describe("customers never see sample data", () => {
 
 describe("demo", () => {
   beforeEach(() => {
-    useAuthStore.setState({ token: "demo", isDemo: true });
+    useAuthStore.getState().enterDemo();
     respond(500, {});
   });
 

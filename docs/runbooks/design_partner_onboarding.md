@@ -15,7 +15,7 @@ This runbook covers the end-to-end steps to onboard a design-partner tenant onto
 ## Prerequisites
 
 Before starting, confirm with the partner:
-- [ ] CRM system identified (HubSpot / Salesforce)
+- [ ] The CRM is HubSpot (Salesforce is not supported yet)
 - [ ] At least 10 target accounts nominated with known domains
 - [ ] Technical contact available for webhook integration step
 - [ ] NDA signed; data processing agreement in place
@@ -27,105 +27,56 @@ Internal prerequisites:
 
 ---
 
-## Step 1 — Provision the Tenant
+## Step 1 — Create the tenant
 
 ```bash
-# Replace slug, display_name, and plan with partner values.
-# Slug must match the domain slug convention: company-name (lowercase, hyphens)
-
-curl -s -X POST https://api.harmoni.io/v1/tenants \
-  -H "Authorization: Bearer ${HARMONI_ADMIN_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "slug": "acme-corp",
-    "display_name": "Acme Corporation",
-    "plan": "growth",
-    "rate_limit_rpm": 120
-  }' | jq .
+python -m storage.migrate --create-tenant acme-corp --name "Acme Corporation"
 ```
 
-**Expected output**:
-```json
-{
-  "id": "<uuid>",
-  "slug": "acme-corp",
-  "schema_name": "tenant_acme_corp",
-  "plan": "growth",
-  "is_active": true
-}
-```
-
-Copy the `id` (tenant UUID) — needed for JWT issuance.
+This creates the tenant, its schema and its database role. `POST /v1/tenants` does the same and also sets the plan and rate limit.
 
 ---
 
-## Step 2 — Issue Partner JWT
+## Step 2 — Give access
 
 ```bash
-# Uses the JWT signing script in scripts/issue_jwt.py
-# Requires: API_SECRET_KEY from prod secrets
-
-python scripts/issue_jwt.py \
-  --tenant-id "<uuid from step 1>" \
-  --slug "acme-corp" \
-  --schema "tenant_acme_corp" \
-  --plan "growth" \
-  --rpm 120 \
-  --expires-hours 720   # 30 days
+python scripts/create_user.py --tenant acme-corp --email ana@acme.com \
+  --name "Ana Torres" --role admin --dashboard https://app.harmoni.io
 ```
 
-Share the token securely via 1Password shared vault — **never over email or Slack**.
+Send the printed link to the person through a private channel. It works once, for 7 days. The administrator invites everyone else in **Settings → People and roles**.
 
----
-
-## Step 3 — Run Tenant Schema Migration
+Only if a system needs API access:
 
 ```bash
-# Alembic creates the tenant's isolated PostgreSQL schema
-alembic -x tenant=tenant_acme_corp upgrade head
-
-# Verify schema exists
-psql $DATABASE_URL -c "\dn" | grep tenant_acme_corp
+python scripts/issue_jwt.py --tenant acme-corp --role seller --days 30
 ```
 
 ---
 
-## Step 4 — Load Seed Accounts
+## Step 3 — Load target accounts (optional)
 
-Partners provide a CSV: `domain, display_name, industry, arr_usd`.
+CSV columns: `domain` (required), `display_name`, `industry`, `arr_band`, `employee_count`.
 
 ```bash
-python scripts/seed_accounts.py \
-  --tenant-schema tenant_acme_corp \
-  --csv partner_accounts.csv
+python scripts/seed_accounts.py --tenant acme-corp --csv accounts.csv
 ```
 
-Verify:
-```bash
-curl -s https://api.harmoni.io/v1/accounts \
-  -H "Authorization: Bearer ${PARTNER_JWT}" | jq '.total'
-# Should match row count in CSV
-```
+`arr_band` is `STARTUP`, `SMB`, `MID_MARKET`, `ENTERPRISE` or `LARGE_ENTERPRISE`. The command reports every invalid line and stores nothing until all are correct.
 
 ---
 
-## Step 5 — Connect CRM Webhook
+## Step 4 — Connect HubSpot
 
-### HubSpot
-1. Partner navigates to **HubSpot → Settings → Integrations → Webhooks**
-2. Add new webhook: `https://api.harmoni.io/v1/accounts/{domain}/signals`
-3. Subscribe to: `contact.propertyChange`, `deal.creation`, `deal.propertyChange`
-4. Test with HubSpot's "Send test" button — confirm 202 response in harmoni logs
+An administrator opens **Settings → CRM connection → Connect HubSpot** and approves the access. harmoni reads contacts, deals and activity records. It does not read message content.
 
-### Salesforce (alternative)
-1. Partner installs the harmoni managed package (AppExchange ID: TBD)
-2. Configure outbound messaging rule → harmoni API endpoint
+The first import covers 90 days, and its progress is on the same page. If it stops, it continues where it was.
 
-Validation:
-```bash
-# Watch signal ingestion in real time
-kubectl logs -f deploy/harmoni-api -n harmoni-prod | grep "Signal ingested"
-```
+---
+
+## Step 5 — Review the playbook
+
+In **Settings → Playbook**, check the thresholds and pause lengths with the RevOps owner. **Preview change** shows how many accounts a change affects. Earlier versions can be loaded again.
 
 ---
 
@@ -175,7 +126,7 @@ curl -s https://api.harmoni.io/v1/accounts/acme.com \
 
 ## Step 8 — Send Welcome Package
 
-- [ ] Share dashboard URL: `https://app.harmoni.io` with partner JWT
+- [ ] Share dashboard URL: `https://app.harmoni.io`. People sign in with their own account
 - [ ] Send scoring methodology 1-pager (in `docs/partner_materials/`)
 - [ ] Schedule weekly 30-min feedback call (recurring, in partner's calendar)
 - [ ] Add partner to `#beta-partners` Slack channel
@@ -196,13 +147,15 @@ curl -s https://api.harmoni.io/v1/accounts/acme.com \
 
 ## Rollback
 
-If onboarding must be reversed:
-```bash
-# Deactivate tenant (preserves data for audit)
-curl -X PATCH https://api.harmoni.io/v1/tenants/{id} \
-  -H "Authorization: Bearer ${HARMONI_ADMIN_TOKEN}" \
-  -d '{"is_active": false}'
+Disconnect HubSpot in Settings first. Then deactivate the tenant, which ends all access within 30 seconds and keeps the data:
 
-# Drop schema (destructive — requires explicit approval from CTO)
-psql $DATABASE_URL -c "DROP SCHEMA tenant_acme_corp CASCADE;"
+```sql
+UPDATE public.tenants SET is_active = FALSE WHERE slug = 'acme-corp';
+```
+
+Deleting the data needs written approval, because it cannot be undone:
+
+```sql
+DROP SCHEMA tenant_acme_corp CASCADE;
+DROP ROLE tenant_acme_corp;
 ```
