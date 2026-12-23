@@ -1,0 +1,64 @@
+name: Reasons for rejection
+description: Activity. Reasons that people chose from a fixed list.
+tableName: rpt_recommendation
+metricQuery:
+  exploreName: rpt_recommendation
+  dimensions:
+  - rpt_recommendation_rejection_reason
+  metrics:
+  - rpt_recommendation_rejected
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_recommendation_response
+        operator: equals
+        values:
+        - REJECTED
+  sorts:
+  - fieldId: rpt_recommendation_rejected
+    descending: false
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: cartesian
+  config:
+    layout:
+      xField: rpt_recommendation_rejection_reason
+      yField:
+      - rpt_recommendation_rejected
+      flipAxes: true
+      showGridX: false
+      showGridY: false
+    eChartsConfig:
+      series:
+      - type: bar
+        name: Rejected
+        color: '#257de0'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_recommendation_rejection_reason
+          yRef:
+            field: rpt_recommendation_rejected
+        label:
+          show: true
+          position: right
+      legend:
+        show: false
+        type: plain
+      yAxis:
+      - name: ''
+      xAxis:
+      - name: ''
+tableConfig:
+  columnOrder:
+  - rpt_recommendation_rejection_reason
+  - rpt_recommendation_rejected
+slug: rejection-reasons
+spaceSlug: harmoni-demo
+version: 1

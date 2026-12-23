@@ -1,5 +1,5 @@
 # 0016: Metrics are defined once, in dbt
-**Status**: Accepted, not built yet
+**Status**: Accepted
 **Date**: 2026-12-23
 
 ## Context
@@ -18,13 +18,14 @@ New dbt models go to `dbt_<tenant>_analytics`. Lightdash sees only this layer, t
 
 | Model | One row per | Source |
 |---|---|---|
-| `rpt_account` | Account | `dim_account` |
+| `rpt_account` | Account | `accounts` |
 | `rpt_fatigue_daily` | Account and day, with the last score of the day | `account_fatigue_scores` |
 | `rpt_recommendation` | Recommendation, with its last response and its result at 30 days | `nba_decisions`, `nba_events`, `account_outcomes` |
 | `rpt_governor_request` | Reservation or override | `governor_decisions` |
 | `rpt_contact_daily` | Account, day, channel, direction and sender type | `fct_outreach_touch` |
 | `rpt_pause` | Pause of an account | `account_cooldowns` |
 
+- `rpt_account` does not use `dim_account`, because that view reads a snapshot that keeps deleted accounts.
 - Models are **tables rebuilt completely on each hourly run**, for the last 13 months. When an account is deleted, its rows disappear on the next run. An incremental model would keep them.
 - They stay in PostgreSQL. ClickHouse is not used, because no current volume needs it.
 
@@ -50,6 +51,8 @@ Metrics, descriptions and hidden columns are in the dbt YAML files, under `confi
 ### The Value Ledger decides
 
 When Lightdash and the Value Ledger count the same thing, the Value Ledger is right. A test loads one month of data and requires equal counts for contacts, recommendations, accepted, rejected, pauses, held-back requests and overrides.
+
+One difference is intended. If a person answers the same recommendation twice, the Value Ledger counts both answers in the month they were given, and Lightdash counts the last one.
 
 ### Checks in CI
 

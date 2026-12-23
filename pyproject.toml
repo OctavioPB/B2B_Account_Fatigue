@@ -79,8 +79,8 @@ agents = [
 # Data pipelines (Airflow + dbt)
 pipelines = [
     "apache-airflow>=2.9",
-    "dbt-core>=1.8",
-    "dbt-postgres>=1.8",
+    "dbt-core>=1.10,<2",
+    "dbt-postgres>=1.10,<2",
 ]
 
 # All services combined

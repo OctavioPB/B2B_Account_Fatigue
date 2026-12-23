@@ -1,0 +1,55 @@
+name: Acceptance rate by action
+description: Activity. Accepted or changed, divided by all with a response.
+tableName: rpt_recommendation
+metricQuery:
+  exploreName: rpt_recommendation
+  dimensions:
+  - rpt_recommendation_action_type
+  metrics:
+  - rpt_recommendation_acceptance_rate
+  filters: {}
+  sorts:
+  - fieldId: rpt_recommendation_acceptance_rate
+    descending: false
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: cartesian
+  config:
+    layout:
+      xField: rpt_recommendation_action_type
+      yField:
+      - rpt_recommendation_acceptance_rate
+      flipAxes: true
+      showGridX: false
+      showGridY: false
+    eChartsConfig:
+      series:
+      - type: bar
+        name: Acceptance rate
+        color: '#257de0'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_recommendation_action_type
+          yRef:
+            field: rpt_recommendation_acceptance_rate
+        label:
+          show: true
+          position: right
+      legend:
+        show: false
+        type: plain
+      yAxis:
+      - name: ''
+      xAxis:
+      - name: ''
+tableConfig:
+  columnOrder:
+  - rpt_recommendation_action_type
+  - rpt_recommendation_acceptance_rate
+slug: acceptance-by-action
+spaceSlug: harmoni-demo
+version: 1

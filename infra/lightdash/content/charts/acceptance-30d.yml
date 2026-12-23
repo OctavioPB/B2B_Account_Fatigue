@@ -1,0 +1,38 @@
+name: Acceptance rate
+description: Activity. Accepted or changed, divided by all with a response, in the last 30 days.
+tableName: rpt_recommendation
+metricQuery:
+  exploreName: rpt_recommendation
+  dimensions: []
+  metrics:
+  - rpt_recommendation_acceptance_rate
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_recommendation_decided_at_day
+        operator: inThePast
+        values:
+        - 30
+        settings:
+          unitOfTime: days
+          completed: false
+  sorts: []
+  limit: 1
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: big_number
+  config:
+    selectedField: rpt_recommendation_acceptance_rate
+    label: Last 30 days
+    showBigNumberLabel: true
+tableConfig:
+  columnOrder:
+  - rpt_recommendation_acceptance_rate
+slug: acceptance-30d
+spaceSlug: harmoni-demo
+version: 1

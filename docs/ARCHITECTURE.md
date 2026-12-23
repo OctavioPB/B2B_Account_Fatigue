@@ -39,6 +39,7 @@ flowchart LR
 | Data transformation | dbt (staging → intermediate → mart, SCD Type 2) |
 | Operational database | PostgreSQL 15 |
 | Analytics store | PostgreSQL. ClickHouse is provisioned but not used yet |
+| Internal analytics | Lightdash, optional. Reads one dbt layer per tenant, without personal data |
 | Real-time state | Redis 7 (cooldown locks, rate limiting) |
 | ML / scoring | Python 3.11 + scikit-learn |
 | Agent workflows | Anthropic or OpenAI models, runs in PostgreSQL |
@@ -88,12 +89,13 @@ harmoni/
 │   ├── reports/            # Coordination Gap Report, Value Ledger, priority list, weekly summary
 │   ├── replay.py           # Past decisions under another playbook
 │   ├── dags/               # Airflow DAG definitions
-│   └── dbt/                # dbt project (SCD Type 2 models)
+│   └── dbt/                # dbt project (SCD Type 2 models, analytics layer and metrics)
 ├── dashboard/              # Next.js 16 RevOps / CMO dashboard
 ├── integrations/hubspot/   # Card for HubSpot companies
 ├── infra/
 │   ├── terraform/          # Cloud infrastructure (VPC, Kafka, PostgreSQL)
 │   ├── docker/             # PgBouncer config, Postgres init SQL
+│   ├── lightdash/          # Charts and dashboards as code
 │   ├── alerting/           # Prometheus alert rules
 │   └── load_tests/         # Locust + Kafka load test scripts
 └── docs/
@@ -118,6 +120,6 @@ harmoni/
 | [0012](adr/0012-decision-logging-and-controlled-variation.md) | Every action, response and outcome is recorded |
 | [0013](adr/0013-integrations-agents-and-comparison.md) | Messages leave through one queue, agents use MCP, and pilots compare accounts at random |
 | [0014](adr/0014-approvals-and-autonomy.md) | Approvals are tied to exact content, and autonomy stops at level 2 |
-| [0015](adr/0015-lightdash-for-internal-analytics.md) | Lightdash for internal analytics (not built yet) |
-| [0016](adr/0016-metrics-in-dbt.md) | Metrics are defined once, in dbt, with their kind of evidence (not built yet) |
-| [0017](adr/0017-analytics-access-and-personal-data.md) | Analytics uses one read-only role per tenant and no personal data (not built yet) |
+| [0015](adr/0015-lightdash-for-internal-analytics.md) | Lightdash for internal analytics |
+| [0016](adr/0016-metrics-in-dbt.md) | Metrics are defined once, in dbt, with their kind of evidence |
+| [0017](adr/0017-analytics-access-and-personal-data.md) | Analytics uses one read-only role per tenant and no personal data |

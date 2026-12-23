@@ -28,6 +28,7 @@ Then:
 1. Stop `api`, `consumer`, `webhook-worker`, `crm-sync` and Airflow.
 2. Point `DATABASE_URL` to the restored database and start them again.
 3. The next jobs restore the pause locks in Redis from the database.
+4. For each tenant that uses Lightdash, run `python -m storage.analytics create --tenant <slug>`. The analytics layer and its role are not in the backup, and the next dbt run rebuilds the tables.
 
 HubSpot data that arrived after the backup is read again by the next sync.
 

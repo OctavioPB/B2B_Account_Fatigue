@@ -1,0 +1,17 @@
+# Used only by the Lightdash CLI. Lightdash stores this connection for the project,
+# so the host is the one that the Lightdash container sees (ADR 0017).
+# "deploy" itself reads no data and needs no connection.
+harmoni:
+  target: lightdash
+  outputs:
+    lightdash:
+      type: postgres
+      host: "{{ env_var('LIGHTDASH_PG_HOST', 'postgres') }}"
+      port: "{{ env_var('LIGHTDASH_PG_PORT', '5432') | int }}"
+      user: "{{ env_var('LIGHTDASH_PG_USER') }}"
+      password: "{{ env_var('LIGHTDASH_PG_PASSWORD') }}"
+      dbname: "{{ env_var('LIGHTDASH_PG_DBNAME', 'harmoni') }}"
+      schema: "{{ env_var('LIGHTDASH_PG_SCHEMA') }}"
+      threads: 1
+      # "require" outside a development computer
+      sslmode: "{{ env_var('LIGHTDASH_PG_SSLMODE', 'require') }}"

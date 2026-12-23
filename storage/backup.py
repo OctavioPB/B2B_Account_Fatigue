@@ -7,6 +7,7 @@
 A backup is a pg_dump archive and a JSON file with its checksum and the number of
 rows in every table. Restore compares both. ENCRYPTION_KEY is not in the backup:
 without it, stored tokens and webhook secrets cannot be read. Keep it separately.
+The analytics layer is not in it either: dbt rebuilds it from the other tables.
 """
 
 from __future__ import annotations
@@ -90,6 +91,8 @@ def create_backup(dsn: str, directory: Path) -> Path:
             snapshot = connection.execute(text("SELECT pg_export_snapshot()")).scalar_one()
             _run(
                 "pg_dump", "--format=custom", "--no-owner", f"--snapshot={snapshot}",
+                # Its grants name roles that another server does not have (ADR 0017)
+                "--exclude-schema=dbt_*_analytics",
                 f"--file={unfinished}", f"--dbname={dsn}",
             )  # fmt: skip
             rows = _count_rows(connection)

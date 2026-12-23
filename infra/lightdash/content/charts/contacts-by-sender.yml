@@ -1,0 +1,97 @@
+name: Outbound contacts by week and sender type
+description: Activity. Contacts on every channel.
+tableName: rpt_contact_daily
+metricQuery:
+  exploreName: rpt_contact_daily
+  dimensions:
+  - rpt_contact_daily_contact_date_week
+  - rpt_contact_daily_sender_type
+  metrics:
+  - rpt_contact_daily_outbound_contacts
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_contact_daily_direction
+        operator: equals
+        values:
+        - OUTBOUND
+  sorts:
+  - fieldId: rpt_contact_daily_contact_date_week
+    descending: false
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: cartesian
+  config:
+    layout:
+      xField: rpt_contact_daily_contact_date_week
+      yField:
+      - rpt_contact_daily_outbound_contacts
+      flipAxes: false
+      showGridX: false
+      showGridY: true
+      stack: true
+    eChartsConfig:
+      series:
+      - type: bar
+        name: Automation
+        color: '#257de0'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_contact_daily_contact_date_week
+          yRef:
+            field: rpt_contact_daily_outbound_contacts
+            pivotValues:
+            - field: rpt_contact_daily_sender_type
+              value: AUTOMATION
+        stack: rpt_contact_daily_outbound_contacts
+      - type: bar
+        name: Agent
+        color: '#f47230'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_contact_daily_contact_date_week
+          yRef:
+            field: rpt_contact_daily_outbound_contacts
+            pivotValues:
+            - field: rpt_contact_daily_sender_type
+              value: AGENT
+        stack: rpt_contact_daily_outbound_contacts
+      - type: bar
+        name: Person
+        color: '#00b894'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_contact_daily_contact_date_week
+          yRef:
+            field: rpt_contact_daily_outbound_contacts
+            pivotValues:
+            - field: rpt_contact_daily_sender_type
+              value: HUMAN
+        stack: rpt_contact_daily_outbound_contacts
+      legend:
+        show: true
+        type: plain
+      yAxis:
+      - name: Contacts
+      xAxis:
+      - name: ''
+pivotConfig:
+  columns:
+  - rpt_contact_daily_sender_type
+tableConfig:
+  columnOrder:
+  - rpt_contact_daily_contact_date_week
+  - rpt_contact_daily_sender_type
+  - rpt_contact_daily_outbound_contacts
+slug: contacts-by-sender
+spaceSlug: harmoni-demo
+version: 1

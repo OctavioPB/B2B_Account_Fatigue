@@ -1,0 +1,45 @@
+name: Replies within 30 days, by response
+description: Association. People may accept the recommendations that were going to work anyway, so
+  this does not show an effect.
+tableName: rpt_recommendation
+metricQuery:
+  exploreName: rpt_recommendation
+  dimensions:
+  - rpt_recommendation_response
+  metrics:
+  - rpt_recommendation_results_30d
+  - rpt_recommendation_replied
+  - rpt_recommendation_reply_rate
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_recommendation_has_result_30d
+        operator: equals
+        values:
+        - true
+  sorts:
+  - fieldId: rpt_recommendation_results_30d
+    descending: true
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: table
+  config:
+    columns: {}
+    showTableNames: false
+    hideRowNumbers: true
+    conditionalFormattings: []
+tableConfig:
+  columnOrder:
+  - rpt_recommendation_response
+  - rpt_recommendation_results_30d
+  - rpt_recommendation_replied
+  - rpt_recommendation_reply_rate
+slug: reply-rate-by-response
+spaceSlug: harmoni-demo
+version: 1

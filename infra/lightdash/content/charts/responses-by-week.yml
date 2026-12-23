@@ -1,0 +1,80 @@
+name: Responses by week
+description: Activity. The last response to each recommendation, by the week it was made.
+tableName: rpt_recommendation
+metricQuery:
+  exploreName: rpt_recommendation
+  dimensions:
+  - rpt_recommendation_decided_at_week
+  metrics:
+  - rpt_recommendation_accepted
+  - rpt_recommendation_changed
+  - rpt_recommendation_rejected
+  filters: {}
+  sorts:
+  - fieldId: rpt_recommendation_decided_at_week
+    descending: false
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: cartesian
+  config:
+    layout:
+      xField: rpt_recommendation_decided_at_week
+      yField:
+      - rpt_recommendation_accepted
+      - rpt_recommendation_changed
+      - rpt_recommendation_rejected
+      flipAxes: false
+      showGridX: false
+      showGridY: true
+      stack: true
+    eChartsConfig:
+      series:
+      - type: bar
+        name: Accepted
+        color: '#257de0'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_recommendation_decided_at_week
+          yRef:
+            field: rpt_recommendation_accepted
+        stack: total
+      - type: bar
+        name: Changed
+        color: '#f47230'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_recommendation_decided_at_week
+          yRef:
+            field: rpt_recommendation_changed
+        stack: total
+      - type: bar
+        name: Rejected
+        color: '#00b894'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_recommendation_decided_at_week
+          yRef:
+            field: rpt_recommendation_rejected
+        stack: total
+      legend:
+        show: true
+        type: plain
+      yAxis:
+      - name: Recommendations
+      xAxis:
+      - name: ''
+tableConfig:
+  columnOrder:
+  - rpt_recommendation_decided_at_week
+  - rpt_recommendation_accepted
+  - rpt_recommendation_changed
+  - rpt_recommendation_rejected
+slug: responses-by-week
+spaceSlug: harmoni-demo
+version: 1

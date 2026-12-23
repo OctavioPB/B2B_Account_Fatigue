@@ -73,6 +73,7 @@ planning/
 pipelines/dbt/target/
 pipelines/dbt/dbt_packages/
 pipelines/dbt/logs/
+.user.yml
 
 # --- Airflow ---
 airflow.cfg

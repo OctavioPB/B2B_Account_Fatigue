@@ -1,0 +1,760 @@
+version: 2
+
+# Tables and metrics that Lightdash shows (ADR 0016).
+#
+# The description of a metric starts with its kind of evidence:
+#   Activity     what was recorded. It says nothing about effect
+#   Association  results next to decisions. Other causes are possible
+# A new column must also be added to the approved list in
+# pipelines/tests/test_analytics.py, after checking that it is not personal data.
+
+models:
+  - name: rpt_account
+    description: >
+      One row per account. Accounts that were deleted are not here.
+    config:
+      meta:
+        label: Accounts
+    columns:
+      - name: account_id
+        description: "The account."
+        tests:
+          - not_null
+          - unique
+        config:
+          meta:
+            dimension:
+              hidden: true
+            metrics:
+              accounts:
+                type: count_distinct
+                label: Accounts
+                description: "Activity. Accounts that harmoni knows."
+      - name: domain
+        description: "Domain of the company."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Domain
+      - name: company_name
+        description: "Name of the company."
+        config:
+          meta:
+            dimension:
+              label: Company
+      - name: industry
+        description: "Industry, or Unknown."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Industry
+      - name: arr_band
+        description: "Size of the account by revenue, or Unknown."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Account size
+      - name: employee_count
+        description: "Employees of the company."
+        config:
+          meta:
+            dimension:
+              type: number
+              label: Employees
+      - name: added_at
+        description: "When harmoni first saw the account."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Added
+              type: timestamp
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+
+  - name: rpt_fatigue_daily
+    description: >
+      One row per account and day (UTC), with the last score of the day.
+    config:
+      meta:
+        label: Fatigue by day
+        joins:
+          - join: rpt_account
+            sql_on: ${rpt_account.account_id} = ${rpt_fatigue_daily.account_id}
+            relationship: many-to-one
+    columns:
+      - name: fatigue_day_id
+        description: "Account and day."
+        tests:
+          - not_null
+          - unique
+        config:
+          meta:
+            dimension:
+              hidden: true
+      - name: account_id
+        description: "The account."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('rpt_account')
+              field: account_id
+        config:
+          meta:
+            dimension:
+              hidden: true
+            metrics:
+              accounts_scored:
+                type: count_distinct
+                label: Accounts scored
+                description: "Activity. Accounts with a score. Over several days, each account counts once."
+              accounts_high_fatigue:
+                type: count_distinct
+                label: Accounts with high fatigue
+                description: "Activity. Accounts whose last score of the day is HIGH or CRITICAL. Over several days, each account counts once."
+                filters:
+                  - is_high: true
+      - name: score_date
+        description: "Day of the score, in UTC."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Day
+              type: date
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+      - name: score
+        description: "Fatigue from 0 to 100. Higher means that more contact is likely to be unwelcome."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: number
+              label: Fatigue score
+            metrics:
+              average_score:
+                type: average
+                round: 1
+                label: Average fatigue score
+                description: "Activity. Average of the last scores of the day."
+      - name: severity
+        description: "Level of the score."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        config:
+          meta:
+            dimension:
+              label: Severity
+      - name: is_high
+        description: "True if the severity is HIGH or CRITICAL."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: boolean
+              label: High fatigue
+      - name: outreach_7d
+        description: "Contacts to the account in the 7 days before the score."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: number
+              label: Contacts in 7 days
+      - name: outreach_30d
+        description: "Contacts to the account in the 30 days before the score."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: number
+              label: Contacts in 30 days
+
+  - name: rpt_recommendation
+    description: >
+      One row per recommendation, with the last response of a person and what happened in the next 30 days.
+    config:
+      meta:
+        label: Recommendations
+        joins:
+          - join: rpt_account
+            sql_on: ${rpt_account.account_id} = ${rpt_recommendation.account_id}
+            relationship: many-to-one
+        metrics:
+          acceptance_rate:
+            type: number
+            label: Acceptance rate
+            description: "Activity. Accepted or changed, divided by all recommendations with a response."
+            sql: "(${accepted} + ${changed})::numeric / nullif(${accepted} + ${changed} + ${rejected}, 0)"
+            format: '0.0%'
+          reply_rate:
+            type: number
+            label: Reply rate after a recommendation
+            description: "Association. Results with a reply, divided by all results at 30 days. It does not show that the recommendation caused the reply."
+            sql: "${replied}::numeric / nullif(${results_30d}, 0)"
+            format: '0.0%'
+    columns:
+      - name: recommendation_id
+        description: "The recommendation."
+        tests:
+          - not_null
+          - unique
+        config:
+          meta:
+            dimension:
+              hidden: true
+            metrics:
+              recommendations:
+                type: count_distinct
+                label: Recommendations
+                description: "Activity. Recommendations that were made."
+              accepted:
+                type: count_distinct
+                label: Accepted
+                description: "Activity. Recommendations whose last response is accepted."
+                filters:
+                  - response: ACCEPTED
+              changed:
+                type: count_distinct
+                label: Changed
+                description: "Activity. Recommendations that a person replaced with another action."
+                filters:
+                  - response: CHANGED
+              rejected:
+                type: count_distinct
+                label: Rejected
+                description: "Activity. Recommendations whose last response is rejected."
+                filters:
+                  - response: REJECTED
+              results_30d:
+                type: count_distinct
+                label: Results at 30 days
+                description: "Activity. Recommendations that are old enough to have a result at 30 days."
+                filters:
+                  - has_result_30d: true
+              replied:
+                type: count_distinct
+                label: Results with a reply
+                description: "Association. Recommendations followed by a reply within 30 days. Other causes are possible."
+                filters:
+                  - replied_30d: true
+      - name: account_id
+        description: "The account."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('rpt_account')
+              field: account_id
+        config:
+          meta:
+            dimension:
+              hidden: true
+      - name: decided_at
+        description: "When the recommendation was made."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Recommended
+              type: timestamp
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+      - name: action_type
+        description: "The recommended action."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Action
+      - name: rule_id
+        description: "The rule that chose the action."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Rule
+      - name: policy
+        description: "How the action was chosen: the rules, or a controlled comparison."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Policy
+      - name: playbook_version
+        description: "Version of the customer's settings."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Playbook version
+              type: string
+      - name: response
+        description: "Last response of a person."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ACCEPTED', 'CHANGED', 'REJECTED', 'NO_RESPONSE']
+        config:
+          meta:
+            dimension:
+              label: Response
+      - name: responded_at
+        description: "When the person responded."
+        config:
+          meta:
+            dimension:
+              label: Responded
+              type: timestamp
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+      - name: rejection_reason
+        description: "Reason from the fixed list, if it was rejected."
+        tests:
+          - accepted_values:
+              values: ['WRONG_TIMING', 'ALREADY_DONE', 'MISSING_CONTEXT', 'WRONG_DATA', 'DISAGREE']
+        config:
+          meta:
+            dimension:
+              label: Reason for rejection
+      - name: changed_to
+        description: "The action that the person chose instead."
+        config:
+          meta:
+            dimension:
+              label: Changed to
+      - name: has_result_30d
+        description: "True if the result at 30 days is known."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: boolean
+              label: Has a result
+      - name: replied_30d
+        description: "True if the account replied within 30 days."
+        config:
+          meta:
+            dimension:
+              type: boolean
+              label: Replied within 30 days
+      - name: met_30d
+        description: "True if there was a meeting within 30 days."
+        config:
+          meta:
+            dimension:
+              type: boolean
+              label: Met within 30 days
+      - name: opted_out_30d
+        description: "True if someone unsubscribed or reported spam within 30 days."
+        config:
+          meta:
+            dimension:
+              type: boolean
+              label: Opted out within 30 days
+
+  - name: rpt_governor_request
+    description: >
+      One row per reservation that a sender asked for, or limit that a person overrode.
+    config:
+      meta:
+        label: Contact requests
+        joins:
+          - join: rpt_account
+            sql_on: ${rpt_account.account_id} = ${rpt_governor_request.account_id}
+            relationship: many-to-one
+        metrics:
+          overrides_per_100_held_back:
+            type: number
+            round: 1
+            label: Overrides per 100 held-back requests
+            description: "Activity. Overrides, divided by held-back requests, times 100."
+            sql: "100.0 * ${overrides} / nullif(${held_back}, 0)"
+    columns:
+      - name: request_id
+        description: "The request."
+        tests:
+          - not_null
+          - unique
+        config:
+          meta:
+            dimension:
+              hidden: true
+            metrics:
+              reservations:
+                type: count_distinct
+                label: Requests
+                description: "Activity. Reservations that senders asked for."
+                filters:
+                  - operation: RESERVE
+              held_back:
+                type: count_distinct
+                label: Held-back requests
+                description: "Activity. Reservations that were answered with wait or deny."
+                filters:
+                  - is_held_back: true
+              over_limit_allowed:
+                type: count_distinct
+                label: Over the limit but allowed
+                description: "Activity. Reservations that the rules would hold back, allowed because limits were not enforced."
+                filters:
+                  - is_over_limit_allowed: true
+              overrides:
+                type: count_distinct
+                label: Overrides
+                description: "Activity. Limits that a person overrode, with a reason."
+                filters:
+                  - operation: OVERRIDE
+      - name: account_id
+        description: "The account."
+        tests:
+          - relationships:
+              to: ref('rpt_account')
+              field: account_id
+        config:
+          meta:
+            dimension:
+              hidden: true
+      - name: requested_at
+        description: "When the request was made."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Requested
+              type: timestamp
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+      - name: operation
+        description: "RESERVE or OVERRIDE."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['RESERVE', 'OVERRIDE']
+        config:
+          meta:
+            dimension:
+              label: Operation
+      - name: sender_type
+        description: "Who asked: a person, an automation, an agent or a tool that people use."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['HUMAN', 'AUTOMATION', 'AGENT', 'HUMAN_TOOL', 'UNKNOWN']
+        config:
+          meta:
+            dimension:
+              label: Sender type
+      - name: channel
+        description: "Channel of the contact."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Channel
+      - name: purpose
+        description: "Purpose that the sender declared."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Purpose
+      - name: rule_id
+        description: "The rule that decided the answer."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Rule
+      - name: evaluated
+        description: "Answer of the rules, before the mode was applied."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ALLOW', 'DELAY', 'DENY']
+        config:
+          meta:
+            dimension:
+              label: Answer of the rules
+      - name: decision
+        description: "Answer that the sender received."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ALLOW', 'DELAY', 'DENY']
+        config:
+          meta:
+            dimension:
+              label: Answer
+      - name: mode
+        description: "How much the Governor decided at that time."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['observe', 'warn', 'enforce']
+        config:
+          meta:
+            dimension:
+              label: Mode
+      - name: override_reason
+        description: "Reason from the fixed list, if a person overrode the limit."
+        config:
+          meta:
+            dimension:
+              label: Reason for override
+      - name: is_held_back
+        description: "True for a reservation that was not allowed."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: boolean
+              label: Held back
+      - name: is_over_limit_allowed
+        description: "True for a reservation over the limit that was allowed."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: boolean
+              label: Over the limit but allowed
+
+  - name: rpt_contact_daily
+    description: >
+      One row per account, day (UTC), channel, direction and sender type.
+    config:
+      meta:
+        label: Contacts by day
+        joins:
+          - join: rpt_account
+            sql_on: ${rpt_account.account_id} = ${rpt_contact_daily.account_id}
+            relationship: many-to-one
+        metrics:
+          contacts_per_account:
+            type: number
+            round: 1
+            label: Outbound contacts per account
+            description: "Activity. Outbound contacts, divided by the accounts that were contacted."
+            sql: "${outbound_contacts}::numeric / nullif(${accounts_contacted}, 0)"
+    columns:
+      - name: contact_day_id
+        description: "The combination that a row counts."
+        tests:
+          - not_null
+          - unique
+        config:
+          meta:
+            dimension:
+              hidden: true
+      - name: account_id
+        description: "The account."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('rpt_account')
+              field: account_id
+        config:
+          meta:
+            dimension:
+              hidden: true
+            metrics:
+              accounts_contacted:
+                type: count_distinct
+                label: Accounts contacted
+                description: "Activity. Accounts with at least one outbound contact."
+                filters:
+                  - direction: OUTBOUND
+      - name: contact_date
+        description: "Day of the contacts, in UTC."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Day
+              type: date
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+      - name: channel
+        description: "Channel of the contacts."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['EMAIL', 'PHONE', 'MEETING', 'WEBINAR', 'LINKEDIN', 'OTHER']
+        config:
+          meta:
+            dimension:
+              label: Channel
+      - name: direction
+        description: "OUTBOUND from the seller, INBOUND from the account."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['OUTBOUND', 'INBOUND']
+        config:
+          meta:
+            dimension:
+              label: Direction
+      - name: sender_type
+        description: "A person, an automation, an agent, or unknown."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['HUMAN', 'AUTOMATION', 'AGENT', 'UNKNOWN']
+        config:
+          meta:
+            dimension:
+              label: Sender type
+      - name: contacts
+        description: "Contacts in the row."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: number
+              hidden: true
+            metrics:
+              outbound_contacts:
+                type: sum
+                label: Outbound contacts
+                description: "Activity. Contacts from the seller to accounts, on every channel."
+                filters:
+                  - direction: OUTBOUND
+      - name: replies
+        description: "Replies and incoming calls in the row."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: number
+              hidden: true
+            metrics:
+              total_replies:
+                type: sum
+                label: Replies
+                description: "Activity. Replies and incoming calls from accounts."
+      - name: opt_outs
+        description: "Unsubscribes and spam reports in the row."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: number
+              hidden: true
+            metrics:
+              total_opt_outs:
+                type: sum
+                label: Opt-outs
+                description: "Activity. Unsubscribes and spam reports from accounts."
+
+  - name: rpt_pause
+    description: >
+      One row per pause of an account that a high fatigue score started.
+    config:
+      meta:
+        label: Pauses
+        joins:
+          - join: rpt_account
+            sql_on: ${rpt_account.account_id} = ${rpt_pause.account_id}
+            relationship: many-to-one
+    columns:
+      - name: pause_id
+        description: "The pause."
+        tests:
+          - not_null
+          - unique
+        config:
+          meta:
+            dimension:
+              hidden: true
+            metrics:
+              pauses:
+                type: count_distinct
+                label: Pauses
+                description: "Activity. Pauses that started."
+      - name: account_id
+        description: "The account."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('rpt_account')
+              field: account_id
+        config:
+          meta:
+            dimension:
+              hidden: true
+      - name: started_at
+        description: "When the pause started."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Started
+              type: timestamp
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+      - name: severity
+        description: "Severity that started the pause."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        config:
+          meta:
+            dimension:
+              label: Severity
+      - name: trigger_score
+        description: "Fatigue score that started the pause."
+        config:
+          meta:
+            dimension:
+              type: number
+              label: Fatigue score at the start
+      - name: ended_at
+        description: "When the pause ends or ended, or was replaced."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              label: Ends
+              type: timestamp
+              time_intervals: ['DAY', 'WEEK', 'MONTH']
+      - name: length_days
+        description: "Length of the pause in days."
+        tests:
+          - not_null
+        config:
+          meta:
+            dimension:
+              type: number
+              label: Length in days
+            metrics:
+              average_length_days:
+                type: average
+                round: 1
+                label: Average length of a pause
+                description: "Activity. Average length of pauses, in days."

@@ -1,0 +1,39 @@
+name: Contacts by account size
+description: Activity. Contacts, replies and opt-outs over the whole period.
+tableName: rpt_contact_daily
+metricQuery:
+  exploreName: rpt_contact_daily
+  dimensions:
+  - rpt_account_arr_band
+  metrics:
+  - rpt_contact_daily_accounts_contacted
+  - rpt_contact_daily_outbound_contacts
+  - rpt_contact_daily_contacts_per_account
+  - rpt_contact_daily_total_replies
+  - rpt_contact_daily_total_opt_outs
+  filters: {}
+  sorts:
+  - fieldId: rpt_contact_daily_contacts_per_account
+    descending: true
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: table
+  config:
+    columns: {}
+    showTableNames: false
+    hideRowNumbers: true
+    conditionalFormattings: []
+tableConfig:
+  columnOrder:
+  - rpt_account_arr_band
+  - rpt_contact_daily_accounts_contacted
+  - rpt_contact_daily_outbound_contacts
+  - rpt_contact_daily_contacts_per_account
+  - rpt_contact_daily_total_replies
+  - rpt_contact_daily_total_opt_outs
+slug: contacts-by-size
+spaceSlug: harmoni-demo
+version: 1
