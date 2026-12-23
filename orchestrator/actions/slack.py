@@ -11,9 +11,9 @@ from urllib.parse import urlencode
 import asyncpg
 import httpx
 
-from orchestrator.actions.circuit_breakers import get_circuit_breaker
 from orchestrator.actions.hubspot import ACTION_LABELS
 from orchestrator.models import ActionType
+from storage.circuit_breakers import get_circuit_breaker
 from storage.crypto import SecretBox
 
 AUTHORIZE_URL = "https://slack.com/oauth/v2/authorize"

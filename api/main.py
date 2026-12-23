@@ -40,6 +40,7 @@ from api.middleware.security import SecurityHeadersMiddleware, apply_security_he
 from api.routers import (
     accounts,
     actions,
+    agents,
     connections,
     governor,
     health,
@@ -169,6 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(actions.router)
     app.include_router(reports.router)
     app.include_router(governor.router)
+    app.include_router(agents.router)
     app.include_router(playbook.router)
     app.include_router(users.router)
 

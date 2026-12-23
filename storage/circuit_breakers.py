@@ -16,7 +16,7 @@ Thresholds (conservative defaults; tune per integration SLA):
 
 Usage::
 
-    from orchestrator.actions.circuit_breakers import get_circuit_breaker
+    from storage.circuit_breakers import get_circuit_breaker
 
     breaker = get_circuit_breaker("hubspot")
 

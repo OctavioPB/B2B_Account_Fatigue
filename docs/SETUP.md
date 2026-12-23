@@ -135,6 +135,7 @@ Full reference in [`.env.example`](../.env.example). Key variables:
 | `HARMONI_ADMIN_TOKEN` | Admin-only endpoint token |
 | `ENCRYPTION_KEY` | Encrypts CRM tokens and webhook signing secrets |
 | `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET` | HubSpot app, needed to connect a CRM |
+| `FEATURE_AGENT_WORKFLOWS` | `false`. Account Brief, see the [runbook](runbooks/agents.md) |
 | `FEATURE_RL_ORCHESTRATOR` | Must remain `false` in production (see ADR 0004) |
 | `CLEARBIT_API_KEY` | Optional: account enrichment |
 | `OPENAI_API_KEY` | Optional: auxiliary signal embeddings |

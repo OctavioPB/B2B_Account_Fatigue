@@ -1,4 +1,4 @@
-# One image for the API, the consumer, the webhook worker, the migrations and the jobs.
+# One image for the API, the consumer, the workers, the migrations and the jobs.
 # The command selects the role.
 # Bookworm has the PostgreSQL 15 client, the same version as the server
 FROM python:3.11-slim-bookworm AS base
@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends postgresql-clie
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml README.md ./
+COPY agents ./agents
 COPY api ./api
 COPY identity ./identity
 COPY governor ./governor
@@ -22,7 +23,7 @@ COPY scoring ./scoring
 COPY storage ./storage
 COPY scripts ./scripts
 
-RUN pip install --no-cache-dir -e ".[api,ingestion,scoring,mcp]"
+RUN pip install --no-cache-dir -e ".[api,ingestion,scoring,mcp,agents]"
 
 # The models are trained on generated data until customer outcomes exist (Sprint 19)
 RUN python -m scoring.intent.train && python -m scoring.churn.train

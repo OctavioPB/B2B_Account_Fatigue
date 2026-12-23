@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
+packages = ["agents", "api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
 
 [project]
 name = "harmoni"
@@ -32,7 +32,7 @@ storage = [
 
 # FastAPI application
 api = [
-    "harmoni[storage,ingestion]",
+    "harmoni[storage,ingestion,agents]",
     "pydantic[email]>=2.7",
     "prometheus-client>=0.20",
     "pyjwt>=2.8",
@@ -67,7 +67,13 @@ scoring = [
     "pandas>=2.2",
     "numpy>=1.26",
     "joblib>=1.4",
-    "openai>=1.30",
+    "openai>=2.37,<3",
+]
+
+# Model providers for agent workflows
+agents = [
+    "anthropic>=1.17,<2",
+    "openai>=2.37,<3",
 ]
 
 # Data pipelines (Airflow + dbt)
@@ -86,6 +92,8 @@ all = [
 dev = [
     "ruff>=0.15,<0.16",
     "mypy>=1.10",
+    "anthropic>=1.17,<2",
+    "openai>=2.37,<3",
     "mcp>=2.4,<3",
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
@@ -105,7 +113,7 @@ dev = [
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = [".", "api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
+src = [".", "agents", "api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
 
 [tool.ruff.lint]
 select = [
@@ -175,6 +183,7 @@ disable_error_code = ["arg-type", "attr-defined", "misc"]
 asyncio_mode = "auto"
 testpaths = [
     "tests",
+    "agents/tests",
     "identity/tests",
     "api/tests",
     "governor/tests",
@@ -200,7 +209,7 @@ addopts = [
 # Coverage
 # ---------------------------------------------------------------------------
 [tool.coverage.run]
-source = ["api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
+source = ["agents", "api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
 omit = [
     # Checked by importing them in the Airflow image
     "pipelines/dags/*",

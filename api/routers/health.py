@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from api.config import Settings, get_settings
-from orchestrator.actions.circuit_breakers import circuit_breaker_status
+from storage.circuit_breakers import circuit_breaker_status
 
 router = APIRouter(tags=["health"])
 

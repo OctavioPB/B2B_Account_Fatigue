@@ -3,6 +3,7 @@
 // BRAND.md: score cards, evidence line, callout cards and committee table.
 
 import { useParams } from "next/navigation";
+import { AccountBrief } from "@/components/AccountBrief";
 import { ActionResponsePanel } from "@/components/ActionResponsePanel";
 import { bandLabel } from "@/components/AccountTable";
 import { CommitteeHeatmap } from "@/components/CommitteeHeatmap";
@@ -108,6 +109,8 @@ export default function AccountDetailPage() {
           )}
         </Section>
       </div>
+
+      <AccountBrief domain={domain} />
 
       {benchmark.data && (
         <Section

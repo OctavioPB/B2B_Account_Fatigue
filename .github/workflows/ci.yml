@@ -43,7 +43,7 @@ jobs:
         run: ruff format --check .
 
       - name: Run mypy
-        run: mypy api/ governor/ ingestion/ scoring/ orchestrator/ identity/ storage/ mcp_server/ pipelines/jobs.py pipelines/transforms/ pipelines/reports/ pipelines/replay.py scripts/ --ignore-missing-imports
+        run: mypy agents/ api/ governor/ ingestion/ scoring/ orchestrator/ identity/ storage/ mcp_server/ pipelines/jobs.py pipelines/transforms/ pipelines/reports/ pipelines/replay.py scripts/ --ignore-missing-imports
 
   # ---------------------------------------------------------------------------
   # Python: unit tests

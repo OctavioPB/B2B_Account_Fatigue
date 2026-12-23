@@ -48,7 +48,7 @@ All write operations (POST, PUT, PATCH, DELETE) are recorded in a PostgreSQL `au
 - **No UPDATE or DELETE on audit rows**: enforced at the database level via a `before_update` and `before_delete` trigger that raises an exception. Historical attribution is inviolable.
 - **Tenant attribution**: every row carries `tenant_id` (from JWT claims) and `client_ip` for incident investigations.
 
-### 3. Circuit Breakers for External Integrations (`orchestrator/actions/circuit_breakers.py`)
+### 3. Circuit Breakers for External Integrations (`storage/circuit_breakers.py`)
 
 Four downstream integrations — HubSpot, Slack, Clearbit, OpenAI — are wrapped in a three-state circuit breaker (CLOSED → OPEN → HALF_OPEN). Each breaker has independently tuned thresholds:
 

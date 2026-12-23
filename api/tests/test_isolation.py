@@ -93,6 +93,13 @@ def two_tenants(postgres_url, make_tenant):
         )
         ids["reservation_id"] = str(cursor.fetchone()[0])
         cursor.execute(
+            f"INSERT INTO {b.schema_name}.agent_runs (workflow, account_id, version, state, "
+            "requested_by, output, expires_at) SELECT 'ACCOUNT_BRIEF', id, 'x', 'completed', %s, "
+            f"'{{}}', NOW() FROM {b.schema_name}.accounts LIMIT 1 RETURNING id",
+            (MARKER,),
+        )
+        ids["run_id"] = str(cursor.fetchone()[0])
+        cursor.execute(
             f"INSERT INTO {b.schema_name}.tenant_playbooks (version, settings, note, created_by) "
             "VALUES (1, '{}', %s, 'x')",
             (MARKER,),
@@ -164,6 +171,8 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "comparison": {"name": "Pilot"},
         "settings": {"summary_user_ids": [ids["user_id"]]},
         "authorization": {"request": "x", "approve": True},
+        "/v1/agents/settings": {"is_enabled": True, "monthly_budget_usd": 1},
+        "feedback": {"is_useful": True},
     }
     values = {**ids, "domain": DOMAIN, "month": "2026-12", "figure": "contacts"}
     reached = []
@@ -172,7 +181,8 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
             if (method, template) in PUBLIC:
                 continue
             path = re.sub(r"\{(\w+)\}", lambda m: values[m.group(1)], template)
-            body = bodies.get(template.rsplit("/", 1)[-1]) if method != "get" else None
+            body = bodies.get(template) or bodies.get(template.rsplit("/", 1)[-1])
+            body = body if method != "get" else None
             response = real_client.request(method, path, json=body, headers=headers)
             reached.append(template)
             assert response.status_code != 500, (method, template)

@@ -147,6 +147,19 @@ Needs `FEATURE_MCP_SERVER=true`. The address is `<MCP_PUBLIC_URL>/mcp` (Streamab
 
 An administrator approves each agent in the dashboard. Set-up: [runbook](runbooks/integrations.md#agents).
 
+## Account Brief
+
+Needs `FEATURE_AGENT_WORKFLOWS=true` and the switch in Settings. Rules: [ADR 0010](adr/0010-agent-boundaries.md).
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/v1/accounts/{domain}/brief` | Request a brief (`seller`). Returns the open request if there is one. `409` if agents are off |
+| `GET` | `/v1/accounts/{domain}/brief` | The latest finished brief with its evidence. `state` belongs to the latest request |
+| `POST` | `/v1/agents/runs/{id}/feedback` | `{"is_useful": false, "reason": "WRONG"}`. Reasons: `WRONG`, `NOTHING_NEW`, `MISSING`, `UNCLEAR` |
+| `GET`, `PUT` | `/v1/agents/settings` | Switch and monthly budget. Only `admin` can change them |
+
+An attempt ends after 3 minutes at most. Ask again every few seconds while `state` is `queued` or `running`.
+
 ## Webhook Events
 
 Register a callback URL to receive real-time NBA events:

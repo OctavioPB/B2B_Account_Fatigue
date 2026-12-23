@@ -7,8 +7,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ingestion.hubspot.client import HubSpotClient, HubSpotError
-from orchestrator.actions.circuit_breakers import CircuitBreaker, get_circuit_breaker
 from orchestrator.models import ActionType
+from storage.circuit_breakers import CircuitBreaker, get_circuit_breaker
 from storage.tenancy import TenantDatabase
 
 #: HubSpot's type id for "task to company"

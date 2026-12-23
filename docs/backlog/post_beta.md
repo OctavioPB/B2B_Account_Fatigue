@@ -64,7 +64,7 @@ This document captures all work intentionally deferred from the beta launch (Spr
 **Implementation notes**:  
   - Slack: OAuth 2.0 bot token flow, `chat.postMessage` with Block Kit layout  
   - Teams: Incoming Webhook connector + Adaptive Cards  
-  - Both integrations must go through `orchestrator/actions/circuit_breakers.py` (breakers already exist for `slack`)  
+  - Both integrations must go through `storage/circuit_breakers.py` (breakers already exist for `slack`)  
 **Effort**: M (2 weeks per channel)  
 **Owner**: Platform team
 
@@ -140,6 +140,6 @@ This document captures all work intentionally deferred from the beta launch (Spr
 
 ## Deferred Experiments (Do Not Promote Without Evaluation)
 
-- **LLM-generated NBA explanations**: Use GPT-4o to generate natural-language rationale for each NBA recommendation. High engagement value but latency risk and cost-per-call must be modelled. Behind `FEATURE_NBA_EXPLANATIONS=false`.
+- **LLM-generated NBA explanations**: replaced by the Account Brief (Sprint 17, [ADR 0010](../adr/0010-agent-boundaries.md)).
 - **Predictive cooldown duration**: Train a regression model on historical cooldown outcomes to set dynamic cooldown lengths (rather than fixed rules). Requires ≥ 6 months of production data.
 - **Account similarity clustering**: Cluster accounts by signal pattern to identify "accounts like this one went cold after X" — proactive warning before fatigue scores spike.
