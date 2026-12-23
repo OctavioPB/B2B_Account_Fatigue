@@ -7,7 +7,7 @@ RUN mkdir -p /opt/harmoni && chown airflow:0 /opt/harmoni
 USER airflow
 
 RUN python -m venv /opt/harmoni/dbt-env \
-    && /opt/harmoni/dbt-env/bin/pip install --no-cache-dir "dbt-core>=1.9,<2" "dbt-postgres>=1.9,<2"
+    && /opt/harmoni/dbt-env/bin/pip install --no-cache-dir "dbt-core>=1.10,<2" "dbt-postgres>=1.10,<2"
 
 RUN pip install --no-cache-dir "apache-airflow==2.9.3" \
     "asyncpg>=0.29" "cryptography>=41" "numpy>=1.26" "pandas>=2.1" \

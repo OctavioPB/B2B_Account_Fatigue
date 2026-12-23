@@ -70,7 +70,7 @@ jobs:
 
       - name: Install dbt and its packages
         run: |
-          pip install "dbt-core>=1.9,<2" "dbt-postgres>=1.9,<2"
+          pip install "dbt-core>=1.10,<2" "dbt-postgres>=1.10,<2"
           cp pipelines/dbt/profiles.yml.example /tmp/profiles.yml
           cd pipelines/dbt && dbt deps --profiles-dir /tmp --vars '{tenant_schema: tenant_ci}'
 
