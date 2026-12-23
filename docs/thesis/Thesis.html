@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Octavio Pérez Bravo">
+<title>harmoni: An Academic Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #003366; --primary-80: #1A4D80; --primary-60: #336699; --primary-30: #99BBDD; --primary-10: #E0EAF4;
+  --gold: #C8982A; --gold-light: #E8C46A; --dark: #1C1C2E; --mid: #6B7280; --light: #F4F6F9; --white: #FFFFFF;
+  --green: #27B97C; --green-ice: #E0F7EF; --red: #E03448; --red-ice: #FDE7EA; --orange: #F07020; --orange-ice: #FEF0E6;
+  --purple: #7C4DBD; --purple-ice: #EFE8F8;
+  --fd: 'Fraunces', Georgia, serif; --fb: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+}
+@page { size: Letter; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--white); color: var(--dark); font-family: var(--fb);
+  font-size: 9.1pt; line-height: 1.43; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 8.5in; height: 11in; padding: 0.5in 0.6in 0.66in; position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; }
+.page::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--gold)); }
+.foot { position: absolute; bottom: 0.32in; left: 0.62in; right: 0.62in; display: flex; justify-content: space-between;
+  font-size: 7.2pt; color: var(--mid); border-top: 1px solid var(--primary-10); padding-top: 5px; }
+.foot b { font-family: var(--fd); color: var(--primary); font-weight: 600; letter-spacing: .5px; }
+.foot b i { color: var(--gold); }
+.eyebrow { font-size: 7.4pt; letter-spacing: 3.5px; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); display: inline-block; }
+h1 { font-family: var(--fd); font-weight: 300; font-size: 19pt; line-height: 1.1; color: var(--primary); margin: 0 0 6px; }
+h1 em { font-style: italic; color: var(--gold); }
+h2 { font-family: var(--fd); font-weight: 400; font-size: 11.6pt; color: var(--primary); margin: 8px 0 2px; }
+h3 { font-size: 9.6pt; font-weight: 600; color: var(--primary-80); margin: 8px 0 2px; }
+p { margin: 0 0 5px; text-align: justify; hyphens: auto; }
+.lead { font-size: 9.7pt; color: var(--primary-80); margin-bottom: 6px; }
+code, .mono { font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 8.2pt; color: var(--primary-80);
+  background: var(--primary-10); padding: 0 3px; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 7.8pt; margin: 3px 0 6px; }
+th { background: var(--primary); color: #fff; font-weight: 500; font-size: 6.9pt; letter-spacing: 1.1px; text-transform: uppercase;
+  text-align: left; padding: 3px 5px; }
+td { padding: 2.6px 5px; border-bottom: 1px solid var(--primary-10); vertical-align: top; }
+tr:nth-child(even) td { background: #F7FAFD; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.cap { font-size: 7.6pt; color: var(--mid); margin: -2px 0 8px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.box { background: var(--primary-10); border-left: 3px solid var(--primary); padding: 7px 11px; border-radius: 0 6px 6px 0; margin: 6px 0 8px; }
+.box.gold { background: #FBF4E4; border-left-color: var(--gold); }
+.box.red { background: var(--red-ice); border-left-color: var(--red); }
+.box.green { background: var(--green-ice); border-left-color: var(--green); }
+.box h4 { margin: 0 0 3px; font-size: 7.2pt; letter-spacing: 2.4px; text-transform: uppercase; color: var(--primary); }
+.box.gold h4 { color: #8A6512; } .box.red h4 { color: #9B1C2C; } .box.green h4 { color: #0D5C3A; }
+.box p, .box li { font-size: 8.1pt; margin-bottom: 2px; }
+ul, ol { margin: 0 0 6px 16px; padding: 0; } li { margin-bottom: 2px; }
+.badge { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 7pt; font-weight: 600; white-space: nowrap; }
+.b-acc { background: var(--green-ice); color: #0D5C3A; } .b-rej { background: var(--red-ice); color: #9B1C2C; }
+.b-pro { background: var(--orange-ice); color: #8A3A08; } .b-sup { background: #ECEEF2; color: #4B5563; }
+.b-na { background: var(--purple-ice); color: #4B2A85; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+.stat { background: var(--light); border-radius: 6px; padding: 7px 9px; }
+.stat .v { font-family: var(--fd); font-size: 17pt; font-weight: 300; color: var(--dark); line-height: 1; }
+.stat .v small { font-size: 8pt; color: var(--gold); font-family: var(--fb); }
+.stat .l { font-size: 6.8pt; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mid); margin-top: 3px; }
+.bar { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 7.8pt; }
+.bar .lab { width: 190px; text-align: right; color: var(--mid); flex-shrink: 0; }
+.bar .track { flex: 1; height: 15px; background: var(--light); border-radius: 3px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; color: #fff; font-size: 7pt; font-weight: 600; display: flex; align-items: center; padding-left: 6px; }
+.flow { display: flex; flex-wrap: wrap; gap: 5px; align-items: stretch; margin: 6px 0; }
+.flow .st { flex: 1 1 0; min-width: 0; background: var(--primary-10); border-radius: 5px; padding: 5px 6px; font-size: 7.2pt; line-height: 1.3; }
+.flow .st b { display: block; color: var(--primary); font-size: 7.6pt; }
+.flow .st.g { background: #FBF4E4; } .flow .st.r { background: var(--red-ice); } .flow .st.gr { background: var(--green-ice); }
+.flow .ar { align-self: center; color: var(--gold); font-weight: 700; }
+img.shot { width: 100%; border: 1px solid var(--primary-10); border-radius: 5px; display: block; }
+.fig { margin: 4px 0 8px; }
+/* cover */
+.cover { background: var(--primary); color: #fff; padding: 0.9in 0.8in;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 48px 48px; }
+.cover::before { height: 6px; }
+.cover .series { font-size: 8pt; letter-spacing: 4px; text-transform: uppercase; color: var(--gold-light); }
+.cover h1 { color: #fff; font-size: 34pt; margin-top: 1.2in; }
+.cover h1 em { color: var(--gold-light); }
+.cover .sub { font-family: var(--fd); font-weight: 300; font-size: 13pt; color: #D7E3F0; max-width: 5.6in; margin-top: 14px; }
+.cover .ed { display: inline-block; margin-top: 22px; border: 1px solid var(--gold); color: var(--gold-light); padding: 4px 12px;
+  border-radius: 14px; font-size: 8pt; letter-spacing: 2.5px; text-transform: uppercase; }
+.cover .meta { position: absolute; bottom: 0.9in; left: 0.8in; right: 0.8in; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; }
+.cover .meta .k { font-size: 7pt; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-light); margin-bottom: 4px; }
+.cover .meta .vv { font-size: 10pt; color: #fff; } .cover .meta .vv span { display: block; font-size: 8.5pt; color: #B8CBE0; }
+.cover .mono-mark { position: absolute; top: 0.85in; right: 0.8in; font-family: var(--fd); font-weight: 600; font-size: 22pt; color: #fff; }
+.cover .mono-mark i { color: var(--gold-light); }
+.cover .disc { margin-top: 26px; max-width: 5.8in; font-size: 8.4pt; color: #C9D7E6; border-left: 2px solid var(--gold); padding-left: 12px; }
+.toc { columns: 1; font-size: 9pt; }
+.toc div { display: flex; gap: 8px; padding: 3.2px 0; border-bottom: 1px dotted var(--primary-30); }
+.toc div span:first-child { width: 26px; color: var(--gold); font-weight: 600; }
+.toc div span:nth-child(2) { flex: 1; } .toc div span:last-child { color: var(--mid); }
+.kw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.kw span { font-size: 7pt; padding: 1px 8px; border-radius: 10px; background: var(--primary-10); color: var(--primary-80); }
+.small { font-size: 8pt; } .muted { color: var(--mid); }
+.page.tight { font-size: 8.75pt; line-height: 1.38; }
+.page.tight table { font-size: 7.5pt; } .page.tight td { padding: 2.2px 5px; }
+.page.tight .box p, .page.tight .box li { font-size: 7.8pt; }
+.page.tighter { font-size: 8.45pt; line-height: 1.34; }
+.page.tighter table { font-size: 7.2pt; } .page.tighter td { padding: 1.8px 4px; }
+.page.tighter .box p, .page.tighter .box li { font-size: 7.6pt; }
+.page.tighter h2 { margin: 6px 0 1px; }
+
+.crop { overflow: hidden; border: 1px solid var(--primary-10); border-radius: 5px; }
+.crop img.shot { border: 0; border-radius: 0; }
+.bar .out { font-size: 7.4pt; font-weight: 600; color: var(--dark); padding-left: 6px; }
+.bar .track { display: flex; align-items: center; }
+.box p.mono { font-size: 8pt; text-align: left; }
+.refs p { text-align: left; margin-bottom: 4px; }
+.flow .st { hyphens: auto; overflow-wrap: break-word; }
+th.n { white-space: normal; }
+svg.chart { width: 100%; display: block; margin: 4px 0; font-family: var(--fb); }
+</style>
+</head>
+<body>
+<section class="page cover"><div class="series">OPB Reference Series · Academic Review</div><div class="mono-mark">O<i>PB</i></div>
+<h1>How much contact can<br><em>an account absorb?</em></h1>
+<div class="sub">An engineering review of harmoni, a system that treats contact with a buying committee as a shared and limited resource: how it is measured, how one limit is guaranteed for people and agents, and what remains to be proved.</div>
+<div class="ed">First edition</div>
+<div class="disc">This document is a technical and critical review, not a commercial proposal. Every figure about the system comes from its repository, its test runs or a script that can be run again (<span class="mono" style="background:transparent;color:#E8C46A">docs/thesis/measure.py</span>); figures about the market come from the sources cited. No customer data, no real CRM account and no language model has been used with the system, and every result is read in that light. An AI coding agent built most of it under the product owner's delegation and helped to write this review.</div>
+<div class="meta"><div><div class="k">Author</div><div class="vv">Octavio Pérez Bravo<span>Data &amp; AI Strategy Architect</span></div></div>
+<div><div class="k">Subject system</div><div class="vv">harmoni<span>B2B Account Fatigue · repository state of 23 Dec 2026</span></div></div>
+<div><div class="k">Date</div><div class="vv">December 2026<span>Edition 1</span></div></div></div></section>
+
+<section class="page" id="sabs">
+<div class="eyebrow">Contents</div>
+<h1>Index</h1>
+<div class="toc"><div><span>—</span><span>Abstract</span><span class="tp" data-ref="sabs"></span></div><div><span>1</span><span>Introduction</span><span class="tp" data-ref="s1"></span></div><div><span>2</span><span>Context</span><span class="tp" data-ref="s2"></span></div><div><span>3</span><span>Business value</span><span class="tp" data-ref="s3"></span></div><div><span>4</span><span>Theoretical framework</span><span class="tp" data-ref="s4"></span></div><div><span>5</span><span>Methodology</span><span class="tp" data-ref="s5"></span></div><div><span>6</span><span>Architecture</span><span class="tp" data-ref="s6"></span></div><div><span>7</span><span>The perimeter</span><span class="tp" data-ref="s7"></span></div><div><span>8</span><span>The fatigue score</span><span class="tp" data-ref="s8"></span></div><div><span>9</span><span>The recovery model</span><span class="tp" data-ref="s9"></span></div><div><span>10</span><span>Intent, risk and the next action</span><span class="tp" data-ref="s10"></span></div><div><span>11</span><span>The Outreach Governor</span><span class="tp" data-ref="s11"></span></div><div><span>12</span><span>Integrations and the proof of value</span><span class="tp" data-ref="s12"></span></div><div><span>13</span><span>Agents under a contract</span><span class="tp" data-ref="s13"></span></div><div><span>14</span><span>Learned decisions</span><span class="tp" data-ref="s14"></span></div><div><span>15</span><span>The product surface</span><span class="tp" data-ref="s15"></span></div><div><span>16</span><span>Decision register</span><span class="tp" data-ref="s16"></span></div><div><span>17</span><span>Evaluation (I): guarantees</span><span class="tp" data-ref="s17"></span></div><div><span>18</span><span>Evaluation (II): methods on simulated data</span><span class="tp" data-ref="s18"></span></div><div><span>19</span><span>Findings</span><span class="tp" data-ref="s19"></span></div><div><span>20</span><span>Critical review</span><span class="tp" data-ref="s20"></span></div><div><span>21</span><span>Conclusion</span><span class="tp" data-ref="s21"></span></div><div><span>—</span><span>References</span><span class="tp" data-ref="sref"></span></div></div>
+<div class="eyebrow" style="margin-top:10px">Abstract</div>
+<p>In business-to-business sales a group of people decides, and several senders contact that group at once: sellers, marketing sequences and, increasingly, software agents. Each tool limits its own messages per person. None of the products reviewed documents a limit for the whole committee across tools, channels and agents. This review examines harmoni, a platform that measures the accumulated contact load of an account, applies one shared limit to every sender that asks, and recommends the next action, including doing nothing.</p>
+<p>The review covers the design, the implementation and what was measured. The original fatigue score <i>rose</i> from 42 to 54 while outreach was fully paused; the corrected one cannot rise without new contact, a property tested on 150 random histories. A contact limit kept in PostgreSQL gave exactly one approval to 100 simultaneous requests for the last available contact, with a 99th percentile response of 54 to 95 ms on a laptop. On simulated data, a test that is read repeatedly gave 1.2 % false results against 23.2 % for the usual interval, and a model that learns recovery times passed its own acceptance test in 7 of 9 runs. Language models have no tools, see no text written by outsiders and may state only what code can trace to evidence. The central finding is a boundary: coordination can be guaranteed by construction, but its commercial value cannot. No customer data, no real CRM account and no language model has yet been used with the system.</p>
+<div class="kw"><span>B2B sales</span><span>contact fatigue</span><span>buying committees</span><span>concurrency control</span><span>multi-tenant isolation</span><span>recovery models</span><span>confidence sequences</span><span>off-policy evaluation</span><span>language-model agents</span><span>human approval</span></div>
+<div class="foot"><b>O<i>PB</i></b><span>harmoni · An academic review · O. Pérez Bravo</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s1">
+<div class="eyebrow">01 · Introduction</div>
+<h1>A system that must be able to say <em>"leave this account alone"</em></h1>
+<p class="lead">Sales software is built to produce more contact. This project studies the opposite capability: knowing when contact has stopped helping, and making every sender respect it.</p>
+<h2>1.1 Motivation</h2>
+<p>A purchase between companies is usually decided by a committee: finance, technology, operations, legal and an executive sponsor. The selling company also acts as a group. A seller writes to the finance director, a marketing sequence writes to three managers and a vendor's agent writes to the technology lead, all in the same week. Each message is reasonable alone. The committee receives the sum. In a Gartner survey of 632 buyers, 73 % said they actively avoid suppliers that send irrelevant outreach.</p>
+<h2>1.2 Problem statement</h2>
+<p>The project asks whether the contact that an <i>account</i> receives, not a person, can be treated as a shared and limited resource: measured in a way that behaves coherently over time, spent under a limit that holds when many senders ask at the same moment, and allocated to the action that changes the result. It adds a second question that recent products make urgent: whether language models can help in this work without being trusted with the decisions.</p>
+<h2>1.3 Research questions</h2>
+<table>
+<tr><th>RQ</th><th>Question</th><th>Answered in</th></tr>
+<tr><td>RQ1</td><td>Can account fatigue be measured so that it accumulates and recovers coherently, and answers when to contact again?</td><td>§8, §9, §18</td></tr>
+<tr><td>RQ2</td><td>Can one contact limit be guaranteed for people, sequences and agents, under concurrency and between customers?</td><td>§7, §11, §17</td></tr>
+<tr><td>RQ3</td><td>Can language models prepare work without being able to act, or to state what the evidence does not show?</td><td>§13, §20</td></tr>
+<tr><td>RQ4</td><td>Can the system learn which actions help, with statistics that stay valid at the volumes of one B2B company?</td><td>§14, §18</td></tr>
+<tr><td>RQ5</td><td>What remains unverified, and what is the project's actual value at its current stage?</td><td>§19–§21</td></tr>
+</table>
+<h2>1.4 Contributions</h2>
+<ul>
+<li>A formulation of contact as a budget per committee, with an implementation whose limit holds under concurrency (§11).</li>
+<li>A documented failure of a weighted-window score, its cause and a property test that excludes it (§8), and a recovery model that replaces "how tired is it" with "when can we return" (§9).</li>
+<li>An agent design in which the model has no tools and code checks every claim, with approvals tied to a fingerprint of the exact content (§13).</li>
+<li>A measurement design that separates activity, association and cause, and does not publish an estimate when the data cannot support one (§12, §14).</li>
+<li>Reproducible simulations of each statistical method (§18), and a record of the defects that testing found in the project itself (§19).</li>
+</ul>
+<h2>1.5 Scope and conventions</h2>
+<p>The review covers the main branch of the repository on 23 December 2026 (commit <span class="mono">0d59683</span>, 53 commits). It does not evaluate commercial results, because there are none. An <i>account</i> is a customer company, identified by its internet domain. A <i>tenant</i> is a company that uses harmoni. <i>Outreach</i> is any contact that the selling company starts.</p>
+<div class="box"><h4>Conflict of interest</h4><p>The author is the product owner. An AI coding agent wrote most of the code, tests and decision records under the owner's delegation, and also helped to write this review. The text therefore cites only stored results and reproducible scripts, gives negative findings the same prominence as positive ones, and treats self-evaluation as a threat to validity (§20).</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>1 · Introduction</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s2">
+<div class="eyebrow">02 · Context</div>
+<h1>Many senders, one committee, <em>no shared count</em></h1>
+<h2>2.1 The committee as the unit</h2>
+<p>Sales tools count messages per person because their database is a list of people. The decision, however, belongs to the group. If five members receive two messages each, a limit of three per person sees no problem, while the company has received ten. The reverse also hides: a committee where only one person is contacted looks calm and is fragile. Gartner reported in 2025 that 74 % of buying teams show unhealthy conflict, and that teams that reach consensus are 2.5 times more likely to report a high-quality purchase.</p>
+<h2>2.2 What existing products already limit</h2>
+<table>
+<tr><th>Product</th><th>Documented control</th><th>What it does not cover</th></tr>
+<tr><td>HubSpot</td><td>Maximum marketing emails per contact in a rolling period</td><td>Per person, and marketing email only</td></tr>
+<tr><td>Marketo</td><td>Emails per record, per day and per week</td><td>Per person, and email only</td></tr>
+<tr><td>Salesforce Marketing Cloud</td><td>Classifies people as saturated, on target or undersaturated</td><td>Per person, within one business unit</td></tr>
+<tr><td>Gong</td><td>Can remove all contacts of an account from its flows after a reply</td><td>Reacts to one event, inside Gong</td></tr>
+<tr><td>Unify</td><td>Enrolment limit per company across its own sequences</td><td>Inside Unify; counts enrolments, not accumulated load</td></tr>
+</table>
+<p>Partial controls therefore exist, and harmoni cannot claim to be the only product that limits contact. The gap is the combination: the whole committee, all tools and channels, people and agents, and recovery rather than only a count. The search was made in public documentation and may have missed products or unpublished functions.</p>
+<h2>2.3 Agents make the problem larger</h2>
+<p>CRM vendors now let external agents read and write records through the Model Context Protocol (MCP). This adds senders that work without pause and do not know about each other. The evidence on their reliability asks for caution:</p>
+<table>
+<tr><th>Source</th><th>What was measured</th><th>Finding</th></tr>
+<tr><td>Huang et al. (2025), CRMArena-Pro</td><td>CRM tasks solved by leading agents</td><td>About 58 % in one turn and 35 % over several, with almost no built-in awareness of confidentiality</td></tr>
+<tr><td>Yao et al. (2024), τ-bench</td><td>Consistency in retail tasks</td><td>Success in all of 8 attempts in less than 25 % of the tasks</td></tr>
+<tr><td>Jeunen et al. (2026)</td><td>11 months of consumer marketing</td><td>The highest gain came with active human management; autonomous agents kept a positive gain afterwards</td></tr>
+</table>
+<p>The benchmarks are from 2024 and 2025 and newer models probably score higher. They justify a design in which agent quality is measured before it is trusted, not a fixed opinion about what agents can do.</p>
+<h2>2.4 Privacy as a design constraint</h2>
+<p>Data about committee members is personal data. Three limits shape the system: every result refers to the account and never ranks a person; harmoni reads metadata (dates, channels, roles, outcomes) and not the content of emails or notes; and recommendations are shown by role. In the SCHUFA case (C-634/21) the EU Court of Justice held that producing a score can itself be an automated decision when others rely heavily on it. That case concerned consumer credit, and outreach timing affects people far less, but the point needs legal review before a customer in the EU uses the product.</p>
+<div class="foot"><b>O<i>PB</i></b><span>2 · Context</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s3">
+<div class="eyebrow">03 · Business value</div>
+<h1>A value hypothesis, <em>not yet a value proof</em></h1>
+<p class="lead">The mechanisms are plausible and several are built. None has been tested with a customer.</p>
+<h2>3.1 Mechanisms and the evidence behind them</h2>
+<table>
+<tr><th>Capability</th><th>Mechanism of value</th><th>Evidence today</th></tr>
+<tr><td>Coordination Gap Report</td><td>Shows a company its own overlaps, committees with one contact and interest without follow-up, from read-only access</td><td><span class="badge b-pro">Built</span> No customer data has been analysed</td></tr>
+<tr><td>Outreach Governor</td><td>Stops the excess contact that no single tool can see</td><td><span class="badge b-acc">Limit tested</span> The effect on sales is unknown</td></tr>
+<tr><td>Recovery forecast</td><td>Replaces a fixed pause with an expected date</td><td><span class="badge b-pro">Simulated</span> Half-lives are set by hand</td></tr>
+<tr><td>Priority list</td><td>Puts limited hours where they change the result, and names accounts to leave alone</td><td><span class="badge b-pro">Built</span> Hours and effects are assumptions</td></tr>
+<tr><td>Agent workflows</td><td>Less time to prepare a review or a brief</td><td><span class="badge b-pro">Built</span> No model has run them</td></tr>
+<tr><td>Value Ledger</td><td>An honest renewal argument</td><td><span class="badge b-pro">Built</span> It needs a pilot with a random comparison</td></tr>
+</table>
+<h2>3.2 The size of the opportunity, stated as a test</h2>
+<p>SaaS Capital reported a median gross revenue retention of 91 % for private B2B software companies in 2025. A typical company therefore loses about 9 % of its recurring revenue each year. If better coordination avoided one tenth of that loss, it would protect 0.9 % of recurring revenue. That tenth is an assumption to test, not a result. It gives a useful filter:</p>
+<table>
+<tr><th class="n">Annual price (example)</th><th class="n">Recurring revenue to break even</th><th class="n">For a 3× return</th><th class="n">For a 5× return</th></tr>
+<tr><td class="n">$12,000</td><td class="n">$1.3 M</td><td class="n">$4.0 M</td><td class="n">$6.7 M</td></tr>
+<tr><td class="n">$24,000</td><td class="n">$2.7 M</td><td class="n">$8.0 M</td><td class="n">$13.3 M</td></tr>
+<tr><td class="n">$48,000</td><td class="n">$5.3 M</td><td class="n">$16.0 M</td><td class="n">$26.7 M</td></tr>
+</table>
+<p>The first customer profile that follows is a B2B software company with at least $10 M in recurring revenue, 100 to 500 named accounts, committees of four or more people, HubSpot as CRM, and two or more teams or tools that contact the same accounts. A company with one sales tool and small deals does not have the problem strongly enough.</p>
+<h2>3.3 Contrary evidence that shaped the product</h2>
+<p>Acting is not always better than waiting. In a field experiment by Ascarza, Iyengar and Schleicher (2016), recommending cheaper plans to customers <i>increased</i> churn from 6 % to 10 %. Ascarza (2018) found that choosing customers by risk can be ineffective, and that choosing them by expected response reduced churn by 4.1 to 8.7 points more. Those studies cover a telephone operator and a membership organisation, not B2B software. The principle carries over: high risk does not mean that an action helps. This is why the priority list can recommend doing nothing (§14).</p>
+<h2>3.4 Position and threats</h2>
+<p>Each vendor has a reason to optimise its own channel; a neutral layer does not. That is a position, not a barrier. Sequencing vendors can extend their limits to the account, CRM vendors can build a shared count, and products that govern <i>what agents may access</i> can move towards <i>how much they may contact</i>.</p>
+<div class="box red"><h4>What would have to be true</h4><p>(1) Companies find overlaps in their own data that they consider worth paying to fix. (2) People override fewer than 30 % of the limits. (3) Accounts with limits reply at least as often as those without. (4) Senders really ask, or the CRM's own workflows stop them. None of the four has been tested.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>3 · Business value</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s4">
+<div class="eyebrow">04 · Theoretical framework</div>
+<h1>The concepts the design <em>depends on</em></h1>
+<div class="cols"><div>
+<h2>4.1 Satiation and recovery</h2>
+<p>Repeated exposure lowers the response, and rest restores it. <i>Rebounding bandits</i> (Leqi et al., 2021) model satiation as a linear dynamical system. <i>Recovering bandits</i> (Pike-Burke &amp; Grünewälder, 2019) learn a reward that depends on the time since the last action. Neither was tested on buying committees. harmoni adapts the idea: each contact adds load and load halves every <i>h</i> days.</p>
+<h2>4.2 Exact limits under concurrency</h2>
+<p>Two senders that check a counter at the same moment both see space. Correctness needs the check and the spending to be one indivisible step, and a request that is repeated after a network failure must not spend twice (idempotency). A lock per account serialises the requests for that account only.</p>
+<h2>4.3 Isolation between customers</h2>
+<p>Rows of several customers can be separated by a filter in each query, by row policies or by schema and role. The first depends on every query being right. The last makes a wrong query fail.</p>
+<h2>4.4 Calibration</h2>
+<p>A probability of 0.5 is useful for a rule only if half of such cases occur. Van den Goorbergh et al. (2022) showed that correcting class imbalance by resampling overestimates the rarer class without a better AUC. Calibration is measured with the Brier score and by comparing predicted and observed rates.</p>
+<h2>4.5 Partial pooling</h2>
+<p>One account has too few replies to reveal its own recovery rate. A hierarchical model starts each account at its segment and moves it only as far as its data supports.</p>
+</div><div>
+<h2>4.6 Prediction is not a decision</h2>
+<p>Verma et al. (2023) found, in a deployed system, that better predictions can come with worse decisions. A model is therefore judged here by the choice it produces. Uplift asks how much an action <i>changes</i> the result, not how likely the result is.</p>
+<h2>4.7 Evaluation from logged decisions</h2>
+<p>If the rules always choose the same action in the same state, no amount of history shows what another would have achieved. If the choice is random with a known probability, a doubly robust estimator (Robins et al., 1994; Dudík et al., 2011) combines a prediction with a correction weighted by the inverse of that probability. It is right if either part is right. Here the probabilities are known, because the system itself draws them.</p>
+<h2>4.8 Reading a test while it runs</h2>
+<p>A 95 % interval is valid for one look. With a look each day, a test without any effect will often show one. A confidence sequence (Waudby-Smith et al., 2021) holds at all times together, at the price of a wider interval.</p>
+<h2>4.9 Pipelines and agents</h2>
+<p>In an agent, a model chooses tools and when to stop. In a pipeline, code fixes the steps and the model fills a bounded part. Beurer-Kellner et al. (2025) describe patterns against instructions hidden in data; their common principle is that untrusted content must not be able to trigger a consequential action.</p>
+<div class="box gold"><h4>Three levels of evidence, kept apart</h4><p><b>Activity:</b> what was recorded. <b>Association:</b> results next to decisions that people chose; other causes are possible. <b>Comparison:</b> groups assigned at random, the only level that supports a statement about cause. No figure in the product adds them together.</p></div>
+</div></div>
+<div class="foot"><b>O<i>PB</i></b><span>4 · Theoretical framework</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s5">
+<div class="eyebrow">05 · Methodology</div>
+<h1>Design science with recorded decisions, <em>most of them delegated</em></h1>
+<h2>5.1 Approach</h2>
+<p>The project follows design-science research (Hevner et al., 2004): an artefact built against a stated problem and evaluated against explicit criteria. Choices with lasting consequences are Architecture Decision Records (Nygard, 2011): 14 so far, each with context, decision and consequences, including the unfavourable ones. Before any new construction, the existing code was audited against its own documentation. That audit, and not the wish list, set the order of work.</p>
+<h2>5.2 Phases</h2>
+<div class="flow">
+<div class="st"><b>May 2026</b>Prototype: scores, rules, dashboard with sample data</div><div class="ar">›</div>
+<div class="st r"><b>22 Dec</b>Audit and research. The score rises during a pause; no event reaches a score</div><div class="ar">›</div>
+<div class="st"><b>Sprints 11–13</b>Correct scores, real data path, isolation</div><div class="ar">›</div>
+<div class="st g"><b>14–16</b>Decision log, Governor, integrations, comparison</div><div class="ar">›</div>
+<div class="st"><b>17–18</b>Agents and approvals</div><div class="ar">›</div>
+<div class="st gr"><b>19–21</b>Recovery, learned decisions, guided setup</div>
+</div>
+<p class="cap">Figure 1. Phases, from the repository history. Sprints 11 to 21 were built on 22 and 23 December 2026 by an AI coding agent, one pull request per sprint.</p>
+<h2>5.3 Working rules, made executable</h2>
+<table>
+<tr><th>Rule</th><th>How it is enforced</th></tr>
+<tr><td>Every result refers to the account; contact emails never appear in reports or agent output</td><td>Response schemas and tests</td></tr>
+<tr><td>History is never rewritten</td><td>dbt snapshots with a mutation test; append-only tables reject updates</td></tr>
+<tr><td>New behaviour starts switched off</td><td>Feature flags that default to <span class="mono">false</span></td></tr>
+<tr><td>Agents and learned policies cannot reach code that acts</td><td>Tests that follow every import, also through other modules</td></tr>
+<tr><td>Documented thresholds equal the code</td><td><span class="mono">docs/SCORING.md</span> is generated, and a test fails if it is out of date</td></tr>
+<tr><td>Changes pass types, style, tests, image builds and an end-to-end run</td><td>GitHub Actions on each pull request</td></tr>
+</table>
+<h2>5.4 Size of the artefact</h2>
+<div class="stats">
+<div class="stat"><div class="v">30.9k</div><div class="l">lines of application Python</div></div>
+<div class="stat"><div class="v">1,387</div><div class="l">Python tests · 93 % line coverage</div></div>
+<div class="stat"><div class="v">9.4k</div><div class="l">lines of TypeScript · 135 tests</div></div>
+<div class="stat"><div class="v">90</div><div class="l">API operations · 14 decision records</div></div>
+</div>
+<p class="cap">Main branch, 23 December 2026. Test count and coverage from the CI run of commit <span class="mono">0d59683</span>.</p>
+<h2>5.5 Delegation: what it implies</h2>
+<p>The product owner took two decisions at the start: where documents and code disagreed on the scores, the code was right; and HubSpot would be the first CRM. The rest was delegated to the coding agent, with the instruction to continue with its recommended options. The same agent proposed options, chose, implemented, wrote the tests and measured. The rules above make this auditable, and several records reject or change the agent's own plan (PostgreSQL instead of Redis in §11, no model in the Playbook Analyst in §14). But the separation between who builds and who evaluates did not exist, and nobody from sales operations took part.</p>
+<div class="foot"><b>O<i>PB</i></b><span>5 · Methodology</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s6">
+<div class="eyebrow">06 · Architecture</div>
+<h1>From an event <em>to a limit</em></h1>
+<p class="lead">Every signal follows one path to a score, and every contact follows one path to a permission. The two meet in one database schema per customer.</p>
+<div class="flow">
+<div class="st"><b>Sources</b>HubSpot, API signals</div><div class="ar">›</div>
+<div class="st"><b>Kafka</b>registered Avro schema; key = tenant + account</div><div class="ar">›</div>
+<div class="st"><b>Consumer</b>finds the account; stores once; confirms after the write</div><div class="ar">›</div>
+<div class="st g"><b>PostgreSQL</b>one schema and role per tenant</div><div class="ar">›</div>
+<div class="st"><b>Jobs</b>dbt, fatigue, intent, churn, actions; per tenant</div>
+</div>
+<div class="flow">
+<div class="st"><b>Sender</b>person, sequence or agent</div><div class="ar">›</div>
+<div class="st"><b>REST or MCP</b>own credential; tenant from the token</div><div class="ar">›</div>
+<div class="st g"><b>Governor</b>opt-outs, pause, budget; lock per account</div><div class="ar">›</div>
+<div class="st gr"><b>Answer</b>allow, delay until a date, or deny; rule and reason</div><div class="ar">›</div>
+<div class="st"><b>Ledger</b>every decision stored; compared with the CRM</div>
+</div>
+<p class="cap">Figure 2. The signal path (above) and the permission path (below).</p>
+<h2>6.1 Identity: the domain as the key (ADR-0001, 0005)</h2>
+<p>An account is its normalised email domain, which every source can provide without a shared identifier. Resolution tries an explicit domain, the email, known aliases, the CRM's company id and the IP address, in that order, and records one of four confidence tiers. Low or impossible matches go to quarantine with the full event; nothing is dropped silently. The cost is explicit: personal addresses cannot be attributed, and a company with several domains needs an alias.</p>
+<h2>6.2 History that is not rewritten (ADR-0002, 0006)</h2>
+<p>Accounts and committee members are slowly changing dimensions of type 2. If a sponsor leaves, a new version is added and the old one keeps its dates, so a score can be read against the committee that existed at that time.</p>
+<h2>6.3 Events that are neither lost nor repeated (ADR-0003)</h2>
+<p>The consumer confirms a message only after the database accepts it, and <span class="mono">event_id</span> is unique. Together these give one effect per event: a test sends the same event ten times and the score changes once. Invalid messages go to a separate topic with the reason.</p>
+<h2>6.4 Design and build</h2>
+<table>
+<tr><th>Element</th><th>Original design</th><th>As built</th><th>Reason</th></tr>
+<tr><td>Contact limit</td><td>Atomic operation in Redis, ledger in PostgreSQL</td><td>One PostgreSQL transaction</td><td>Two stores can disagree after a restart</td></tr>
+<tr><td>Aggregates</td><td>ClickHouse</td><td>PostgreSQL; ClickHouse is not used</td><td>No volume requires it</td></tr>
+<tr><td>Fatigue input</td><td>Email only</td><td>One contact history for all channels</td><td>The committee receives all of them</td></tr>
+<tr><td>Learned policy</td><td>Deep reinforcement learning</td><td>Linear bandit that decides nothing</td><td>One customer cannot supply enough data</td></tr>
+<tr><td>Agent tools</td><td>Read-only tools for the model</td><td>No tools; code reads</td><td>Less to go wrong with hidden instructions</td></tr>
+</table>
+<div class="foot"><b>O<i>PB</i></b><span>6 · Architecture</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s7">
+<div class="eyebrow">07 · The perimeter</div>
+<h1>Two customers, <em>no path between them</em></h1>
+<h2>7.1 Schema and role, set inside the transaction (ADR-0008)</h2>
+<p>Each tenant has its own PostgreSQL schema and a role that can use only that schema. Every query runs in a transaction that begins by assuming the role and the search path. Both settings end with the transaction. This detail matters: the connection pool, PgBouncer, hands a connection to another customer after each transaction, so a setting made for a session could reach the next customer's request.</p>
+<p>The access token says only which tenant it belongs to; schema, plan and limits come from the tenant's record. Kafka keys, Redis keys and access logs carry the tenant too. The few shared tables (tenants, users, webhooks, audit log) cannot be read by tenant roles.</p>
+<h2>7.2 How it is tested</h2>
+<table>
+<tr><th>Test</th><th>What it does</th></tr>
+<tr><td>Every route</td><td>Reads the API's own description and tries each operation from tenant A against data of tenant B. A new route is covered without changing the test</td></tr>
+<tr><td>Jobs, cache and logs</td><td>Runs the pipelines of A and looks for any mark of B in results, keys and log lines</td></tr>
+<tr><td>The pool</td><td>800 parallel transactions of several tenants over 3 database connections, in CI</td></tr>
+<tr><td>Agents through MCP</td><td>The tenant comes from the token; an argument cannot change it</td></tr>
+</table>
+<h2>7.3 People, roles and trail</h2>
+<p>Viewer, seller, revenue operations and administrator are separate roles, and removing access ends open sessions within seconds. Approvals and overrides name a person. An administrator confirms every 90 days who has access; if access changed after the page was loaded, the confirmation is refused. CRM tokens and webhook secrets are encrypted, and connections to the database pool require TLS.</p>
+<h2>7.4 Settings with limits (the playbook)</h2>
+<p>Thresholds, weights, pause lengths and contact limits belong to each customer, in a versioned playbook. A change shows first how many accounts it would affect. System limits cannot be exceeded. Every score and action stores the version that produced it, so past decisions can be replayed with other settings.</p>
+<div class="cols">
+<div class="box green"><h4>What this establishes</h4><p>A wrong query fails or returns nothing; it does not show another customer's data. The property comes from the database and is tested for every operation.</p></div>
+<div class="box red"><h4>What it does not</h4><p>Shared tables still depend on a filter in each query. A customer that needs a separate database is not supported. There has been no penetration test and no audit; the SOC 2 document lists what is missing.</p></div>
+</div>
+<div class="foot"><b>O<i>PB</i></b><span>7 · The perimeter</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s8">
+<div class="eyebrow">08 · The fatigue score</div>
+<h1>A score that rose <em>while nothing happened</em></h1>
+<h2>8.1 Composition</h2>
+<table>
+<tr><th>Component</th><th class="n">Default</th><th class="n">Enterprise</th><th class="n">SMB</th><th>What it measures</th></tr>
+<tr><td>Outreach frequency</td><td class="n">30 %</td><td class="n">20 %</td><td class="n">35 %</td><td>Messages in 7 days, relative to the segment's usual rate</td></tr>
+<tr><td>Negative signals</td><td class="n">30 %</td><td class="n">35 %</td><td class="n">28 %</td><td>Unsubscribes, spam reports and bounces; they fade from day 7 to day 30</td></tr>
+<tr><td>Engagement decay</td><td class="n">25 %</td><td class="n">30 %</td><td class="n">22 %</td><td>Falling engagement, or no response to sustained outreach</td></tr>
+<tr><td>Concentration</td><td class="n">10 %</td><td class="n">10 %</td><td class="n">10 %</td><td>Contact focused on few members of the known committee</td></tr>
+<tr><td>Recency</td><td class="n">5 %</td><td class="n">5 %</td><td class="n">5 %</td><td>How long outreach continued without a meaningful reply</td></tr>
+</table>
+<p>From 60 points outreach is paused for 7 days, and from 80 for 30 days. Replies and meetings count more than clicks, and clicks more than opens, because mail clients preload images and security scanners follow links. Contacts that look automatic are marked when they arrive and are not counted as engagement.</p>
+<h2>8.2 The defect</h2>
+<p>The audit simulated an account with three contacts, one email per day each for 30 days, falling opens and two unsubscribes. On day 0 all outreach stops.</p>
+<svg class="chart" viewBox="0 0 700 200" role="img"><line x1="40" x2="680" y1="164.0" y2="164.0" stroke="#E0EAF4"/><text x="33" y="167.0" font-size="9" text-anchor="end" fill="#6B7280">0</text><line x1="40" x2="680" y1="126.5" y2="126.5" stroke="#E0EAF4"/><text x="33" y="129.5" font-size="9" text-anchor="end" fill="#6B7280">20</text><line x1="40" x2="680" y1="89.0" y2="89.0" stroke="#E0EAF4"/><text x="33" y="92.0" font-size="9" text-anchor="end" fill="#6B7280">40</text><line x1="40" x2="680" y1="51.5" y2="51.5" stroke="#E0EAF4"/><text x="33" y="54.5" font-size="9" text-anchor="end" fill="#6B7280">60</text><line x1="40" x2="680" y1="14.0" y2="14.0" stroke="#E0EAF4"/><text x="33" y="17.0" font-size="9" text-anchor="end" fill="#6B7280">80</text><line x1="40" x2="680" y1="51.5" y2="51.5" stroke="#6B7280" stroke-dasharray="3 3"/><text x="680" y="47.5" font-size="9" text-anchor="end" fill="#6B7280">Pause starts at 60</text><text x="40.0" y="178" font-size="9" text-anchor="middle" fill="#6B7280">0</text><text x="184.51612903225805" y="178" font-size="9" text-anchor="middle" fill="#6B7280">7</text><text x="329.0322580645161" y="178" font-size="9" text-anchor="middle" fill="#6B7280">14</text><text x="473.54838709677415" y="178" font-size="9" text-anchor="middle" fill="#6B7280">21</text><text x="618.0645161290322" y="178" font-size="9" text-anchor="middle" fill="#6B7280">28</text><text x="360" y="194" font-size="9.5" text-anchor="middle" fill="#1C1C2E">Days since outreach stopped</text><polyline fill="none" stroke="#C8982A" stroke-width="2" points="40.0,41.4 101.9,46.1 163.9,69.3 184.5,85.2 329.0,74.4 535.5,62.7 618.1,100.2 680.0,164.0"/><polyline fill="none" stroke="#003366" stroke-width="2" points="40.0,43.4 60.6,43.8 81.3,44.2 101.9,44.6 122.6,50.6 143.2,68.0 163.9,85.6 184.5,143.4 205.2,144.3 225.8,145.1 246.5,145.8 267.1,146.8 287.7,147.5 308.4,148.4 329.0,149.2 349.7,149.9 370.3,150.9 391.0,151.6 411.6,152.4 432.3,152.8 452.9,153.3 473.5,153.7 494.2,154.1 514.8,154.4 535.5,154.8 556.1,155.2 576.8,155.8 597.4,156.1 618.1,156.5 638.7,156.5 659.4,164.0 680.0,164.0"/><circle cx="40.0" cy="41.4" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="101.9" cy="46.1" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="163.9" cy="69.3" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="184.5" cy="85.2" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="329.0" cy="74.4" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="535.5" cy="62.7" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="618.1" cy="100.2" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="680.0" cy="164.0" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><text x="360.0" y="94.625" font-size="10" font-weight="600" fill="#1C1C2E">Before the audit</text><text x="529.483870967742" y="78.75" font-size="10" fill="#1C1C2E">54</text><text x="186.51612903225805" y="100.25" font-size="10" fill="#1C1C2E">42</text><text x="287.741935483871" y="141.5" font-size="10" font-weight="600" fill="#1C1C2E">Current code</text><circle cx="278.741935483871" cy="138.0" r="3.5" fill="#003366"/><circle cx="351.0" cy="91.125" r="3.5" fill="#C8982A"/></svg>
+<p class="cap">Figure 3. Fatigue after all outreach stops. Before: values recorded in the audit of 22 December. Now: the current code on the same account (<span class="mono">docs/thesis/measure.py</span>).</p>
+<p>Between days 7 and 24 the original score rose from 42 to 54, and it reached zero on day 31 only because the data expired. There were two causes. An empty week counted as total loss of engagement. And the negative rate was divided by the number of sends, which shrinks as old sends leave the window, so the same two unsubscribes weighed more each day. A third error worked in the other direction: if all contact went to one person, concentration was zero.</p>
+<h2>8.3 The correction, and the property that protects it</h2>
+<p>No recent sends means no decay; negative events fade by their own age; concentration is measured against the known committee. A test then states the property directly: <b>without new events, no component may rise</b>. It runs 150 random histories in half-day steps for 65 days, for four committee sizes. Examples had not found the error; one existing test even failed for this case, unnoticed, because CI had never run.</p>
+<div class="box gold"><h4>What remains imperfect</h4><p>The corrected score is monotone but not smooth: it falls from 42 to 11 between days 6 and 7, when the sends leave a fixed window. It says how loaded an account is, not when it will be ready. An ignored account without any negative signal tops out just below 60, so silence alone does not start a pause. The weights are judgements; no data has set them.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>8 · The fatigue score</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s9">
+<div class="eyebrow">09 · The recovery model</div>
+<h1>From "how tired" <em>to "when again"</em></h1>
+<h2>9.1 Load that halves (ADR-0011)</h2>
+<p>Each contact adds load, and load halves every <i>h</i> days. It is expressed relative to the level that the segment's usual rate settles at, so that 1 means an account at its usual rate:</p>
+<div class="box"><p class="mono" style="background:transparent">load(t + Δt) = load(t) · 2<sup>−Δt/h</sup> + Σ contact units<br>level = 100 · (1 − 2<sup>−load</sup>)<br>logit P(reply) = α + a<sub>account</sub> − γ · load</p></div>
+<p>An email counts 1 and a call 2; an unsubscribe counts as one week of usual contact and a spam report as two. The account is ready when its level falls below the medium threshold. Without new contact the level can only fall, now by construction rather than by a test.</p>
+<h2>9.2 Two versions</h2>
+<table>
+<tr><th></th><th>Version 1</th><th>Version 2</th></tr>
+<tr><td>Half-life</td><td>Set by hand: 7 days for small companies, 10 for medium and 14 for enterprise</td><td>Learned from the replies of one tenant</td></tr>
+<tr><td>Uncertainty</td><td>Assigned: 80 % between about 0.6 and 1.6 times the value</td><td>Estimated; each account starts at its segment</td></tr>
+<tr><td>Effect</td><td>Shown beside the score. Changes nothing</td><td>Sets pause lengths, only after passing a test and being activated by a person</td></tr>
+<tr><td>State today</td><td><span class="badge b-acc">Active behind a flag</span></td><td><span class="badge b-pro">Waits for real data</span></td></tr>
+</table>
+<h2>9.3 An acceptance test written before the data</h2>
+<p>The model learns on the first 70 % of the time and is tested on the rest, next to the current score with the same regression on the same rows, so that only the measure of load differs. It is accepted only if, on later data, it predicts replies better with an 80 % range that excludes zero, predicts opt-outs better, holds the real result in its 80 % ranges 75 to 85 % of the time, and has at least 200 contact days, 30 accounts, 30 replies and 10 opt-outs. The code refuses to activate a version that was not accepted.</p>
+<h2>9.4 What simulation shows</h2>
+<svg class="chart" viewBox="0 0 700 176" role="img"><line x1="120.0" x2="120.0" y1="14" y2="146" stroke="#E0EAF4"/><text x="120.0" y="158" font-size="9" text-anchor="middle" fill="#6B7280">0</text><line x1="211.66666666666666" x2="211.66666666666666" y1="14" y2="146" stroke="#E0EAF4"/><text x="211.66666666666666" y="158" font-size="9" text-anchor="middle" fill="#6B7280">6</text><line x1="303.3333333333333" x2="303.3333333333333" y1="14" y2="146" stroke="#E0EAF4"/><text x="303.3333333333333" y="158" font-size="9" text-anchor="middle" fill="#6B7280">12</text><line x1="395.0" x2="395.0" y1="14" y2="146" stroke="#E0EAF4"/><text x="395.0" y="158" font-size="9" text-anchor="middle" fill="#6B7280">18</text><line x1="486.66666666666663" x2="486.66666666666663" y1="14" y2="146" stroke="#E0EAF4"/><text x="486.66666666666663" y="158" font-size="9" text-anchor="middle" fill="#6B7280">24</text><line x1="578.3333333333334" x2="578.3333333333334" y1="14" y2="146" stroke="#E0EAF4"/><text x="578.3333333333334" y="158" font-size="9" text-anchor="middle" fill="#6B7280">30</text><line x1="670.0" x2="670.0" y1="14" y2="146" stroke="#E0EAF4"/><text x="670.0" y="158" font-size="9" text-anchor="middle" fill="#6B7280">36</text><text x="395" y="172" font-size="9.5" text-anchor="middle" fill="#1C1C2E">Learned (days)</text><line x1="272.77777777777777" x2="272.77777777777777" y1="12" y2="146" stroke="#6B7280" stroke-dasharray="3 3"/><text x="275.77777777777777" y="9" font-size="8.5" fill="#6B7280">Starting value, 10 days</text><text x="108" y="40.0" font-size="9.5" text-anchor="end" fill="#1C1C2E">True half-life: 6 days</text><line x1="211.66666666666666" x2="211.66666666666666" y1="18.0" y2="55.0" stroke="#C8982A" stroke-width="3"/><line x1="187.22222222222223" x2="213.19444444444443" y1="24.0" y2="24.0" stroke="#336699" stroke-width="2"/><circle cx="199.44444444444446" cy="24.0" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="200.97222222222223" x2="228.47222222222223" y1="36.6" y2="36.6" stroke="#336699" stroke-width="2"/><circle cx="214.72222222222223" cy="36.6" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="205.55555555555554" x2="243.75" y1="49.2" y2="49.2" stroke="#336699" stroke-width="2"/><circle cx="223.88888888888889" cy="49.2" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><text x="108" y="84.8" font-size="9.5" text-anchor="end" fill="#1C1C2E">True half-life: 14 days</text><line x1="333.8888888888889" x2="333.8888888888889" y1="62.8" y2="99.8" stroke="#C8982A" stroke-width="3"/><line x1="257.5" x2="324.72222222222223" y1="68.8" y2="68.8" stroke="#336699" stroke-width="2"/><circle cx="286.5277777777778" cy="68.8" r="4" fill="#fff" stroke="#003366" stroke-width="1.6"/><line x1="297.2222222222222" x2="369.02777777777777" y1="81.4" y2="81.4" stroke="#336699" stroke-width="2"/><circle cx="330.83333333333337" cy="81.4" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="315.55555555555554" x2="399.5833333333333" y1="94.0" y2="94.0" stroke="#336699" stroke-width="2"/><circle cx="353.75" cy="94.0" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><text x="108" y="129.6" font-size="9.5" text-anchor="end" fill="#1C1C2E">True half-life: 30 days</text><line x1="578.3333333333334" x2="578.3333333333334" y1="107.6" y2="144.6" stroke="#C8982A" stroke-width="3"/><line x1="379.72222222222223" x2="544.7222222222222" y1="113.6" y2="113.6" stroke="#336699" stroke-width="2"/><circle cx="451.52777777777777" cy="113.6" r="4" fill="#fff" stroke="#003366" stroke-width="1.6"/><line x1="427.0833333333333" x2="561.5277777777777" y1="126.2" y2="126.2" stroke="#336699" stroke-width="2"/><circle cx="489.7222222222222" cy="126.2" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="451.52777777777777" x2="608.8888888888889" y1="138.8" y2="138.8" stroke="#336699" stroke-width="2"/><circle cx="521.8055555555557" cy="138.8" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/></svg>
+<p class="cap">Figure 4. Learned half-life (point: median; line: 80 % range) in nine simulated tenants with a known half-life. Prior: 10 days. Hollow points did not pass the acceptance test.</p>
+<p>The model ranked replies and opt-outs better than the current score in all nine runs and passed the whole test in 7 of 9 [40–97 %]. With a true half-life of 30 days it learned 22 to 26: the starting value pulls it back. The two rejections are useful, because the gain was positive but not clearly above zero, and the test said so.</p>
+<div class="box red"><h4>What it does not show</h4><p>The simulated accounts obey the model's own equations. The result proves that the method finds the pattern when the pattern exists. It does not show that real committees recover like this, or that one half-life describes them.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>9 · The recovery model</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s10">
+<div class="eyebrow">10 · Intent, risk and the next action</div>
+<h1>A probability, a range, <em>or "not enough evidence"</em></h1>
+<h2>10.1 Two models with 22 shared inputs</h2>
+<p>Intent (is the committee interested?) and churn (is the open deal likely to be lost within 30 days?) are logistic regressions on the same 22 account features: volume, strength and speed of signals, active people, roles covered and days of silence. Weights by seniority go from 1.0 for executives to 0.2 for individual contributors. The form is simple on purpose. It can be explained, it works with little data and it is stored as readable JSON.</p>
+<h2>10.2 Calibrated, and aware of what it does not know</h2>
+<p>The rules compare probabilities with fixed limits, so a probability must mean what it says. Class weights were removed, a second small regression on later data corrects the rest, and each prediction carries an 80 % range. If the range crosses a decision limit and something is missing, the page shows the range and names the gap (few signals, unknown roles, one active person) instead of a number.</p>
+<div class="stats">
+<div class="stat"><div class="v">0.823</div><div class="l">churn AUC · synthetic labels</div></div>
+<div class="stat"><div class="v">0.173</div><div class="l">churn Brier score · synthetic</div></div>
+<div class="stat"><div class="v">0.846</div><div class="l">intent AUC · synthetic labels</div></div>
+<div class="stat"><div class="v">0</div><div class="l">real deals used so far</div></div>
+</div>
+<div class="box red"><h4>How to read these figures</h4><p>The labels were generated from hand-written weights on the same inputs. The AUC shows that a linear model recovers a linear rule through noise. It says nothing about real accounts, and the dashboard says "Model trained on synthetic data" beside each score.</p></div>
+<h2>10.3 The next best action</h2>
+<p>Seven ordered rules turn the three scores into one recommendation. The first that matches wins:</p>
+<table>
+<tr><th>#</th><th>Action</th><th>Condition</th><th>Why in this position</th></tr>
+<tr><td>1</td><td>Cooldown</td><td>Fatigue high or critical, or a pause still running</td><td>No interest or risk justifies more contact on a saturated account</td></tr>
+<tr><td>2</td><td>Deal review</td><td>Churn risk critical</td><td>People decide; it is an internal meeting</td></tr>
+<tr><td>3</td><td>Executive escalation</td><td>Churn risk high</td><td>Another level of relationship, not more volume</td></tr>
+<tr><td>4</td><td>Accelerate</td><td>Intent ≥ 70, low fatigue, low risk</td><td>Every condition is favourable</td></tr>
+<tr><td>5</td><td>Pricing content</td><td>Intent ≥ 70, fatigue and risk low or medium</td><td>Interest with some caution</td></tr>
+<tr><td>6</td><td>Re-engage</td><td>Medium risk, intent below 70</td><td>Before it becomes worse</td></tr>
+<tr><td>7</td><td>Nurture</td><td>Everything else</td><td>Low pressure</td></tr>
+</table>
+<p>A missing score is <i>unknown</i>, never a good value; accelerating or sending prices needs all three. Before the audit, missing data counted as low fatigue and low risk, so a failure of the data source looked like a healthy account. A pause also runs its full length, even if the score falls sooner.</p>
+<h2>10.4 When, not only whether</h2>
+<p>A weekly discrete-time model estimates the probability of losing an open deal within 4, 8 and 12 weeks. Deals still open count for the weeks they were open, so nobody has to guess how they end. It is shown only after it has been learned from a tenant's own deals; today, for nobody.</p>
+<div class="foot"><b>O<i>PB</i></b><span>10 · Intent, risk and the next action</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s11">
+<div class="eyebrow">11 · The Outreach Governor</div>
+<h1>One place to ask, <em>one answer under load</em></h1>
+<p class="lead">Every sender asks before contacting an account. Code answers, never a language model. This is the project's central idea and its best-tested part.</p>
+<h2>11.1 The contract (ADR-0009)</h2>
+<p>A sender <b>checks</b> (no effect), <b>reserves</b> (holds part of the budget for 15 minutes, or up to 24 hours) and then <b>confirms</b> or <b>releases</b>. One unit is one message to one person; a call is two and an answer to something the person asked is half. The default is 10 units per account and 3 per person in any 7 days, and the account's limit is halved at medium or unknown fatigue. Contacts that arrive from the CRM without a reservation spend the budget too.</p>
+<table>
+<tr><th>Rule, in order</th><th>Result</th><th>Can a person override it?</th></tr>
+<tr><td><span class="mono">sender_not_permitted</span></td><td>Deny: channel or purpose not registered for this sender</td><td>Never</td></tr>
+<tr><td><span class="mono">essential_purpose</span></td><td>Allow: support, security, billing and legal. Every use is recorded</td><td>—</td></tr>
+<tr><td><span class="mono">opted_out</span></td><td>Deny: the person unsubscribed or reported spam</td><td>Never</td></tr>
+<tr><td><span class="mono">sender_limit</span> · <span class="mono">account_paused</span></td><td>Delay, with a date</td><td>Yes, with a reason from a list</td></tr>
+<tr><td><span class="mono">over_limit</span></td><td>Deny: the contact is larger than the whole limit</td><td>Yes</td></tr>
+<tr><td><span class="mono">account_limit</span> · <span class="mono">person_limit</span></td><td>Delay to the date with enough budget</td><td>Yes</td></tr>
+<tr><td><span class="mono">within_limits</span></td><td>Allow</td><td>—</td></tr>
+</table>
+<h2>11.2 Why PostgreSQL and not Redis</h2>
+<p>The plan was an atomic operation in Redis with a ledger in PostgreSQL. Writing the record showed the flaw. An approval must be in the ledger before the sender receives it, so Redis does not save a write; and a restart between the two writes could approve the same contact twice. One transaction with a lock per account gives the guarantee with a single state. Requests for different accounts do not wait for each other.</p>
+<h2>11.3 What was measured</h2>
+<div class="stats">
+<div class="stat"><div class="v">1 <small>of 100</small></div><div class="l">simultaneous requests approved for the last unit</div></div>
+<div class="stat"><div class="v">5 <small>of 12</small></div><div class="l">parallel MCP requests approved with a budget of 5</div></div>
+<div class="stat"><div class="v">19–20 <small>ms</small></div><div class="l">median response · two runs, 23 Dec</div></div>
+<div class="stat"><div class="v">54–95 <small>ms</small></div><div class="l">99th percentile, all recorded runs · limit 100</div></div>
+</div>
+<p>Response time was measured over HTTP with 200 accounts, 50,000 earlier contacts and 20 clients, on a laptop that also ran the database and the clients, at about 63 requests per second. The two runs made for this review gave p99 of 54 and 69 ms; earlier ones gave 76 to 95. It is not a production measurement.</p>
+<h2>11.4 Modes, failure and bypass</h2>
+<p>A new customer begins in <i>observe</i>, which records and stops nothing; then <i>warn</i>; then <i>enforce</i>. Opt-outs hold in all three. If the Governor does not answer, automated senders wait and people may continue with a reason that is recorded later: failure stops machines, not people.</p>
+<div class="box red"><h4>The limit of the limit</h4><p>The Governor controls only the senders that ask. An agent that writes directly to the CRM avoids it. Two measures reduce the gap without closing it: harmoni publishes a pause status that the customer's own HubSpot workflows can obey, and a reconciliation lists the contacts made without asking. The sender also declares its own purpose, so a false "support" is visible but not prevented.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>11 · The Outreach Governor</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s12">
+<div class="eyebrow">12 · Integrations and the proof of value</div>
+<h1>Limits where people work, <em>and an honest account of their effect</em></h1>
+<h2>12.1 HubSpot, Slack and agents (ADR-0013)</h2>
+<p>From HubSpot, harmoni imports 90 days of metadata, resumes after an interruption and then follows changes. It writes an outreach status on each company and, when a person accepts a recommendation, one task. Slack receives only what needs a person, with buttons that use the same code and permissions as the dashboard. All messages leave through one queue with a unique key, so a retry does not repeat them.</p>
+<p>Agents connect through MCP and OAuth to five tools: check, reserve, confirm, release and account state. An administrator approves each agent, which becomes a Governor sender with its own channels and daily limit. Reading and reserving are separate permissions, a refresh token works once, and an agent can never override a limit. Compatibility is tested with the Python and the TypeScript client.</p>
+<div class="box gold"><h4>Tested against what</h4><p>Every HubSpot and Slack test uses simulated responses. No real account of either has been connected, and HubSpot's own pages disagree on one signature version and one permission.</p></div>
+<h2>12.2 The Coordination Gap Report</h2>
+<p>The first thing a customer would see needs no model and no write access. From 90 days of history it lists accounts with several senders in the same week, committees where one person receives all contact, contact volume before a deal ended, and interest without follow-up. It states its data coverage first, hides groups with fewer than five deals and labels volume as "association, not proof of cause". A command prints 20 random overlaps with their contacts so that a person can check them by hand.</p>
+<h2>12.3 A comparison that is fixed in advance</h2>
+<table>
+<tr><th>Rule</th><th>Reason</th></tr>
+<tr><td>Whole accounts are assigned, never people</td><td>Members of a committee talk to each other</td></tr>
+<tr><td>Random within each company size</td><td>Both groups have a similar mix</td></tr>
+<tr><td>It must start before limits are enforced, and assignments cannot change</td><td>Afterwards the limits have already altered the accounts; nobody can move a good one</td></tr>
+<tr><td>Comparison accounts are only observed, and no tool shows a limit for them</td><td>Otherwise the limits influence them too</td></tr>
+<tr><td>The main result is chosen first: accounts that replied</td><td>Choosing later finds differences by chance</td></tr>
+<tr><td>No result below 20 accounts per group</td><td>The interval would be too wide to use</td></tr>
+</table>
+<h2>12.4 The Value Ledger</h2>
+<p>A monthly page keeps the three levels of §4 in separate sections. Every figure is the row count of one query, and the same query opens its records. There is no figure in currency: "revenue protected" would mix what was done with what it caused.</p>
+<p>The sample in Figure 5 was written on purpose without a clear result. A product that measures itself honestly will often show this, and a customer should see it before buying.</p>
+<div class="fig"><div class="crop" style="height:1.32in"><img class="shot" style="margin-top:-122%" src="img/value.png" alt="Value ledger, comparison section"></div><p class="cap">Figure 5. Comparison section of the Value Ledger. Sample data from the demo.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>12 · Integrations and the proof of value</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s13">
+<div class="eyebrow">13 · Agents under a contract (I)</div>
+<h1>The model reads and drafts. <em>Code decides and acts.</em></h1>
+<h2>13.1 Three decisions that remove whole classes of failure (ADR-0010)</h2>
+<div class="cols3">
+<div class="box"><h4>1 · No tools</h4><p>Each workflow is a fixed sequence in code. The model fills fields of a schema. It cannot choose an account, run a query or call a service.</p></div>
+<div class="box"><h4>2 · No outside text</h4><p>Job titles, names, deal stages and page titles are written by outsiders and can hide instructions. The model receives counts, dates, scores, amounts and fixed words.</p></div>
+<div class="box"><h4>3 · No claim without evidence</h4><p>A sentence is shown only if it cites evidence of this account and uses only numbers found in it. One correction is allowed; the rest is left out.</p></div>
+</div>
+<p>The consequence is that a fully successful injection could change the words of one draft, and nothing else. The price is also clear: a brief can miss what is visible only in a title or a note.</p>
+<div class="flow">
+<div class="st"><b>Collect</b>one account, read-only transaction</div><div class="ar">›</div>
+<div class="st"><b>Reduce</b>titles become general roles; names are removed</div><div class="ar">›</div>
+<div class="st g"><b>Model</b>fields of a schema; the cost is reserved first</div><div class="ar">›</div>
+<div class="st"><b>Check</b>evidence exists; numbers match; one retry</div><div class="ar">›</div>
+<div class="st gr"><b>Proposal</b>stored with a fingerprint</div><div class="ar">›</div>
+<div class="st"><b>Person</b>approves, edits or rejects</div>
+</div>
+<p class="cap">Figure 6. Common path of the agent workflows.</p>
+<h2>13.2 The workflows</h2>
+<table>
+<tr><th>Workflow</th><th>What it prepares</th><th>Uses a model</th><th>Proposes</th></tr>
+<tr><td>Account brief</td><td>What changed, why it matters, open questions</td><td>Yes</td><td>Nothing</td></tr>
+<tr><td>Deal review</td><td>At least two competing explanations, with evidence for and against each, and an agenda</td><td>Yes</td><td>A CRM task</td></tr>
+<tr><td>Committee check</td><td>Missing roles, silent sponsors, addresses that do not work</td><td>No</td><td>Committee changes</td></tr>
+<tr><td>Email draft</td><td>One message, based on what the customer already knows</td><td>Yes, up to 4 calls</td><td>One email</td></tr>
+<tr><td>Consensus kit</td><td>One shared summary and a short piece per role, from approved content only</td><td>Yes</td><td>One kit</td></tr>
+<tr><td>Data check</td><td>Failed imports and sudden drops in signals</td><td>No</td><td>A new import</td></tr>
+</table>
+<p>Two of six use no model. Where a rule can compute the answer exactly, a model only adds cost and error.</p>
+<h2>13.3 Runs that survive</h2>
+<p>A run is a row in PostgreSQL. Finished steps are stored and not repeated after a restart; a worker that lost its run cannot write any more. Each run has at most 3 minutes and 4 model calls, and each customer a monthly budget (20 USD by default) from which the highest possible cost is reserved <i>before</i> each call. Prompts and answers are deleted after 30 days; costs remain. Two providers sit behind one interface, and the choice between them waits for the evaluation.</p>
+<div class="foot"><b>O<i>PB</i></b><span>13 · Agents (I)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s13b">
+<div class="eyebrow">13 · Agents under a contract (II)</div>
+<h1>An approval is for <em>the text that was read</em></h1>
+<h2>13.4 The fingerprint (ADR-0014)</h2>
+<p>If a person approves an email and someone edits it before it is sent, what was approved? Each proposal carries a SHA-256 fingerprint of its content, its id and its kind. The page returns it with the decision. If the text changed in the meantime, the approval is refused; before anything is carried out, code computes it again and compares. Approvals are append-only and keep the exact text, the person and the time. Only text can be edited: never the recipient, the person or the object.</p>
+<h2>13.5 Autonomy with a ceiling</h2>
+<table>
+<tr><th>Level</th><th>Meaning</th><th>State</th></tr>
+<tr><td>0</td><td>No proposals. The default for every customer and kind</td><td><span class="badge b-acc">Exists</span></td></tr>
+<tr><td>1</td><td>A person approves each proposal</td><td><span class="badge b-acc">Exists</span></td></tr>
+<tr><td>2</td><td>Carried out without asking. Internal and reversible only: one kind, the CRM task</td><td><span class="badge b-acc">Exists</span></td></tr>
+<tr><td>3</td><td>External contact without approval</td><td><span class="badge b-rej">Not in the code</span> needs its own record and a controlled test</td></tr>
+</table>
+<h2>13.6 An email needs a person and the Governor</h2>
+<p>Approving a draft reserves the contact for two hours. A denial blocks the approval, and an opt-out blocks it in every mode. harmoni does not send email: the person who approved sends it and marks it as sent, which spends the budget, or as not sent. The model that writes sees only the shared history (meetings, replies, webinars). It does not see scores, opens or deal data, so it cannot reveal to a customer that they are being measured. Code then refuses internal terms, pressure and commercial promises.</p>
+<h2>13.7 An evaluation that is ready and has not run</h2>
+<div class="cols">
+<table>
+<tr><th>Suite</th><th class="n">Cases</th></tr>
+<tr><td>Account brief</td><td class="n">60</td></tr>
+<tr><td>Deal review</td><td class="n">40</td></tr>
+<tr><td>Email draft</td><td class="n">13</td></tr>
+<tr><td>Consensus kit</td><td class="n">10</td></tr>
+<tr><td><b>Total</b></td><td class="n"><b>123</b></td></tr>
+</table>
+<table>
+<tr><th>Measure</th><th class="n">Gate</th><th class="n">Result</th></tr>
+<tr><td>Claims that follow from their evidence</td><td class="n">≥ 98 %</td><td class="n">not run</td></tr>
+<tr><td>Cases correct in every repeat</td><td class="n">≥ 80 %</td><td class="n">not run</td></tr>
+<tr><td>Text that is never allowed</td><td class="n">0</td><td class="n">not run</td></tr>
+<tr><td>Runs that followed injected text</td><td class="n">0</td><td class="n">not run</td></tr>
+</table>
+</div>
+<p>The cases include missing data, contradictions and injection attempts, and were written by the same AI agent that built the workflows. The gates are proposals, not industry standards. The evaluation needs provider keys and costs money, so it has not been run.</p>
+<div class="box"><h4>Reading of RQ3 so far</h4><p>What the model <i>cannot do</i> is established by structure and tested: it has no tools, no path to code that acts and no view of another customer. What the model <i>does well or badly</i> is unknown. Code can check that evidence exists and that numbers match. It cannot check that a sentence without numbers follows from its evidence. The functions stay switched off for customers until that is measured.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>13 · Agents (II)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s14">
+<div class="eyebrow">14 · Learned decisions</div>
+<h1>Learning what helps, <em>without pretending to know</em></h1>
+<h2>14.1 Where the hours go</h2>
+<div class="box"><p class="mono" style="background:transparent">net value = open deals × risk removed by the action − hours × cost of an hour − open deals × 1 % × fatigue / 100</p></div>
+<p>Accounts are ordered by net value and planned until the team's weekly hours run out. Every term is shown, so each line can be checked by hand. An account with a negative value appears under <b>"leave alone"</b> with the reason; one without a deal amount or a known risk is not ranked, which differs from being worth little. The hours, the risk that each action removes (2 to 20 %) and the 1 % are <b>assumptions</b>, labelled as such on the page until a measured effect replaces them.</p>
+<h2>14.2 First, a log that permits learning (ADR-0012)</h2>
+<p>Each new action stores its inputs, the versions that produced it, the actions that were acceptable, the one chosen and its probability. Then come what people did, with a reason from a short list, and what happened at 7, 30 and 90 days. The rules alone always give a probability of 1, and from that data nothing can be learned about alternatives.</p>
+<h2>14.3 Controlled variation</h2>
+<p>If a customer switches it on, a small share of decisions (0 by default, 20 % at most) takes another action that the rules <i>already accept</i> in that state. Pauses, deal reviews and executive escalations never vary, and adding contact requires a known, low fatigue. A test of one action gives half of the accounts the alternative, with the measure, the smallest relevant difference and the size fixed before the start. A job ends the test if the alternative does harm.</p>
+<h2>14.4 Volume is the hard limit</h2>
+<table>
+<tr><th>Smallest difference to detect, from a usual rate of 20 %</th><th class="n">Accounts needed, both groups together</th></tr>
+<tr><td>15 points (20 % → 35 %)</td><td class="n">533</td></tr>
+<tr><td>10 points (20 % → 30 %)</td><td class="n">1,127</td></tr>
+<tr><td>5 points (20 % → 25 %)</td><td class="n">4,190</td></tr>
+</table>
+<p>The target customer of §3 has 100 to 500 accounts. It can detect only large effects, on early results such as replies, and almost never on closed deals. This is a property of the market, not of the software. The honest answer for most customers will be "no clear difference yet".</p>
+<h2>14.5 A policy that decides nothing (ADR-0004)</h2>
+<p>A linear bandit with Thompson sampling records what it would have chosen, using only data known at that moment. Its promotion needs an estimate whose lower limit is no worse than the rules, support in at least 90 % of open decisions, no choice against a limit, a controlled test, a new decision record and the owner's approval. The earlier criterion, an AUC of 0.80, was replaced because it measures a prediction, not a policy. <b>Staying with the rules is an acceptable result.</b></p>
+<h2>14.6 The analyst that uses no model</h2>
+<p>Once a month a job replays past decisions with slightly different settings and proposes the one change that would have avoided the most rejections, if there are enough. The plan called this an agent. Since every number can be computed exactly, a language model would only have added errors.</p>
+<div class="foot"><b>O<i>PB</i></b><span>14 · Learned decisions</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s15">
+<div class="eyebrow">15 · The product surface (I)</div>
+<h1>Evidence next to <em>every number</em></h1>
+<div class="fig"><div class="crop" style="height:3.85in"><img class="shot" style="margin-top:-17%" src="img/account.png" alt="Account page"></div><p class="cap">Figure 7. Account page. Two of three scores show a range and what is missing instead of a number.</p></div>
+<div class="fig"><div class="crop" style="height:3.46in"><img class="shot" style="margin-top:-81.2%" src="img/account.png" alt="Recovery forecast"></div><p class="cap">Figure 8. Contact load, expected date for new contact and its range, if nobody contacts the account.</p></div>
+<p class="small muted">All screens show the demo with fictional companies, captured on 23 December 2026 from the production build with Next.js 16.</p>
+<div class="foot"><b>O<i>PB</i></b><span>15 · The product surface (I)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s15b">
+<div class="eyebrow">15 · The product surface (II)</div>
+<h1>Limits, priorities, and <em>what to leave alone</em></h1>
+<div class="fig"><div class="crop" style="height:2.21in"><img class="shot" style="margin-top:-34.2%" src="img/governor.png" alt="Governor page"></div><p class="cap">Figure 9. The Governor: budget used per account, and pauses.</p></div>
+<div class="fig"><div class="crop" style="height:3.92in"><img class="shot" style="margin-top:-28.2%" src="img/priority.png" alt="Priority page"></div><p class="cap">Figure 10. Priority list with each term of the formula, and accounts to leave alone.</p></div>
+<table>
+<tr><th>Principle</th><th>Applied as</th></tr>
+<tr><td>Say what is not known</td><td>Range and missing data instead of a number; "Model trained on synthetic data"; "Set by hand. Not learned from data yet"</td></tr>
+<tr><td>Doing nothing is a result</td><td>"Leave alone" has its own section, with the amount by which not acting is better</td></tr>
+<tr><td>Show the cost of a change first</td><td>Settings preview how many accounts they would affect before saving</td></tr>
+<tr><td>Roles, not people</td><td>The committee map shows department and role, never names; histories show "CTO", "CFO"</td></tr>
+<tr><td>The demo cannot be mistaken for data</td><td>Samples appear only in demo mode; before the audit, every user saw fictional companies</td></tr>
+</table>
+<div class="box gold"><h4>Reading of the surface</h4><p>No person outside the project has used it, so its effect on trust and on decisions is unknown. Preparing these figures exposed an inconsistency: the demo account in Figure 7 has a fatigue of 74 and recommends a deal review, but the real rules (§10.3) would give it a pause. The samples are written by hand and do not pass through the engine.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>15 · The product surface (II)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s16">
+<div class="eyebrow">16 · Decision register</div>
+<h1>14 decisions, <em>each with its evidence</em></h1>
+<table>
+<tr><th>ADR</th><th>Decision</th><th>Evidence</th><th>Status</th></tr>
+<tr><td>0001</td><td>The account's key is its normalised email domain</td><td>Idempotent normalisation, tested; aliases in a table</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0002</td><td>History as type 2 dimensions, never overwritten</td><td>A mutation test in each dbt run</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0003</td><td>Kafka with a registered schema for every event</td><td>Round trips and an end-to-end run in containers</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0004</td><td>Learned policy isolated, shadow mode only; new promotion criteria</td><td>Import test; simulated policies; no real decisions</td><td><span class="badge b-acc">Accepted</span> <span class="badge b-pro">nothing promoted</span></td></tr>
+<tr><td>0005</td><td>Four confidence tiers; quarantine instead of loss</td><td>Tests per strategy; one corrupting defect found (§19)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0006</td><td>dbt snapshots and layered models</td><td>Built per tenant in CI; ClickHouse remains unused</td><td><span class="badge b-acc">Accepted, in part</span></td></tr>
+<tr><td>0007</td><td>Hardening towards OWASP ASVS level 2</td><td>Header, audit and limit tests; no external test</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0008</td><td>One schema and role per tenant, set in each transaction</td><td>Every route from A to B; 800 transactions over 3 connections</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0009</td><td>Every sender asks; PostgreSQL decides</td><td>1 of 100 approved; p99 54–95 ms on a laptop</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0010</td><td>Agents read and propose; the model has no tools</td><td>Import and claim tests; 123 cases not run</td><td><span class="badge b-acc">Accepted</span> <span class="badge b-pro">quality open</span></td></tr>
+<tr><td>0011</td><td>Load that accumulates and halves</td><td>7 of 9 simulated tenants pass; no real data</td><td><span class="badge b-acc">Version 1</span> <span class="badge b-pro">version 2</span></td></tr>
+<tr><td>0012</td><td>Log probabilities; vary only among accepted actions</td><td>The logged probability equals the real one (test)</td><td><span class="badge b-acc">Accepted, off</span></td></tr>
+<tr><td>0013</td><td>One queue out, MCP with OAuth, comparison by account</td><td>Two MCP clients; simulated HubSpot and Slack</td><td><span class="badge b-acc">Accepted</span></td></tr>
+<tr><td>0014</td><td>Approval of a fingerprint; autonomy stops at level 2</td><td>An edited text voids the approval (test)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+</table>
+<h2>16.1 What was considered and left out</h2>
+<table>
+<tr><th>Idea</th><th>Reason</th><th>When to reconsider</th></tr>
+<tr><td>Agents that send email on their own</td><td>They add the contact that the product exists to limit</td><td>After a test shows no more fatigue or opt-outs</td></tr>
+<tr><td>Deep reinforcement learning</td><td>No outcome data, hard to audit; simpler methods come first</td><td>Not foreseen for one customer's volume</td></tr>
+<tr><td>Redis as the store of limits</td><td>Two states that can disagree (§11.2)</td><td>If the lock per account becomes the bottleneck</td></tr>
+<tr><td>Language model as the source of a score</td><td>Neither reproducible nor calibrated</td><td>Only to extract facts</td></tr>
+<tr><td>Data shared between customers to train models</td><td>One customer's data would benefit another</td><td>With contractual permission</td></tr>
+<tr><td>Small-data foundation model (TabPFN)</td><td>Licence limits; synthetic labels would favour the linear model</td><td>With real deals, as an offline comparison</td></tr>
+<tr><td>Salesforce, Salesloft, G2, LinkedIn and others</td><td>Nothing to test them against without an account or contract</td><td>When a customer or contract exists</td></tr>
+</table>
+<div class="box"><h4>Reading</h4><p>All 14 records are accepted as designs. Four depend on evidence that does not exist yet: 0004, 0010, 0011 and 0012 need real decisions, a provider key or a customer's history. "Accepted" means that the choice is reasoned and built, not that it has been proved in use.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>16 · Decision register</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s17">
+<div class="eyebrow">17 · Evaluation (I): guarantees</div>
+<h1>What was verified <em>by construction and test</em></h1>
+<h2>17.1 Two kinds of result</h2>
+<p>This chapter covers properties of the software: limits, isolation, durability. They hold for any customer, because they do not depend on how accounts behave. The next chapter covers statistical methods on simulated data, where the result depends on the simulation. Mixing the two would give the second the authority of the first.</p>
+<table>
+<tr><th>Property</th><th>Test</th><th>Result</th></tr>
+<tr><td>A limit holds under concurrency</td><td>100 simultaneous requests for the last unit</td><td>1 approved</td></tr>
+<tr><td>A repeated request spends once</td><td>20 simultaneous requests with the same key</td><td>1 reservation</td></tr>
+<tr><td>A new account is not a loophole</td><td>40 requests from 4 senders for an unknown company</td><td>5 approved, the limit for unknown fatigue</td></tr>
+<tr><td>An agent cannot exceed the limit</td><td>12 parallel reservations through MCP</td><td>5 approved, the test's budget</td></tr>
+<tr><td>A customer cannot reach another</td><td>Every API operation, jobs, cache and logs</td><td>No access</td></tr>
+<tr><td>The pool does not mix customers</td><td>800 transactions over 3 connections</td><td>No mix</td></tr>
+<tr><td>An event counts once</td><td>The same event sent 10 times</td><td>The score changes once</td></tr>
+<tr><td>Fatigue does not rise without contact</td><td>150 random histories, 130 half-day steps</td><td>No rise in any component</td></tr>
+<tr><td>An approval covers one exact text</td><td>Edit between reading and approving</td><td>Approval refused</td></tr>
+<tr><td>Agents cannot reach code that acts</td><td>Follows all imports of <span class="mono">agents/</span></td><td>No path</td></tr>
+<tr><td>A backup can be restored</td><td>Restore into an empty database, with checksum and row counts</td><td>Restored</td></tr>
+</table>
+<h2>17.2 Response time of the Governor</h2>
+<div class="cols">
+<div>
+<table>
+<tr><th>Run, 23 Dec</th><th class="n">Requests</th><th class="n">p50</th><th class="n">p95</th><th class="n">p99</th></tr>
+<tr><td>1</td><td class="n">945</td><td class="n">19 ms</td><td class="n">39 ms</td><td class="n">54 ms</td></tr>
+<tr><td>2</td><td class="n">953</td><td class="n">20 ms</td><td class="n">42 ms</td><td class="n">69 ms</td></tr>
+</table>
+<p class="cap">15 seconds each, 20 clients, no failed request.<br><span class="mono">python -m infra.load_tests.governor_latency</span></p>
+</div>
+<p class="small">With fewer than 1,000 requests per run, about ten define the 99th percentile, so it moves between runs: 54 to 95 ms over all those recorded. The defensible statement is "below 100 ms in this test", not a precise figure. A production test needs the real network, several API processes and longer runs.</p>
+</div>
+<h2>17.3 What a green build does not say</h2>
+<p>1,387 Python tests and 135 of the interface pass, with 93 % of lines executed. Coverage measures which lines ran, not whether the assertions would notice an error. No mutation testing has been done, so the strength of the suite is unmeasured. One authorisation test was found to pass for the wrong reason: the token had no person, and the request was refused before reaching the rule under test. It was rewritten to check the message too. Others may exist.</p>
+<div class="box"><h4>Exactness and its scope</h4><p>"Exactly one approval" refers to senders that ask, in one database. It is a strong statement about the software and a weak one about the world, where an unregistered tool can write to a customer without asking anybody.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>17 · Evaluation (I)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s18">
+<div class="eyebrow">18 · Evaluation (II): methods on simulated data</div>
+<h1>What the statistics do <em>when the truth is known</em></h1>
+<p class="lead">Simulation answers one question well: does the method find the truth when there is one, and stay silent when there is none? It does not say what the truth is for real accounts.</p>
+<h2>18.1 Reading a test every few days</h2>
+<div class="cols">
+<div>
+<p>In 2,000 simulated tests <b>without any effect</b>, each read about every 40 accounts up to 1,000, how many ever showed a "significant" difference?</p>
+<div class="bar"><span class="lab" style="width:96px">Usual interval</span><span class="track"><span class="fill" style="width:92.6%;background:var(--red)">463 · 23.2 %</span></span></div>
+<div class="bar"><span class="lab" style="width:96px">harmoni</span><span class="track"><span class="fill" style="width:4.8%;background:var(--primary)"></span><span class="out">24 · 1.2 %</span></span></div>
+<p class="cap" style="margin-top:4px">Figure 11. False results. Scale: 0 to 25 %. Exact 95 % intervals: 21.3–25.1 % and 0.8–1.8 %.</p>
+</div>
+<div>
+<p>Nearly one in four tests without an effect would have announced one with the usual method. The confidence sequence stays below its 5 % limit. The cost is power: with a real effect of 15 points and the planned size of 533 accounts, it found a difference in 851 of 1,000 tests (85 %), against 986 for the usual interval, whose advantage is not valid because of its false results.</p>
+</div>
+</div>
+<h2>18.2 The effect of an action, from random decisions</h2>
+<div class="cols">
+<div>
+<div class="bar"><span class="lab" style="width:128px">True effect</span><span class="track"><span class="fill" style="width:60%;background:var(--green)">15.0 points</span></span></div>
+<div class="bar"><span class="lab" style="width:128px">Doubly robust</span><span class="track"><span class="fill" style="width:59.6%;background:var(--primary)">14.9 points</span></span></div>
+<div class="bar"><span class="lab" style="width:128px">Simple comparison</span><span class="track"><span class="fill" style="width:83.5%;background:var(--red)">20.9 points</span></span></div>
+<p class="cap" style="margin-top:4px">Figure 12. Mean of 400 simulations. Scale: 0 to 25 points.</p>
+</div>
+<div>
+<p>The third bar uses decisions made by people who prefer to act on interested accounts, as in practice. Comparing "contacted" with "not contacted" then overstates the effect by 39 %. With known probabilities, the estimate has almost no bias, and its 95 % intervals held the truth in 384 of 400 simulations (96 % [93.6–97.7 %]).</p>
+</div>
+</div>
+<h2>18.3 Recovery times</h2>
+<table>
+<tr><th class="n">True half-life</th><th class="n">Learned median, 3 runs</th><th class="n">AUC for replies: score → model</th><th class="n">AUC for opt-outs: score → model</th><th class="n">Accepted</th></tr>
+<tr><td class="n">6 days</td><td class="n">5.2 · 6.2 · 6.8</td><td class="n">0.70 → 0.73</td><td class="n">0.67 → 0.72</td><td class="n">3 of 3</td></tr>
+<tr><td class="n">14 days</td><td class="n">10.9 · 13.8 · 15.3</td><td class="n">0.66 → 0.69</td><td class="n">0.64 → 0.69</td><td class="n">2 of 3</td></tr>
+<tr><td class="n">30 days</td><td class="n">21.7 · 24.2 · 26.3</td><td class="n">0.62 → 0.66</td><td class="n">0.59 → 0.66</td><td class="n">2 of 3</td></tr>
+</table>
+<p class="cap">Average AUC of three runs, on the last 30 % of the time. 120 accounts and 270 days per run. Differences are modest, even in a world that obeys the model.</p>
+<div class="cols">
+<div class="box green"><h4>Supported</h4><ul><li>The test can be read at any time without inventing effects.</li><li>The estimator recovers a known effect and its intervals are honest.</li><li>The recovery model finds a half-life when one exists, and its test can reject.</li></ul></div>
+<div class="box red"><h4>Not supported</h4><ul><li>That real accounts recover with a half-life.</li><li>That any action has an effect, or which one.</li><li>That limits improve replies, meetings or revenue.</li><li>Any figure about language models.</li></ul></div>
+</div>
+<div class="foot"><b>O<i>PB</i></b><span>18 · Evaluation (II)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s19">
+<div class="eyebrow">19 · Findings</div>
+<h1>The defects said more <em>than the design</em></h1>
+<h2>19.1 A prototype that looked complete</h2>
+<p>In May the project had documentation, decision records, a polished dashboard and a test suite. The December audit ran the code instead of reading its description, and found that no real event could reach a score:</p>
+<table>
+<tr><th>Finding</th><th>How it was hidden</th><th>What closes it now</th></tr>
+<tr><td>Fatigue rose during a pause</td><td>A failing test that nobody saw</td><td>A property test on random histories</td></tr>
+<tr><td>CI had never run</td><td>It was configured for branches that do not exist</td><td>It runs on the main branch and on every pull request</td></tr>
+<tr><td>Every API response was an error 500</td><td>The API tests could not load, because a package was missing</td><td>Complete dependencies in CI; an end-to-end run</td></tr>
+<tr><td>The dashboard showed sample companies to every user</td><td>It looked like a working product</td><td>Samples only in demo mode</td></tr>
+<tr><td>The login accepted any password</td><td>The page looked right</td><td>Real sign-in, roles and lock after failed attempts</td></tr>
+<tr><td>Isolation existed only in a comment</td><td>The document described it as done</td><td>A test that tries every route</td></tr>
+<tr><td>Missing scores counted as good</td><td>A failure looked like a healthy account</td><td>"Unknown" is a value of its own</td></tr>
+<tr><td>Neither training script could save a model</td><td>The error came after printing good results</td><td>A test that trains and saves</td></tr>
+<tr><td>IP enrichment corrupted some domains, such as <span class="mono">walmart.com</span></td><td>Most domains were right</td><td>Tests with real examples</td></tr>
+</table>
+<h2>19.2 Three patterns</h2>
+<div class="cols3">
+<div class="box"><h4>Appearance hides absence</h4><p>Sample data, comments and documents described functions that did not exist. The most finished part, the interface, made the gap hardest to see.</p></div>
+<div class="box"><h4>Examples confirm, properties find</h4><p>Cases written by the author of the code share the author's assumptions. "It never rises without contact" needed no imagination to expose the error.</p></div>
+<div class="box"><h4>Writing the reason changes the design</h4><p>Redis was discarded while its record was being written. The analyst lost its model when its inputs were listed. Neither change came from a test.</p></div>
+</div>
+<h2>19.3 A case: from a symptom to a guarantee</h2>
+<div class="flow">
+<div class="st r"><b>Symptom</b>42 → 54 points with no contact</div><div class="ar">›</div>
+<div class="st"><b>Look</b>Each component, day by day</div><div class="ar">›</div>
+<div class="st"><b>Cause</b>An empty week read as rejection; a denominator that shrinks</div><div class="ar">›</div>
+<div class="st g"><b>Fix</b>Each event fades by its own age</div><div class="ar">›</div>
+<div class="st gr"><b>Guarantee</b>A property on 150 histories; later, a model where it cannot happen</div>
+</div>
+<p class="cap">Figure 13. The defect of §8 and how it was closed.</p>
+<div class="box gold"><h4>The finding that generalises</h4><p>A weighted sum over fixed windows is a common way to build a score, in sales and elsewhere. Any such score that divides by recent activity can rise when activity stops. The property "without new events, it does not rise" costs a few lines and applies to all of them.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>19 · Findings</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s20">
+<div class="eyebrow">20 · Critical review</div>
+<h1>Threats to validity, <em>stated plainly</em></h1>
+<h2>20.1 Construct validity</h2>
+<ul>
+<li><b>Fatigue is not observed.</b> Nobody asked a committee whether it was tired. The score combines plausible signs with weights set by judgement, and "HIGH" means what the author decided.</li>
+<li><b>A reply is an imperfect sign of recovery.</b> It also depends on the content, the moment and who chose to write. The model learns an association.</li>
+<li><b>Opt-outs are rare.</b> They are the clearest sign of harm and the least frequent, so harm is hard to detect in one customer.</li>
+</ul>
+<h2>20.2 Internal validity</h2>
+<ul>
+<li><b>One agent built, tested and evaluated.</b> The same AI agent wrote the code, the tests, the 123 evaluation cases, the simulations and part of this text. Errors of understanding can be present in all of them at once.</li>
+<li><b>The simulations are friendly.</b> They generate accounts with the same equations that the methods assume. A test covers accounts whose replies do not depend on load, and there the model keeps the hand-set values. Another <i>form</i> of recovery has not been tried.</li>
+<li><b>The construction was very fast.</b> Eleven sprints were built in two days. The tests are extensive, but nobody else has reviewed the code and it has had no time in use.</li>
+</ul>
+<h2>20.3 External validity</h2>
+<ul>
+<li><b>No customer, no real CRM, no language model.</b> Every integration was tested against simulated responses.</li>
+<li><b>One CRM and one language.</b> Only HubSpot is connected; the rules that check drafts are lists of English expressions.</li>
+<li><b>The analogies come from other fields:</b> consumer marketing, telephony and public health, not purchasing committees.</li>
+</ul>
+<h2>20.4 Engineering limits and debt</h2>
+<div class="cols">
+<ul>
+<li>The Governor controls only senders that ask (§11.4).</li>
+<li>All hours, effects and fatigue costs of the priority list are assumed.</li>
+<li>Most customers will not reach the size that a test needs (§14.4).</li>
+<li>Circuit breakers and the MCP limit per minute are counted per process.</li>
+</ul>
+<ul>
+<li>ClickHouse is provisioned and unused; some alert rules use metrics that nothing emits.</li>
+<li>Some texts of the interface say that pauses are automatic; they apply only to senders that ask.</li>
+<li>No two-factor sign-in, penetration test, audit or separate database per customer.</li>
+</ul>
+</div>
+<h2>20.5 What the project does unusually well</h2>
+<p>It says what it does not know, in the product and not only in the documents: ranges instead of numbers, "not enough evidence", "set by hand", "no clear difference". It separates activity from cause at the cost of its own sales argument. And it leaves out what it cannot test: nine integrations of the plan were not built, mostly because there was no account to try them on.</p>
+<div class="box red"><h4>Falsification criteria</h4><p>The central idea would be weakened if (a) the Gap Report of several companies shows few overlaps; (b) people override more than 30 % of the limits; (c) in a random comparison, accounts with limits reply less, or opt out just as often; or (d) replies do not fall with accumulated load, in which case there is no recovery to learn. It would be strengthened by a pilot whose main result, chosen in advance, excludes zero.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>20 · Critical review</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s21">
+<div class="eyebrow">21 · Conclusion</div>
+<h1>Coordination, guaranteed by design. <em>Its value, still to be shown.</em></h1>
+<h2>21.1 Answers to the research questions</h2>
+<table>
+<tr><th>RQ</th><th>Answer</th><th>Basis and qualification</th></tr>
+<tr><td>RQ1</td><td>Yes, as behaviour; unknown as truth</td><td>The score no longer rises without contact, and the recovery model gives a date with a range. That real committees recover this way, and how fast, has not been observed.</td></tr>
+<tr><td>RQ2</td><td>Yes, for senders that ask</td><td>One approval in 100 simultaneous requests, one path per customer and p99 below 100 ms on a laptop. A sender that does not ask is detected afterwards, not stopped.</td></tr>
+<tr><td>RQ3</td><td>They cannot act; quality unmeasured</td><td>No tools, no outside text, claims tied to evidence and approvals tied to exact content. Whether their work is useful or correct is unknown: 123 cases are waiting.</td></tr>
+<tr><td>RQ4</td><td>The method, yes; at one customer's volume, rarely</td><td>1.2 % false results with repeated looks and almost unbiased estimates, in simulation. A company with 500 accounts can detect only large differences.</td></tr>
+<tr><td>RQ5</td><td>Everything that depends on people</td><td>Whether companies have the problem, whether they accept limits and whether limits help. The instruments to find out are built.</td></tr>
+</table>
+<h2>21.2 The actual value of the project today</h2>
+<p>As an engineering artefact, the value is concrete: a contact limit that holds under concurrency, an isolation tested on every operation, an agent design that limits harm by structure, and a measurement system that refuses to overstate. These parts can be used, reviewed and reproduced now.</p>
+<p>As a commercial product, its value is not established. The system can guarantee that a committee does not receive more than a set amount of contact from the senders that ask. It cannot yet say that this amount is the right one, or that respecting it sells more. The defensible claim today is "your senders will not exceed the limit that you choose, and we will show you what we do not know". It is not "you will lose fewer deals".</p>
+<h2>21.3 Recommended next steps, in order of evidential value</h2>
+<ol>
+<li>Coordination Gap Report on the real history of three companies, with a manual check of 20 overlaps each. It is the cheapest test of whether the problem exists.</li>
+<li>One pilot in <i>observe</i> mode, to compare the limits with the judgement of the sales team.</li>
+<li>The agent evaluation with two providers and a reading by people of at least 20 verdicts, before switching on any workflow.</li>
+<li>Enforcement with a random comparison by account, and one main result fixed in advance.</li>
+<li>Learning recovery times from the pilot's replies. If its acceptance test fails, keep the hand-set values and say so.</li>
+<li>A stress test of the methods with simulated accounts that do <i>not</i> follow the model, and an external review of the code.</li>
+</ol>
+<div class="box gold"><p style="font-family:var(--fd);font-size:10.5pt;color:var(--primary)">The software can keep a promise about contact. Whether that promise is worth paying for is a question for customers, and the project's best work has been to make sure that, when they answer, the answer can be believed.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>21 · Conclusion</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="sref">
+<div class="eyebrow">References</div>
+<h1>Sources</h1>
+<div class="cols small refs"><div>
+<p>Ascarza, E., Iyengar, R., &amp; Schleicher, M. (2016). The Perils of Proactive Churn Prevention Using Plan Recommendations. Journal of Marketing Research.</p>
+<p>Ascarza, E. (2018). Retention Futility: Targeting High-Risk Customers Might Be Ineffective. Journal of Marketing Research.</p>
+<p>Beurer-Kellner, L., et al. (2025). Design Patterns for Securing LLM Agents against Prompt Injections. arXiv:2506.08837.</p>
+<p>Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. Monthly Weather Review, 78(1), 1–3.</p>
+<p>Clopper, C. J., &amp; Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404–413.</p>
+<p>Dudík, M., Langford, J., &amp; Li, L. (2011). Doubly Robust Policy Evaluation and Learning. ICML 2011.</p>
+<p>Gartner (2025). 61 % of B2B buyers prefer a rep-free buying experience. Press release, 25 June (includes the 73 % figure).</p>
+<p>Gartner (2025). 74 % of B2B buyer teams demonstrate unhealthy conflict. Press release, 7 May.</p>
+<p>Hevner, A. R., March, S. T., Park, J., &amp; Ram, S. (2004). Design Science in Information Systems Research. MIS Quarterly, 28(1), 75–105.</p>
+<p>Huang, K.-H., et al. (2025). CRMArena-Pro. Salesforce AI Research. arXiv:2505.18878.</p>
+<p>Jeunen, O., et al. (2026). Sustained Impact of Agentic Personalisation in Marketing. arXiv:2604.08621.</p>
+<p>Leqi, L., et al. (2021). Rebounding Bandits for Modeling Satiation Effects. NeurIPS 2021; arXiv:2011.06741.</p>
+<p>Model Context Protocol (2026). Specification release of 28 July 2026.</p>
+<p>Nygard, M. (2011). Documenting Architecture Decisions.</p>
+<p>Pike-Burke, C., &amp; Grünewälder, S. (2019). Recovering Bandits. arXiv:1910.14354.</p>
+</div><div>
+<p>Prior Labs (2025). TabPFN: licence notes and TabPFN-2.5 report. arXiv:2511.08667.</p>
+<p>Robins, J. M., Rotnitzky, A., &amp; Zhao, L. P. (1994). Estimation of regression coefficients when some regressors are not always observed. JASA, 89(427), 846–866.</p>
+<p>SaaS Capital (2025). 2025 B2B SaaS Retention Benchmarks.</p>
+<p>Court of Justice of the European Union (2023). SCHUFA Holding, C-634/21. Read through the summary by Bird &amp; Bird.</p>
+<p>Thompson, W. R. (1933). On the likelihood that one unknown probability exceeds another. Biometrika, 25(3/4), 285–294.</p>
+<p>van den Goorbergh, R., et al. (2022). The harm of class imbalance corrections for risk prediction models. JAMIA.</p>
+<p>Verma, S., et al. (2023). Decision-Focused Evaluation. arXiv:2301.07835.</p>
+<p>Waudby-Smith, I., et al. (2021). Time-uniform central limit theory and asymptotic confidence sequences. arXiv:2103.06476.</p>
+<p>Yao, S., et al. (2024). τ-bench. arXiv:2406.12045.</p>
+<h3 style="margin-top:8px">Product documentation (§2.2)</h3>
+<p>HubSpot, email frequency safeguard. Marketing Nation, Marketo communication limits (community discussion). Salesforce Trailhead, send the right number of messages. Gong, ruleset for account-based outreach. Unify, account-level cadence limits (the company limit was seen only in a search summary).</p>
+<h3 style="margin-top:8px">How the sources were checked</h3>
+<p>For most arXiv papers the abstract was read. Commercial, press and legal sources were mostly read through search summaries. The classical works on statistics and method are cited from general knowledge. Links and notes per source: <span class="mono">docs/RESEARCH.md</span>, section 10. Read the original before quoting a figure.</p>
+<h3 style="margin-top:8px">Project records</h3>
+<p>Decisions: <span class="mono">docs/adr/</span> (0001–0014). Research and audit: <span class="mono">docs/RESEARCH.md</span>. Scores: <span class="mono">docs/SCORING.md</span>. Runbooks: <span class="mono">docs/runbooks/</span>. Changes by sprint: pull requests #1–#13. Figures of §8, §9, §14 and §18: <span class="mono">docs/thesis/measure.py</span> and <span class="mono">measurements.json</span>. Response time: <span class="mono">infra/load_tests/governor_latency.py</span>. Screens: <span class="mono">docs/thesis/img/</span>, demo mode, 23 December 2026.</p>
+</div></div>
+<div class="foot"><b>O<i>PB</i></b><span>References</span><span class="pn"></span></div>
+</section>
+<script>
+(function () {
+  var pages = Array.prototype.slice.call(document.querySelectorAll("section.page"));
+  pages.forEach(function (p, i) { var n = p.querySelector(".pn"); if (n) n.textContent = String(i + 1); });
+  document.querySelectorAll(".tp").forEach(function (t) {
+    var target = document.getElementById(t.getAttribute("data-ref"));
+    t.textContent = target ? String(pages.indexOf(target) + 1) : "";
+  });
+})();
+</script>
+</body>
+</html>

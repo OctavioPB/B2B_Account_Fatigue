@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Octavio Pérez Bravo">
+<title>harmoni: una revisión académica</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #003366; --primary-80: #1A4D80; --primary-60: #336699; --primary-30: #99BBDD; --primary-10: #E0EAF4;
+  --gold: #C8982A; --gold-light: #E8C46A; --dark: #1C1C2E; --mid: #6B7280; --light: #F4F6F9; --white: #FFFFFF;
+  --green: #27B97C; --green-ice: #E0F7EF; --red: #E03448; --red-ice: #FDE7EA; --orange: #F07020; --orange-ice: #FEF0E6;
+  --purple: #7C4DBD; --purple-ice: #EFE8F8;
+  --fd: 'Fraunces', Georgia, serif; --fb: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+}
+@page { size: Letter; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--white); color: var(--dark); font-family: var(--fb);
+  font-size: 9.1pt; line-height: 1.43; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 8.5in; height: 11in; padding: 0.5in 0.6in 0.66in; position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; }
+.page::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--gold)); }
+.foot { position: absolute; bottom: 0.32in; left: 0.62in; right: 0.62in; display: flex; justify-content: space-between;
+  font-size: 7.2pt; color: var(--mid); border-top: 1px solid var(--primary-10); padding-top: 5px; }
+.foot b { font-family: var(--fd); color: var(--primary); font-weight: 600; letter-spacing: .5px; }
+.foot b i { color: var(--gold); }
+.eyebrow { font-size: 7.4pt; letter-spacing: 3.5px; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); display: inline-block; }
+h1 { font-family: var(--fd); font-weight: 300; font-size: 19pt; line-height: 1.1; color: var(--primary); margin: 0 0 6px; }
+h1 em { font-style: italic; color: var(--gold); }
+h2 { font-family: var(--fd); font-weight: 400; font-size: 11.6pt; color: var(--primary); margin: 8px 0 2px; }
+h3 { font-size: 9.6pt; font-weight: 600; color: var(--primary-80); margin: 8px 0 2px; }
+p { margin: 0 0 5px; text-align: justify; hyphens: auto; }
+.lead { font-size: 9.7pt; color: var(--primary-80); margin-bottom: 6px; }
+code, .mono { font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 8.2pt; color: var(--primary-80);
+  background: var(--primary-10); padding: 0 3px; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 7.8pt; margin: 3px 0 6px; }
+th { background: var(--primary); color: #fff; font-weight: 500; font-size: 6.9pt; letter-spacing: 1.1px; text-transform: uppercase;
+  text-align: left; padding: 3px 5px; }
+td { padding: 2.6px 5px; border-bottom: 1px solid var(--primary-10); vertical-align: top; }
+tr:nth-child(even) td { background: #F7FAFD; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.cap { font-size: 7.6pt; color: var(--mid); margin: -2px 0 8px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.box { background: var(--primary-10); border-left: 3px solid var(--primary); padding: 7px 11px; border-radius: 0 6px 6px 0; margin: 6px 0 8px; }
+.box.gold { background: #FBF4E4; border-left-color: var(--gold); }
+.box.red { background: var(--red-ice); border-left-color: var(--red); }
+.box.green { background: var(--green-ice); border-left-color: var(--green); }
+.box h4 { margin: 0 0 3px; font-size: 7.2pt; letter-spacing: 2.4px; text-transform: uppercase; color: var(--primary); }
+.box.gold h4 { color: #8A6512; } .box.red h4 { color: #9B1C2C; } .box.green h4 { color: #0D5C3A; }
+.box p, .box li { font-size: 8.1pt; margin-bottom: 2px; }
+ul, ol { margin: 0 0 6px 16px; padding: 0; } li { margin-bottom: 2px; }
+.badge { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 7pt; font-weight: 600; white-space: nowrap; }
+.b-acc { background: var(--green-ice); color: #0D5C3A; } .b-rej { background: var(--red-ice); color: #9B1C2C; }
+.b-pro { background: var(--orange-ice); color: #8A3A08; } .b-sup { background: #ECEEF2; color: #4B5563; }
+.b-na { background: var(--purple-ice); color: #4B2A85; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+.stat { background: var(--light); border-radius: 6px; padding: 7px 9px; }
+.stat .v { font-family: var(--fd); font-size: 17pt; font-weight: 300; color: var(--dark); line-height: 1; }
+.stat .v small { font-size: 8pt; color: var(--gold); font-family: var(--fb); }
+.stat .l { font-size: 6.8pt; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mid); margin-top: 3px; }
+.bar { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 7.8pt; }
+.bar .lab { width: 190px; text-align: right; color: var(--mid); flex-shrink: 0; }
+.bar .track { flex: 1; height: 15px; background: var(--light); border-radius: 3px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; color: #fff; font-size: 7pt; font-weight: 600; display: flex; align-items: center; padding-left: 6px; }
+.flow { display: flex; flex-wrap: wrap; gap: 5px; align-items: stretch; margin: 6px 0; }
+.flow .st { flex: 1 1 0; min-width: 0; background: var(--primary-10); border-radius: 5px; padding: 5px 6px; font-size: 7.2pt; line-height: 1.3; }
+.flow .st b { display: block; color: var(--primary); font-size: 7.6pt; }
+.flow .st.g { background: #FBF4E4; } .flow .st.r { background: var(--red-ice); } .flow .st.gr { background: var(--green-ice); }
+.flow .ar { align-self: center; color: var(--gold); font-weight: 700; }
+img.shot { width: 100%; border: 1px solid var(--primary-10); border-radius: 5px; display: block; }
+.fig { margin: 4px 0 8px; }
+/* cover */
+.cover { background: var(--primary); color: #fff; padding: 0.9in 0.8in;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 48px 48px; }
+.cover::before { height: 6px; }
+.cover .series { font-size: 8pt; letter-spacing: 4px; text-transform: uppercase; color: var(--gold-light); }
+.cover h1 { color: #fff; font-size: 34pt; margin-top: 1.2in; }
+.cover h1 em { color: var(--gold-light); }
+.cover .sub { font-family: var(--fd); font-weight: 300; font-size: 13pt; color: #D7E3F0; max-width: 5.6in; margin-top: 14px; }
+.cover .ed { display: inline-block; margin-top: 22px; border: 1px solid var(--gold); color: var(--gold-light); padding: 4px 12px;
+  border-radius: 14px; font-size: 8pt; letter-spacing: 2.5px; text-transform: uppercase; }
+.cover .meta { position: absolute; bottom: 0.9in; left: 0.8in; right: 0.8in; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; }
+.cover .meta .k { font-size: 7pt; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-light); margin-bottom: 4px; }
+.cover .meta .vv { font-size: 10pt; color: #fff; } .cover .meta .vv span { display: block; font-size: 8.5pt; color: #B8CBE0; }
+.cover .mono-mark { position: absolute; top: 0.85in; right: 0.8in; font-family: var(--fd); font-weight: 600; font-size: 22pt; color: #fff; }
+.cover .mono-mark i { color: var(--gold-light); }
+.cover .disc { margin-top: 26px; max-width: 5.8in; font-size: 8.4pt; color: #C9D7E6; border-left: 2px solid var(--gold); padding-left: 12px; }
+.toc { columns: 1; font-size: 9pt; }
+.toc div { display: flex; gap: 8px; padding: 3.2px 0; border-bottom: 1px dotted var(--primary-30); }
+.toc div span:first-child { width: 26px; color: var(--gold); font-weight: 600; }
+.toc div span:nth-child(2) { flex: 1; } .toc div span:last-child { color: var(--mid); }
+.kw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.kw span { font-size: 7pt; padding: 1px 8px; border-radius: 10px; background: var(--primary-10); color: var(--primary-80); }
+.small { font-size: 8pt; } .muted { color: var(--mid); }
+.page.tight { font-size: 8.75pt; line-height: 1.38; }
+.page.tight table { font-size: 7.5pt; } .page.tight td { padding: 2.2px 5px; }
+.page.tight .box p, .page.tight .box li { font-size: 7.8pt; }
+.page.tighter { font-size: 8.45pt; line-height: 1.34; }
+.page.tighter table { font-size: 7.2pt; } .page.tighter td { padding: 1.8px 4px; }
+.page.tighter .box p, .page.tighter .box li { font-size: 7.6pt; }
+.page.tighter h2 { margin: 6px 0 1px; }
+
+.crop { overflow: hidden; border: 1px solid var(--primary-10); border-radius: 5px; }
+.crop img.shot { border: 0; border-radius: 0; }
+.bar .out { font-size: 7.4pt; font-weight: 600; color: var(--dark); padding-left: 6px; }
+.bar .track { display: flex; align-items: center; }
+.box p.mono { font-size: 8pt; text-align: left; }
+.refs p { text-align: left; margin-bottom: 4px; }
+.flow .st { hyphens: auto; overflow-wrap: break-word; }
+th.n { white-space: normal; }
+svg.chart { width: 100%; display: block; margin: 4px 0; font-family: var(--fb); }
+</style>
+</head>
+<body>
+<section class="page cover"><div class="series">OPB Reference Series · Revisión académica</div><div class="mono-mark">O<i>PB</i></div>
+<h1>¿Cuánto contacto<br><em>soporta una cuenta?</em></h1>
+<div class="sub">Una revisión de ingeniería de harmoni, un sistema que trata el contacto con un comité de compra como un recurso compartido y limitado: cómo se mide, cómo se garantiza un solo límite para personas y agentes, y qué falta por demostrar.</div>
+<div class="ed">Primera edición</div>
+<div class="disc">Este documento es una revisión técnica y crítica, no una propuesta comercial. Cada cifra sobre el sistema proviene de su repositorio, de sus corridas de prueba o de un programa que puede volver a ejecutarse (<span class="mono" style="background:transparent;color:#E8C46A">docs/thesis/measure.py</span>); las cifras de mercado provienen de las fuentes citadas. No se han usado con el sistema datos de clientes, una cuenta real de CRM ni un modelo de lenguaje, y cada resultado se lee bajo esa luz. Un agente de programación de IA construyó la mayor parte por delegación del dueño del producto y ayudó a redactar esta revisión.</div>
+<div class="meta"><div><div class="k">Autor</div><div class="vv">Octavio Pérez Bravo<span>Data &amp; AI Strategy Architect</span></div></div>
+<div><div class="k">Sistema estudiado</div><div class="vv">harmoni<span>B2B Account Fatigue · estado del repositorio al 23 dic 2026</span></div></div>
+<div><div class="k">Fecha</div><div class="vv">Diciembre 2026<span>Edición 1</span></div></div></div></section>
+
+<section class="page" id="sabs">
+<div class="eyebrow">Contenido</div>
+<h1>Índice</h1>
+<div class="toc"><div><span>—</span><span>Resumen</span><span class="tp" data-ref="sabs"></span></div><div><span>1</span><span>Introducción</span><span class="tp" data-ref="s1"></span></div><div><span>2</span><span>Contexto</span><span class="tp" data-ref="s2"></span></div><div><span>3</span><span>Valor de negocio</span><span class="tp" data-ref="s3"></span></div><div><span>4</span><span>Marco teórico</span><span class="tp" data-ref="s4"></span></div><div><span>5</span><span>Metodología</span><span class="tp" data-ref="s5"></span></div><div><span>6</span><span>Arquitectura</span><span class="tp" data-ref="s6"></span></div><div><span>7</span><span>El perímetro</span><span class="tp" data-ref="s7"></span></div><div><span>8</span><span>El índice de fatiga</span><span class="tp" data-ref="s8"></span></div><div><span>9</span><span>El modelo de recuperación</span><span class="tp" data-ref="s9"></span></div><div><span>10</span><span>Intención, riesgo y la siguiente acción</span><span class="tp" data-ref="s10"></span></div><div><span>11</span><span>El Outreach Governor</span><span class="tp" data-ref="s11"></span></div><div><span>12</span><span>Integraciones y la prueba del valor</span><span class="tp" data-ref="s12"></span></div><div><span>13</span><span>Agentes bajo contrato</span><span class="tp" data-ref="s13"></span></div><div><span>14</span><span>Decisiones aprendidas</span><span class="tp" data-ref="s14"></span></div><div><span>15</span><span>La superficie del producto</span><span class="tp" data-ref="s15"></span></div><div><span>16</span><span>Registro de decisiones</span><span class="tp" data-ref="s16"></span></div><div><span>17</span><span>Evaluación (I): garantías</span><span class="tp" data-ref="s17"></span></div><div><span>18</span><span>Evaluación (II): métodos con datos simulados</span><span class="tp" data-ref="s18"></span></div><div><span>19</span><span>Hallazgos</span><span class="tp" data-ref="s19"></span></div><div><span>20</span><span>Revisión crítica</span><span class="tp" data-ref="s20"></span></div><div><span>21</span><span>Conclusión</span><span class="tp" data-ref="s21"></span></div><div><span>—</span><span>Referencias</span><span class="tp" data-ref="sref"></span></div></div>
+<div class="eyebrow" style="margin-top:10px">Resumen</div>
+<p>En las ventas entre empresas decide un grupo de personas, y varios emisores contactan a ese grupo a la vez: vendedores, secuencias de marketing y, cada vez más, agentes de software. Cada herramienta limita sus propios mensajes por persona. Ninguno de los productos revisados documenta un límite para el comité completo que abarque herramientas, canales y agentes. Esta revisión examina harmoni, una plataforma que mide la carga de contacto acumulada de una cuenta, aplica un límite compartido a todo emisor que lo consulta y recomienda la siguiente acción, incluida la de no hacer nada.</p>
+<p>La revisión cubre el diseño, la implementación y lo que se midió. El índice de fatiga original <i>subía</i> de 42 a 54 con el contacto totalmente detenido; el corregido no puede subir sin contacto nuevo, propiedad comprobada en 150 historiales aleatorios. Un límite de contacto guardado en PostgreSQL dio exactamente una aprobación a 100 solicitudes simultáneas del último contacto disponible, con un percentil 99 de respuesta de 54 a 95 ms en una computadora portátil. Con datos simulados, una prueba que se consulta muchas veces dio 1.2 % de resultados falsos frente a 23.2 % del intervalo habitual, y un modelo que aprende tiempos de recuperación superó su propia prueba de aceptación en 7 de 9 corridas. Los modelos de lenguaje no tienen herramientas, no ven texto escrito por terceros y solo pueden afirmar lo que el código vincula con evidencia. El hallazgo central es una frontera: la coordinación puede garantizarse por construcción; su valor comercial, no. Todavía no se ha usado el sistema con datos de clientes, con un CRM real ni con un modelo de lenguaje.</p>
+<div class="kw"><span>ventas B2B</span><span>fatiga de contacto</span><span>comités de compra</span><span>control de concurrencia</span><span>aislamiento entre clientes</span><span>modelos de recuperación</span><span>secuencias de confianza</span><span>evaluación fuera de política</span><span>agentes con modelos de lenguaje</span><span>aprobación humana</span></div>
+<div class="foot"><b>O<i>PB</i></b><span>harmoni · Una revisión académica · O. Pérez Bravo</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s1">
+<div class="eyebrow">01 · Introducción</div>
+<h1>Un sistema que debe poder decir <em>«deja en paz a esta cuenta»</em></h1>
+<p class="lead">El software de ventas se construye para producir más contacto. Este proyecto estudia la capacidad contraria: saber cuándo el contacto dejó de ayudar y lograr que todos los emisores lo respeten.</p>
+<h2>1.1 Motivación</h2>
+<p>Una compra entre empresas suele decidirla un comité: finanzas, tecnología, operaciones, legal y un patrocinador ejecutivo. La empresa que vende también actúa en grupo. En una misma semana, un vendedor escribe a la dirección de finanzas, una secuencia de marketing escribe a tres gerentes y el agente de un proveedor escribe a quien dirige tecnología. Cada mensaje es razonable por separado. El comité recibe la suma. En una encuesta de Gartner a 632 compradores, el 73 % dijo que evita activamente a los proveedores que envían mensajes irrelevantes.</p>
+<h2>1.2 Planteamiento del problema</h2>
+<p>El proyecto pregunta si el contacto que recibe una <i>cuenta</i>, y no una persona, puede tratarse como un recurso compartido y limitado: medido de forma coherente en el tiempo, gastado bajo un límite que se sostiene cuando muchos emisores preguntan en el mismo instante y asignado a la acción que cambia el resultado. Añade una segunda pregunta que los productos recientes vuelven urgente: si los modelos de lenguaje pueden ayudar en este trabajo sin que se les confíen las decisiones.</p>
+<h2>1.3 Preguntas de investigación</h2>
+<table>
+<tr><th>PI</th><th>Pregunta</th><th>Se responde en</th></tr>
+<tr><td>PI1</td><td>¿Puede medirse la fatiga de una cuenta de modo que se acumule y se recupere con coherencia, y que responda cuándo volver a contactar?</td><td>§8, §9, §18</td></tr>
+<tr><td>PI2</td><td>¿Puede garantizarse un solo límite de contacto para personas, secuencias y agentes, con concurrencia y entre clientes?</td><td>§7, §11, §17</td></tr>
+<tr><td>PI3</td><td>¿Pueden los modelos de lenguaje preparar trabajo sin poder actuar ni afirmar lo que la evidencia no muestra?</td><td>§13, §20</td></tr>
+<tr><td>PI4</td><td>¿Puede el sistema aprender qué acciones ayudan, con estadística válida para el volumen de una sola empresa B2B?</td><td>§14, §18</td></tr>
+<tr><td>PI5</td><td>¿Qué sigue sin verificarse y cuál es el valor real del proyecto en su etapa actual?</td><td>§19–§21</td></tr>
+</table>
+<h2>1.4 Aportaciones</h2>
+<ul>
+<li>Una formulación del contacto como presupuesto por comité, con una implementación cuyo límite se sostiene con concurrencia (§11).</li>
+<li>Una falla documentada de un índice de ventanas ponderadas, su causa y una prueba de propiedad que la excluye (§8), y un modelo de recuperación que cambia «qué tan cansada está» por «cuándo podemos volver» (§9).</li>
+<li>Un diseño de agentes en el que el modelo no tiene herramientas y el código comprueba cada afirmación, con aprobaciones ligadas a la huella del contenido exacto (§13).</li>
+<li>Un diseño de medición que separa actividad, asociación y causa, y que no publica una estimación cuando los datos no la sostienen (§12, §14).</li>
+<li>Simulaciones reproducibles de cada método estadístico (§18) y un registro de los defectos que las pruebas hallaron en el propio proyecto (§19).</li>
+</ul>
+<h2>1.5 Alcance y convenciones</h2>
+<p>La revisión cubre la rama principal del repositorio al 23 de diciembre de 2026 (commit <span class="mono">0d59683</span>, 53 commits). No evalúa resultados comerciales, porque no existen. Una <i>cuenta</i> es una empresa cliente, identificada por su dominio de internet. Un <i>inquilino</i> es una empresa que usa harmoni. <i>Contacto</i> es, salvo indicación, el que inicia la empresa que vende.</p>
+<div class="box"><h4>Conflicto de interés</h4><p>El autor es el dueño del producto. Un agente de programación de IA escribió la mayor parte del código, las pruebas y los registros de decisión por delegación suya, y también ayudó a redactar esta revisión. Por eso el texto cita solo resultados guardados y programas reproducibles, da a los hallazgos negativos el mismo lugar que a los positivos y trata la autoevaluación como una amenaza a la validez (§20).</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>1 · Introducción</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s2">
+<div class="eyebrow">02 · Contexto</div>
+<h1>Muchos emisores, un comité, <em>ninguna cuenta común</em></h1>
+<h2>2.1 El comité como unidad</h2>
+<p>Las herramientas de ventas cuentan mensajes por persona porque su base de datos es una lista de personas. La decisión, sin embargo, es del grupo. Si cinco integrantes reciben dos mensajes cada uno, un límite de tres por persona no ve ningún problema, aunque la empresa recibió diez. Lo contrario también se oculta: un comité donde solo se contacta a una persona parece tranquilo y es frágil. Gartner informó en 2025 que el 74 % de los equipos de compra muestra conflictos poco sanos, y que los que llegan a un consenso tienen 2.5 veces más probabilidad de reportar una compra de alta calidad.</p>
+<h2>2.2 Lo que ya limitan los productos existentes</h2>
+<table>
+<tr><th>Producto</th><th>Control documentado</th><th>Lo que no cubre</th></tr>
+<tr><td>HubSpot</td><td>Máximo de correos de marketing por contacto en un periodo móvil</td><td>Por persona y solo correo de marketing</td></tr>
+<tr><td>Marketo</td><td>Correos por registro, por día y por semana</td><td>Por persona y solo correo</td></tr>
+<tr><td>Salesforce Marketing Cloud</td><td>Clasifica a las personas como saturadas, en nivel o por debajo</td><td>Por persona, dentro de una unidad de negocio</td></tr>
+<tr><td>Gong</td><td>Puede retirar a todos los contactos de una cuenta de sus flujos tras una respuesta</td><td>Reacciona a un evento, dentro de Gong</td></tr>
+<tr><td>Unify</td><td>Límite de inscripciones por empresa en sus propias secuencias</td><td>Dentro de Unify; cuenta inscripciones, no carga acumulada</td></tr>
+</table>
+<p>Existen, pues, controles parciales, y harmoni no puede presentarse como el único producto que limita el contacto. El hueco es la combinación: el comité completo, todas las herramientas y canales, personas y agentes, y recuperación además de conteo. La búsqueda se hizo en documentación pública y pudo omitir productos o funciones no publicadas.</p>
+<h2>2.3 Los agentes agrandan el problema</h2>
+<p>Los proveedores de CRM ya permiten que agentes externos lean y escriban registros mediante el Model Context Protocol (MCP). Eso suma emisores que trabajan sin pausa y no saben unos de otros. La evidencia sobre su fiabilidad pide cautela:</p>
+<table>
+<tr><th>Fuente</th><th>Qué se midió</th><th>Hallazgo</th></tr>
+<tr><td>Huang et al. (2025), CRMArena-Pro</td><td>Tareas de CRM resueltas por agentes destacados</td><td>Cerca de 58 % en un turno y 35 % en varios, casi sin conciencia propia de la confidencialidad</td></tr>
+<tr><td>Yao et al. (2024), τ-bench</td><td>Consistencia en tareas de comercio</td><td>Éxito en los 8 intentos en menos del 25 % de las tareas</td></tr>
+<tr><td>Jeunen et al. (2026)</td><td>11 meses de marketing de consumo</td><td>La mayor mejora ocurrió con gestión humana activa; los agentes autónomos conservaron después una mejora positiva</td></tr>
+</table>
+<p>Las dos primeras mediciones son de 2024 y 2025, y los modelos más nuevos probablemente obtienen mejores resultados. Justifican un diseño en el que la calidad del agente se mide antes de confiar en él, no una opinión fija sobre lo que pueden hacer.</p>
+<h2>2.4 La privacidad como restricción de diseño</h2>
+<p>Los datos de quienes integran un comité son datos personales. Tres límites dan forma al sistema: todo resultado se refiere a la cuenta y nunca clasifica a una persona; harmoni lee metadatos (fechas, canales, puestos, resultados) y no el contenido de correos o notas; y las recomendaciones se muestran por puesto. En el caso SCHUFA (C-634/21), el Tribunal de Justicia de la Unión Europea sostuvo que producir un puntaje puede ser en sí una decisión automatizada cuando otros dependen mucho de él. Ese caso trataba de crédito al consumo, y el momento de un contacto afecta mucho menos a las personas, pero el punto requiere revisión legal antes de que un cliente en la UE use el producto.</p>
+<div class="foot"><b>O<i>PB</i></b><span>2 · Contexto</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s3">
+<div class="eyebrow">03 · Valor de negocio</div>
+<h1>Una hipótesis de valor, <em>todavía no una prueba</em></h1>
+<p class="lead">Los mecanismos son plausibles y varios están construidos. Ninguno se ha probado con un cliente.</p>
+<h2>3.1 Mecanismos y la evidencia que los respalda</h2>
+<table>
+<tr><th>Capacidad</th><th>Mecanismo de valor</th><th>Evidencia hoy</th></tr>
+<tr><td>Informe de brechas de coordinación</td><td>Muestra a una empresa sus propios cruces, comités con un solo contacto e interés sin seguimiento, con acceso de solo lectura</td><td><span class="badge b-pro">Construido</span> No se han analizado datos de clientes</td></tr>
+<tr><td>Outreach Governor</td><td>Detiene el exceso de contacto que ninguna herramienta ve por sí sola</td><td><span class="badge b-acc">Límite probado</span> Se desconoce su efecto en ventas</td></tr>
+<tr><td>Pronóstico de recuperación</td><td>Cambia una pausa fija por una fecha esperada</td><td><span class="badge b-pro">Simulado</span> Las vidas medias se fijaron a mano</td></tr>
+<tr><td>Lista de prioridades</td><td>Pone las horas limitadas donde cambian el resultado y nombra las cuentas que conviene dejar en paz</td><td><span class="badge b-pro">Construido</span> Horas y efectos son supuestos</td></tr>
+<tr><td>Flujos con agentes</td><td>Menos tiempo para preparar una revisión o un resumen</td><td><span class="badge b-pro">Construido</span> Ningún modelo los ha ejecutado</td></tr>
+<tr><td>Libro de valor (Value Ledger)</td><td>Un argumento honesto para renovar</td><td><span class="badge b-pro">Construido</span> Necesita un piloto con comparación aleatoria</td></tr>
+</table>
+<h2>3.2 El tamaño de la oportunidad, planteado como prueba</h2>
+<p>SaaS Capital reportó una retención bruta de ingresos mediana de 91 % en empresas privadas de software B2B en 2025. Una empresa típica pierde entonces cerca del 9 % de sus ingresos recurrentes cada año. Si una mejor coordinación evitara una décima parte de esa pérdida, protegería el 0.9 % de los ingresos recurrentes. Esa décima parte es un supuesto por probar, no un resultado. Sirve como filtro:</p>
+<table>
+<tr><th class="n">Precio anual (ejemplo)</th><th class="n">Ingreso recurrente para no perder</th><th class="n">Para un retorno de 3×</th><th class="n">Para un retorno de 5×</th></tr>
+<tr><td class="n">USD 12,000</td><td class="n">USD 1.3 M</td><td class="n">USD 4.0 M</td><td class="n">USD 6.7 M</td></tr>
+<tr><td class="n">USD 24,000</td><td class="n">USD 2.7 M</td><td class="n">USD 8.0 M</td><td class="n">USD 13.3 M</td></tr>
+<tr><td class="n">USD 48,000</td><td class="n">USD 5.3 M</td><td class="n">USD 16.0 M</td><td class="n">USD 26.7 M</td></tr>
+</table>
+<p>De ahí sale el perfil del primer cliente: una empresa de software B2B con al menos USD 10 M de ingreso recurrente, de 100 a 500 cuentas asignadas, comités de cuatro personas o más, HubSpot como CRM y dos o más equipos o herramientas que contactan a las mismas cuentas. Una empresa con una sola herramienta y ventas pequeñas no tiene el problema con fuerza suficiente.</p>
+<h2>3.3 Evidencia en contra que dio forma al producto</h2>
+<p>Actuar no siempre es mejor que esperar. En un experimento de campo de Ascarza, Iyengar y Schleicher (2016), recomendar planes más baratos a los clientes <i>aumentó</i> el abandono de 6 % a 10 %. Ascarza (2018) halló que elegir clientes por riesgo puede ser ineficaz, y que elegirlos por respuesta esperada redujo el abandono entre 4.1 y 8.7 puntos más. Esos estudios tratan de una compañía telefónica y de una organización de membresías, no de software B2B. El principio se conserva: un riesgo alto no significa que una acción ayude. Por eso la lista de prioridades puede recomendar no hacer nada (§14).</p>
+<h2>3.4 Posición y amenazas</h2>
+<p>Cada proveedor tiene motivos para optimizar su propio canal; una capa neutral no los tiene. Eso es una posición, no una barrera. Los proveedores de secuencias pueden extender sus límites a la cuenta, los de CRM pueden crear un conteo compartido, y los productos que gobiernan <i>a qué acceden los agentes</i> pueden avanzar hacia <i>cuánto pueden contactar</i>.</p>
+<div class="box red"><h4>Lo que tendría que ser cierto</h4><p>(1) Las empresas hallan en sus propios datos cruces que consideran dignos de pagar por corregir. (2) Las personas anulan menos del 30 % de los límites. (3) Las cuentas con límites responden al menos tanto como las que no los tienen. (4) Los emisores de verdad consultan, o los flujos del propio CRM los detienen. Ninguna de las cuatro se ha probado.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>3 · Valor de negocio</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s4">
+<div class="eyebrow">04 · Marco teórico</div>
+<h1>Los conceptos de los que <em>depende el diseño</em></h1>
+<div class="cols"><div>
+<h2>4.1 Saciedad y recuperación</h2>
+<p>La exposición repetida baja la respuesta y el descanso la restablece. Los <i>rebounding bandits</i> (Leqi et al., 2021) modelan la saciedad como un sistema dinámico lineal. Los <i>recovering bandits</i> (Pike-Burke y Grünewälder, 2019) aprenden una recompensa que depende del tiempo desde la última acción. Ninguno se probó con comités de compra. harmoni adapta la idea: cada contacto suma carga y la carga se reduce a la mitad cada <i>h</i> días.</p>
+<h2>4.2 Límites exactos con concurrencia</h2>
+<p>Dos emisores que leen un contador en el mismo instante ven espacio ambos. Para ser correcto, comprobar y gastar deben ser un solo paso indivisible, y una solicitud repetida tras una falla de red no debe gastar dos veces (idempotencia). Un bloqueo por cuenta ordena solo las solicitudes de esa cuenta.</p>
+<h2>4.3 Aislamiento entre clientes</h2>
+<p>Las filas de varios clientes pueden separarse con un filtro en cada consulta, con políticas por fila o con esquema y rol. Lo primero depende de que toda consulta sea correcta. Lo último hace que una consulta equivocada falle.</p>
+<h2>4.4 Calibración</h2>
+<p>Una probabilidad de 0.5 sirve a una regla solo si ocurre la mitad de esos casos. Van den Goorbergh et al. (2022) mostraron que corregir el desequilibrio de clases por remuestreo sobrestima la clase menos frecuente sin mejorar el AUC. La calibración se mide con el índice de Brier y comparando tasas previstas y observadas.</p>
+<h2>4.5 Agrupación parcial</h2>
+<p>Una cuenta tiene muy pocas respuestas para revelar su propio ritmo de recuperación. Un modelo jerárquico parte de su segmento y se aleja de él solo hasta donde lo sostienen sus datos.</p>
+</div><div>
+<h2>4.6 Predecir no es decidir</h2>
+<p>Verma et al. (2023) hallaron, en un sistema en uso, que mejores predicciones pueden acompañarse de peores decisiones. Aquí, un modelo se juzga por la elección que produce. La medida de <i>uplift</i> pregunta cuánto <i>cambia</i> una acción el resultado, no qué tan probable es.</p>
+<h2>4.7 Evaluar con decisiones registradas</h2>
+<p>Si las reglas eligen siempre la misma acción en el mismo estado, ningún historial muestra qué habría logrado otra. Si la elección es aleatoria con probabilidad conocida, un estimador doblemente robusto (Robins et al., 1994; Dudík et al., 2011) combina una predicción con una corrección ponderada por el inverso de esa probabilidad. Acierta si cualquiera de las dos partes es correcta. Aquí las probabilidades se conocen, porque las sortea el propio sistema.</p>
+<h2>4.8 Leer una prueba en curso</h2>
+<p>Un intervalo de 95 % vale para una sola mirada. Con una mirada diaria, una prueba sin efecto a menudo mostrará uno. Una secuencia de confianza (Waudby-Smith et al., 2021) vale en todos los momentos a la vez, a cambio de un intervalo más ancho.</p>
+<h2>4.9 Flujos fijos y agentes</h2>
+<p>En un agente, el modelo elige herramientas y cuándo detenerse. En un flujo fijo, el código define los pasos y el modelo llena una parte acotada. Beurer-Kellner et al. (2025) describen patrones contra instrucciones ocultas en los datos; su principio común es que el contenido no confiable no pueda desencadenar una acción con consecuencias.</p>
+<div class="box gold"><h4>Tres niveles de evidencia, separados</h4><p><b>Actividad:</b> lo que se registró. <b>Asociación:</b> resultados junto a decisiones que alguien eligió; caben otras causas. <b>Comparación:</b> grupos asignados al azar, el único nivel que sostiene una afirmación de causa. Ninguna cifra del producto los suma.</p></div>
+</div></div>
+<div class="foot"><b>O<i>PB</i></b><span>4 · Marco teórico</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s5">
+<div class="eyebrow">05 · Metodología</div>
+<h1>Ciencia del diseño con decisiones registradas, <em>casi todas delegadas</em></h1>
+<h2>5.1 Enfoque</h2>
+<p>El proyecto sigue la investigación en ciencia del diseño (Hevner et al., 2004): un artefacto construido frente a un problema declarado y evaluado con criterios explícitos. Las elecciones con consecuencias duraderas son registros de decisión de arquitectura (ADR; Nygard, 2011): 14 hasta ahora, cada uno con contexto, decisión y consecuencias, incluidas las desfavorables. Antes de construir algo nuevo se auditó el código existente contra su propia documentación. Esa auditoría, y no la lista de deseos, fijó el orden del trabajo.</p>
+<h2>5.2 Fases</h2>
+<div class="flow">
+<div class="st"><b>Mayo de 2026</b>Prototipo: índices, reglas, tablero con datos de muestra</div><div class="ar">›</div>
+<div class="st r"><b>22 dic</b>Auditoría e investigación. El índice sube en pausa; ningún evento llega a un índice</div><div class="ar">›</div>
+<div class="st"><b>Sprints 11–13</b>Índices correctos, ruta de datos real, aislamiento</div><div class="ar">›</div>
+<div class="st g"><b>14–16</b>Registro de decisiones, Governor, integraciones, comparación</div><div class="ar">›</div>
+<div class="st"><b>17–18</b>Agentes y aprobaciones</div><div class="ar">›</div>
+<div class="st gr"><b>19–21</b>Recuperación, decisiones aprendidas, configuración guiada</div>
+</div>
+<p class="cap">Figura 1. Fases, según el historial del repositorio. Un agente de programación de IA construyó los sprints 11 a 21 el 22 y 23 de diciembre de 2026, con una solicitud de cambios por sprint.</p>
+<h2>5.3 Reglas de trabajo, hechas ejecutables</h2>
+<table>
+<tr><th>Regla</th><th>Cómo se impone</th></tr>
+<tr><td>Todo resultado se refiere a la cuenta; los correos de contacto nunca aparecen en informes ni en textos de agentes</td><td>Esquemas de respuesta y pruebas</td></tr>
+<tr><td>El historial no se reescribe</td><td>Instantáneas de dbt con una prueba de mutación; las tablas de solo inserción rechazan cambios</td></tr>
+<tr><td>Lo nuevo nace apagado</td><td>Interruptores cuyo valor inicial es <span class="mono">false</span></td></tr>
+<tr><td>Los agentes y las políticas aprendidas no alcanzan código que actúe</td><td>Pruebas que siguen cada importación, también a través de otros módulos</td></tr>
+<tr><td>Los umbrales documentados son los del código</td><td><span class="mono">docs/SCORING.md</span> se genera, y una prueba falla si está desactualizado</td></tr>
+<tr><td>Los cambios pasan tipos, estilo, pruebas, imágenes y una corrida de extremo a extremo</td><td>GitHub Actions en cada solicitud de cambios</td></tr>
+</table>
+<h2>5.4 Tamaño del artefacto</h2>
+<div class="stats">
+<div class="stat"><div class="v">30.9k</div><div class="l">líneas de Python de la aplicación</div></div>
+<div class="stat"><div class="v">1,387</div><div class="l">pruebas de Python · 93 % de líneas cubiertas</div></div>
+<div class="stat"><div class="v">9.4k</div><div class="l">líneas de TypeScript · 135 pruebas</div></div>
+<div class="stat"><div class="v">90</div><div class="l">operaciones de la API · 14 registros de decisión</div></div>
+</div>
+<p class="cap">Rama principal, 23 de diciembre de 2026. Pruebas y cobertura de la corrida de CI del commit <span class="mono">0d59683</span>.</p>
+<h2>5.5 La delegación: qué implica</h2>
+<p>El dueño del producto tomó dos decisiones al inicio: donde los documentos y el código discrepaban sobre los índices, valía el código; y HubSpot sería el primer CRM. El resto se delegó en el agente de programación, con la instrucción de continuar con sus opciones recomendadas. El mismo agente propuso opciones, eligió, implementó, escribió las pruebas y midió. Las reglas anteriores lo hacen auditable, y varios registros rechazan o cambian el plan del propio agente (PostgreSQL en vez de Redis en §11, el analista sin modelo en §14). Pero no existió separación entre quien construye y quien evalúa, y nadie de operaciones de ventas participó.</p>
+<div class="foot"><b>O<i>PB</i></b><span>5 · Metodología</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s6">
+<div class="eyebrow">06 · Arquitectura</div>
+<h1>De un evento <em>a un límite</em></h1>
+<p class="lead">Cada señal sigue una ruta hasta un índice, y cada contacto sigue una ruta hasta un permiso. Ambas se encuentran en un esquema de base de datos por cliente.</p>
+<div class="flow">
+<div class="st"><b>Fuentes</b>HubSpot, señales por API</div><div class="ar">›</div>
+<div class="st"><b>Kafka</b>esquema Avro registrado; clave = inquilino + cuenta</div><div class="ar">›</div>
+<div class="st"><b>Consumidor</b>halla la cuenta; guarda una vez; confirma tras escribir</div><div class="ar">›</div>
+<div class="st g"><b>PostgreSQL</b>un esquema y un rol por inquilino</div><div class="ar">›</div>
+<div class="st"><b>Tareas</b>dbt, fatiga, intención, riesgo, acciones; por inquilino</div>
+</div>
+<div class="flow">
+<div class="st"><b>Emisor</b>persona, secuencia o agente</div><div class="ar">›</div>
+<div class="st"><b>REST o MCP</b>credencial propia; inquilino según el token</div><div class="ar">›</div>
+<div class="st g"><b>Governor</b>bajas, pausa, presupuesto; bloqueo por cuenta</div><div class="ar">›</div>
+<div class="st gr"><b>Respuesta</b>permitir, esperar hasta una fecha o negar; regla y motivo</div><div class="ar">›</div>
+<div class="st"><b>Libro</b>cada decisión guardada; se compara con el CRM</div>
+</div>
+<p class="cap">Figura 2. La ruta de la señal (arriba) y la del permiso (abajo).</p>
+<h2>6.1 Identidad: el dominio como clave (ADR-0001, 0005)</h2>
+<p>Una cuenta es su dominio de correo normalizado, que toda fuente puede dar sin un identificador común. La resolución prueba, en orden, un dominio explícito, el correo, los alias conocidos, el identificador de empresa del CRM y la dirección IP, y registra uno de cuatro niveles de confianza. Las coincidencias débiles o imposibles van a cuarentena con el evento completo; nada se descarta en silencio. El costo es explícito: las direcciones personales no pueden atribuirse, y una empresa con varios dominios necesita un alias.</p>
+<h2>6.2 Un historial que no se reescribe (ADR-0002, 0006)</h2>
+<p>Las cuentas y los integrantes de comités son dimensiones de cambio lento de tipo 2. Si se va un patrocinador, se agrega una versión y la anterior conserva sus fechas, de modo que un índice puede leerse frente al comité que existía entonces.</p>
+<h2>6.3 Eventos que no se pierden ni se repiten (ADR-0003)</h2>
+<p>El consumidor confirma un mensaje solo cuando la base de datos lo acepta, y <span class="mono">event_id</span> es único. Juntas, ambas cosas dan un efecto por evento: una prueba envía el mismo evento diez veces y el índice cambia una sola vez. Los mensajes inválidos van a un tema aparte con el motivo.</p>
+<h2>6.4 Lo diseñado y lo construido</h2>
+<table>
+<tr><th>Elemento</th><th>Diseño original</th><th>Como se construyó</th><th>Motivo</th></tr>
+<tr><td>Límite de contacto</td><td>Operación atómica en Redis, libro en PostgreSQL</td><td>Una transacción de PostgreSQL</td><td>Dos almacenes pueden discrepar tras un reinicio</td></tr>
+<tr><td>Agregados</td><td>ClickHouse</td><td>PostgreSQL; ClickHouse no se usa</td><td>Ningún volumen lo exige</td></tr>
+<tr><td>Entrada de la fatiga</td><td>Solo correo</td><td>Un historial de contacto con todos los canales</td><td>El comité los recibe todos</td></tr>
+<tr><td>Política aprendida</td><td>Aprendizaje por refuerzo profundo</td><td>Un bandido lineal que no decide nada</td><td>Un cliente no aporta datos suficientes</td></tr>
+<tr><td>Herramientas del agente</td><td>De solo lectura, para el modelo</td><td>Ninguna; lee el código</td><td>Menos que pueda fallar ante instrucciones ocultas</td></tr>
+</table>
+<div class="foot"><b>O<i>PB</i></b><span>6 · Arquitectura</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s7">
+<div class="eyebrow">07 · El perímetro</div>
+<h1>Dos clientes, <em>ningún camino entre ellos</em></h1>
+<h2>7.1 Esquema y rol, fijados dentro de la transacción (ADR-0008)</h2>
+<p>Cada inquilino tiene su propio esquema de PostgreSQL y un rol que solo puede usar ese esquema. Toda consulta corre en una transacción que empieza por asumir el rol y la ruta de búsqueda. Ambos ajustes terminan con la transacción. El detalle importa: PgBouncer, que reparte las conexiones, entrega una conexión a otro cliente después de cada transacción, así que un ajuste hecho para la sesión podría alcanzar la solicitud del cliente siguiente.</p>
+<p>El token de acceso solo dice a qué inquilino pertenece; el esquema, el plan y los límites salen del registro del inquilino. Las claves de Kafka y Redis y los registros de acceso también llevan al inquilino. Los roles de inquilino no pueden leer las pocas tablas compartidas (inquilinos, usuarios, webhooks, bitácora).</p>
+<h2>7.2 Cómo se prueba</h2>
+<table>
+<tr><th>Prueba</th><th>Qué hace</th></tr>
+<tr><td>Todas las rutas</td><td>Lee la descripción de la propia API e intenta cada operación desde el inquilino A contra datos del inquilino B. Una ruta nueva queda cubierta sin cambiar la prueba</td></tr>
+<tr><td>Tareas, caché y registros</td><td>Ejecuta los procesos de A y busca cualquier rastro de B en resultados, claves y líneas de registro</td></tr>
+<tr><td>El reparto de conexiones</td><td>800 transacciones paralelas de varios inquilinos sobre 3 conexiones de base de datos, en CI</td></tr>
+<tr><td>Agentes por MCP</td><td>El inquilino sale del token; un argumento no puede cambiarlo</td></tr>
+</table>
+<h2>7.3 Personas, roles y rastro</h2>
+<p>Lectura, ventas, operaciones de ingresos y administración son roles distintos, y retirar un acceso cierra las sesiones abiertas en segundos. Las aprobaciones y anulaciones nombran a una persona. Cada 90 días, alguien con rol de administración confirma quién tiene acceso; si el acceso cambió después de cargar la página, la confirmación se rechaza. Los tokens del CRM y los secretos de los webhooks se cifran, y las conexiones al repartidor exigen TLS.</p>
+<h2>7.4 Ajustes con límites (el playbook)</h2>
+<p>Los umbrales, pesos, duraciones de pausa y límites de contacto son de cada cliente, en un playbook con versiones. Un cambio muestra primero a cuántas cuentas afectaría. Los límites del sistema no pueden excederse. Cada índice y cada acción guardan la versión que los produjo, así que las decisiones pasadas pueden repetirse con otros ajustes.</p>
+<div class="cols">
+<div class="box green"><h4>Lo que esto establece</h4><p>Una consulta equivocada falla o no devuelve nada; no muestra datos de otro cliente. La propiedad viene de la base de datos y se prueba en cada operación.</p></div>
+<div class="box red"><h4>Lo que no</h4><p>Las tablas compartidas aún dependen de un filtro en cada consulta. No se admite a un cliente que necesite una base separada. No ha habido prueba de penetración ni auditoría; el documento sobre SOC 2 enumera lo que falta.</p></div>
+</div>
+<div class="foot"><b>O<i>PB</i></b><span>7 · El perímetro</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s8">
+<div class="eyebrow">08 · El índice de fatiga</div>
+<h1>Un índice que subía <em>mientras no pasaba nada</em></h1>
+<h2>8.1 Composición</h2>
+<table>
+<tr><th>Componente</th><th class="n">Base</th><th class="n">Corporativo</th><th class="n">Pyme</th><th>Qué mide</th></tr>
+<tr><td>Frecuencia de contacto</td><td class="n">30 %</td><td class="n">20 %</td><td class="n">35 %</td><td>Mensajes en 7 días, respecto del ritmo usual del segmento</td></tr>
+<tr><td>Señales negativas</td><td class="n">30 %</td><td class="n">35 %</td><td class="n">28 %</td><td>Bajas, reportes de spam y rebotes; se desvanecen del día 7 al 30</td></tr>
+<tr><td>Caída de la respuesta</td><td class="n">25 %</td><td class="n">30 %</td><td class="n">22 %</td><td>Interés que baja, o falta de respuesta a un contacto sostenido</td></tr>
+<tr><td>Concentración</td><td class="n">10 %</td><td class="n">10 %</td><td class="n">10 %</td><td>Contacto centrado en pocos integrantes del comité conocido</td></tr>
+<tr><td>Recencia</td><td class="n">5 %</td><td class="n">5 %</td><td class="n">5 %</td><td>Cuánto siguió el contacto sin una respuesta significativa</td></tr>
+</table>
+<p>Desde 60 puntos el contacto se pausa 7 días, y desde 80, 30 días. Las respuestas y reuniones pesan más que los clics, y los clics más que las aperturas, porque los programas de correo precargan imágenes y los filtros de seguridad siguen enlaces. La actividad que parece automática se marca al llegar y no cuenta como interés.</p>
+<h2>8.2 El defecto</h2>
+<p>La auditoría simuló una cuenta con tres contactos, un correo diario a cada uno durante 30 días, aperturas a la baja y dos bajas de suscripción. El día 0 se detiene todo contacto.</p>
+<svg class="chart" viewBox="0 0 700 200" role="img"><line x1="40" x2="680" y1="164.0" y2="164.0" stroke="#E0EAF4"/><text x="33" y="167.0" font-size="9" text-anchor="end" fill="#6B7280">0</text><line x1="40" x2="680" y1="126.5" y2="126.5" stroke="#E0EAF4"/><text x="33" y="129.5" font-size="9" text-anchor="end" fill="#6B7280">20</text><line x1="40" x2="680" y1="89.0" y2="89.0" stroke="#E0EAF4"/><text x="33" y="92.0" font-size="9" text-anchor="end" fill="#6B7280">40</text><line x1="40" x2="680" y1="51.5" y2="51.5" stroke="#E0EAF4"/><text x="33" y="54.5" font-size="9" text-anchor="end" fill="#6B7280">60</text><line x1="40" x2="680" y1="14.0" y2="14.0" stroke="#E0EAF4"/><text x="33" y="17.0" font-size="9" text-anchor="end" fill="#6B7280">80</text><line x1="40" x2="680" y1="51.5" y2="51.5" stroke="#6B7280" stroke-dasharray="3 3"/><text x="680" y="47.5" font-size="9" text-anchor="end" fill="#6B7280">La pausa empieza en 60</text><text x="40.0" y="178" font-size="9" text-anchor="middle" fill="#6B7280">0</text><text x="184.51612903225805" y="178" font-size="9" text-anchor="middle" fill="#6B7280">7</text><text x="329.0322580645161" y="178" font-size="9" text-anchor="middle" fill="#6B7280">14</text><text x="473.54838709677415" y="178" font-size="9" text-anchor="middle" fill="#6B7280">21</text><text x="618.0645161290322" y="178" font-size="9" text-anchor="middle" fill="#6B7280">28</text><text x="360" y="194" font-size="9.5" text-anchor="middle" fill="#1C1C2E">Días desde que se detuvo el contacto</text><polyline fill="none" stroke="#C8982A" stroke-width="2" points="40.0,41.4 101.9,46.1 163.9,69.3 184.5,85.2 329.0,74.4 535.5,62.7 618.1,100.2 680.0,164.0"/><polyline fill="none" stroke="#003366" stroke-width="2" points="40.0,43.4 60.6,43.8 81.3,44.2 101.9,44.6 122.6,50.6 143.2,68.0 163.9,85.6 184.5,143.4 205.2,144.3 225.8,145.1 246.5,145.8 267.1,146.8 287.7,147.5 308.4,148.4 329.0,149.2 349.7,149.9 370.3,150.9 391.0,151.6 411.6,152.4 432.3,152.8 452.9,153.3 473.5,153.7 494.2,154.1 514.8,154.4 535.5,154.8 556.1,155.2 576.8,155.8 597.4,156.1 618.1,156.5 638.7,156.5 659.4,164.0 680.0,164.0"/><circle cx="40.0" cy="41.4" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="101.9" cy="46.1" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="163.9" cy="69.3" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="184.5" cy="85.2" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="329.0" cy="74.4" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="535.5" cy="62.7" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="618.1" cy="100.2" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><circle cx="680.0" cy="164.0" r="4" fill="#C8982A" stroke="#fff" stroke-width="1.5"/><text x="360.0" y="94.625" font-size="10" font-weight="600" fill="#1C1C2E">Antes de la auditoría</text><text x="529.483870967742" y="78.75" font-size="10" fill="#1C1C2E">54</text><text x="186.51612903225805" y="100.25" font-size="10" fill="#1C1C2E">42</text><text x="287.741935483871" y="141.5" font-size="10" font-weight="600" fill="#1C1C2E">Código actual</text><circle cx="278.741935483871" cy="138.0" r="3.5" fill="#003366"/><circle cx="351.0" cy="91.125" r="3.5" fill="#C8982A"/></svg>
+<p class="cap">Figura 3. Fatiga después de detener todo contacto. Antes: valores registrados en la auditoría del 22 de diciembre. Ahora: el código actual con la misma cuenta (<span class="mono">docs/thesis/measure.py</span>).</p>
+<p>Entre los días 7 y 24 el índice original subió de 42 a 54, y llegó a cero el día 31 solo porque los datos caducaron. Hubo dos causas. Una semana vacía contaba como pérdida total de interés. Y la tasa negativa se dividía entre el número de envíos, que disminuye cuando los envíos viejos salen de la ventana, así que las mismas dos bajas pesaban más cada día. Un tercer error iba en sentido contrario: si todo el contacto iba a una persona, la concentración era cero.</p>
+<h2>8.3 La corrección y la propiedad que la protege</h2>
+<p>Sin envíos recientes no hay caída; los eventos negativos se desvanecen según su propia edad; la concentración se mide frente al comité conocido. Una prueba enuncia la propiedad de forma directa: <b>sin eventos nuevos, ningún componente puede subir</b>. Recorre 150 historiales aleatorios en pasos de medio día durante 65 días, con cuatro tamaños de comité. Los ejemplos no habían hallado el error; una prueba existente incluso fallaba en este caso, sin que nadie lo notara, porque la CI nunca había corrido.</p>
+<div class="box gold"><h4>Lo que sigue siendo imperfecto</h4><p>El índice corregido no sube, pero tampoco es suave: cae de 42 a 11 entre los días 6 y 7, cuando los envíos salen de una ventana fija. Dice qué tan cargada está una cuenta, no cuándo estará lista. Una cuenta ignorada sin señales negativas llega apenas a menos de 60, así que el silencio por sí solo no inicia una pausa. Los pesos son juicios; ningún dato los fijó.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>8 · El índice de fatiga</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s9">
+<div class="eyebrow">09 · El modelo de recuperación</div>
+<h1>De «qué tan cansada» <em>a «cuándo de nuevo»</em></h1>
+<h2>9.1 Una carga que se reduce a la mitad (ADR-0011)</h2>
+<p>Cada contacto suma carga, y la carga se reduce a la mitad cada <i>h</i> días. Se expresa respecto del nivel en que se estabiliza el ritmo usual del segmento, de modo que 1 es una cuenta con su ritmo usual:</p>
+<div class="box"><p class="mono" style="background:transparent">carga(t + Δt) = carga(t) · 2<sup>−Δt/h</sup> + Σ unidades<br>nivel = 100 · (1 − 2<sup>−carga</sup>)<br>logit P(respuesta) = α + a<sub>cuenta</sub> − γ · carga</p></div>
+<p>Un correo cuenta 1 y una llamada 2; una baja equivale a una semana de contacto usual y un reporte de spam a dos. La cuenta está lista cuando su nivel baja del umbral medio. Sin contacto nuevo el nivel solo puede bajar, ahora por construcción y no por una prueba.</p>
+<h2>9.2 Dos versiones</h2>
+<table>
+<tr><th></th><th>Versión 1</th><th>Versión 2</th></tr>
+<tr><td>Vida media</td><td>Fijada a mano: 7 días en empresas pequeñas, 10 en medianas y 14 en grandes</td><td>Aprendida de las respuestas de un inquilino</td></tr>
+<tr><td>Incertidumbre</td><td>Asignada: 80 % entre cerca de 0.6 y 1.6 veces el valor</td><td>Estimada; cada cuenta parte de su segmento</td></tr>
+<tr><td>Efecto</td><td>Se muestra junto al índice. No cambia nada</td><td>Fija la duración de las pausas, solo tras superar una prueba y ser activada por una persona</td></tr>
+<tr><td>Estado hoy</td><td><span class="badge b-acc">Activa tras un interruptor</span></td><td><span class="badge b-pro">Espera datos reales</span></td></tr>
+</table>
+<h2>9.3 Una prueba de aceptación escrita antes que los datos</h2>
+<p>El modelo aprende con el primer 70 % del tiempo y se prueba con el resto, junto al índice actual con la misma regresión y las mismas filas, de modo que solo difiere la medida de la carga. Se acepta solo si, con datos posteriores, predice mejor las respuestas con un rango de 80 % que excluye el cero, predice mejor las bajas, contiene el resultado real en sus rangos de 80 % entre el 75 y el 85 % de las veces, y cuenta con al menos 200 días de contacto, 30 cuentas, 30 respuestas y 10 bajas. El código se niega a activar una versión no aceptada.</p>
+<h2>9.4 Lo que muestra la simulación</h2>
+<svg class="chart" viewBox="0 0 700 176" role="img"><line x1="120.0" x2="120.0" y1="14" y2="146" stroke="#E0EAF4"/><text x="120.0" y="158" font-size="9" text-anchor="middle" fill="#6B7280">0</text><line x1="211.66666666666666" x2="211.66666666666666" y1="14" y2="146" stroke="#E0EAF4"/><text x="211.66666666666666" y="158" font-size="9" text-anchor="middle" fill="#6B7280">6</text><line x1="303.3333333333333" x2="303.3333333333333" y1="14" y2="146" stroke="#E0EAF4"/><text x="303.3333333333333" y="158" font-size="9" text-anchor="middle" fill="#6B7280">12</text><line x1="395.0" x2="395.0" y1="14" y2="146" stroke="#E0EAF4"/><text x="395.0" y="158" font-size="9" text-anchor="middle" fill="#6B7280">18</text><line x1="486.66666666666663" x2="486.66666666666663" y1="14" y2="146" stroke="#E0EAF4"/><text x="486.66666666666663" y="158" font-size="9" text-anchor="middle" fill="#6B7280">24</text><line x1="578.3333333333334" x2="578.3333333333334" y1="14" y2="146" stroke="#E0EAF4"/><text x="578.3333333333334" y="158" font-size="9" text-anchor="middle" fill="#6B7280">30</text><line x1="670.0" x2="670.0" y1="14" y2="146" stroke="#E0EAF4"/><text x="670.0" y="158" font-size="9" text-anchor="middle" fill="#6B7280">36</text><text x="395" y="172" font-size="9.5" text-anchor="middle" fill="#1C1C2E">Aprendida (días)</text><line x1="272.77777777777777" x2="272.77777777777777" y1="12" y2="146" stroke="#6B7280" stroke-dasharray="3 3"/><text x="275.77777777777777" y="9" font-size="8.5" fill="#6B7280">Valor inicial, 10 días</text><text x="108" y="40.0" font-size="9.5" text-anchor="end" fill="#1C1C2E">Vida media real: 6 días</text><line x1="211.66666666666666" x2="211.66666666666666" y1="18.0" y2="55.0" stroke="#C8982A" stroke-width="3"/><line x1="187.22222222222223" x2="213.19444444444443" y1="24.0" y2="24.0" stroke="#336699" stroke-width="2"/><circle cx="199.44444444444446" cy="24.0" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="200.97222222222223" x2="228.47222222222223" y1="36.6" y2="36.6" stroke="#336699" stroke-width="2"/><circle cx="214.72222222222223" cy="36.6" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="205.55555555555554" x2="243.75" y1="49.2" y2="49.2" stroke="#336699" stroke-width="2"/><circle cx="223.88888888888889" cy="49.2" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><text x="108" y="84.8" font-size="9.5" text-anchor="end" fill="#1C1C2E">Vida media real: 14 días</text><line x1="333.8888888888889" x2="333.8888888888889" y1="62.8" y2="99.8" stroke="#C8982A" stroke-width="3"/><line x1="257.5" x2="324.72222222222223" y1="68.8" y2="68.8" stroke="#336699" stroke-width="2"/><circle cx="286.5277777777778" cy="68.8" r="4" fill="#fff" stroke="#003366" stroke-width="1.6"/><line x1="297.2222222222222" x2="369.02777777777777" y1="81.4" y2="81.4" stroke="#336699" stroke-width="2"/><circle cx="330.83333333333337" cy="81.4" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="315.55555555555554" x2="399.5833333333333" y1="94.0" y2="94.0" stroke="#336699" stroke-width="2"/><circle cx="353.75" cy="94.0" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><text x="108" y="129.6" font-size="9.5" text-anchor="end" fill="#1C1C2E">Vida media real: 30 días</text><line x1="578.3333333333334" x2="578.3333333333334" y1="107.6" y2="144.6" stroke="#C8982A" stroke-width="3"/><line x1="379.72222222222223" x2="544.7222222222222" y1="113.6" y2="113.6" stroke="#336699" stroke-width="2"/><circle cx="451.52777777777777" cy="113.6" r="4" fill="#fff" stroke="#003366" stroke-width="1.6"/><line x1="427.0833333333333" x2="561.5277777777777" y1="126.2" y2="126.2" stroke="#336699" stroke-width="2"/><circle cx="489.7222222222222" cy="126.2" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/><line x1="451.52777777777777" x2="608.8888888888889" y1="138.8" y2="138.8" stroke="#336699" stroke-width="2"/><circle cx="521.8055555555557" cy="138.8" r="4" fill="#003366" stroke="#003366" stroke-width="1.6"/></svg>
+<p class="cap">Figura 4. Vida media aprendida (punto: mediana; línea: rango de 80 %) en nueve inquilinos simulados con vida media conocida. Valor inicial: 10 días. Los puntos huecos no superaron la prueba de aceptación.</p>
+<p>El modelo ordenó respuestas y bajas mejor que el índice actual en las nueve corridas y superó la prueba completa en 7 de 9 [40–97 %]. Con una vida media real de 30 días aprendió de 22 a 26: el valor inicial lo atrae. Los dos rechazos son útiles, porque la mejora era positiva pero no claramente mayor que cero, y la prueba lo dijo.</p>
+<div class="box red"><h4>Lo que no muestra</h4><p>Las cuentas simuladas obedecen las ecuaciones del propio modelo. El resultado prueba que el método halla el patrón cuando el patrón existe. No muestra que los comités reales se recuperen así, ni que una sola vida media los describa.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>9 · El modelo de recuperación</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s10">
+<div class="eyebrow">10 · Intención, riesgo y la siguiente acción</div>
+<h1>Una probabilidad, un rango <em>o «no hay evidencia suficiente»</em></h1>
+<h2>10.1 Dos modelos con 22 entradas comunes</h2>
+<p>La intención (¿le interesa al comité?) y el riesgo de pérdida (¿es probable perder la oportunidad abierta en 30 días?) son regresiones logísticas sobre las mismas 22 variables de la cuenta: volumen, fuerza y velocidad de las señales, personas activas, puestos cubiertos y días de silencio. El peso por jerarquía va de 1.0 en dirección general a 0.2 en puestos sin personal a cargo. La forma es sencilla a propósito. Puede explicarse, funciona con pocos datos y se guarda como JSON legible.</p>
+<h2>10.2 Calibrados y conscientes de lo que no saben</h2>
+<p>Las reglas comparan probabilidades con límites fijos, así que una probabilidad debe significar lo que dice. Se retiraron los pesos por clase, una segunda regresión pequeña con datos posteriores corrige el resto, y cada predicción lleva un rango de 80 %. Si el rango cruza un límite de decisión y falta algo, la página muestra el rango y nombra el hueco (pocas señales, puestos desconocidos, una sola persona activa) en lugar de un número.</p>
+<div class="stats">
+<div class="stat"><div class="v">0.823</div><div class="l">AUC de riesgo · etiquetas sintéticas</div></div>
+<div class="stat"><div class="v">0.173</div><div class="l">Brier de riesgo · sintético</div></div>
+<div class="stat"><div class="v">0.846</div><div class="l">AUC de intención · sintético</div></div>
+<div class="stat"><div class="v">0</div><div class="l">oportunidades reales usadas hasta ahora</div></div>
+</div>
+<div class="box red"><h4>Cómo leer estas cifras</h4><p>Las etiquetas se generaron con pesos escritos a mano sobre las mismas entradas. El AUC muestra que un modelo lineal recupera una regla lineal entre ruido. No dice nada de cuentas reales, y el tablero indica «Modelo entrenado con datos sintéticos» junto a cada índice.</p></div>
+<h2>10.3 La siguiente mejor acción</h2>
+<p>Siete reglas en orden convierten los tres índices en una recomendación. Gana la primera que se cumple:</p>
+<table>
+<tr><th>#</th><th>Acción</th><th>Condición</th><th>Por qué en ese lugar</th></tr>
+<tr><td>1</td><td>Pausa (Cooldown)</td><td>Fatiga alta o crítica, o una pausa vigente</td><td>Ningún interés ni riesgo justifica más contacto con una cuenta saturada</td></tr>
+<tr><td>2</td><td>Revisión de la oportunidad (Deal review)</td><td>Riesgo crítico</td><td>Deciden personas; es una reunión interna</td></tr>
+<tr><td>3</td><td>Escalar a dirección</td><td>Riesgo alto</td><td>Otro nivel de relación, no más volumen</td></tr>
+<tr><td>4</td><td>Acelerar</td><td>Intención ≥ 70, fatiga baja, riesgo bajo</td><td>Todas las condiciones son favorables</td></tr>
+<tr><td>5</td><td>Contenido de precios</td><td>Intención ≥ 70, fatiga y riesgo bajos o medios</td><td>Interés con cierta cautela</td></tr>
+<tr><td>6</td><td>Reactivar (Re-engage)</td><td>Riesgo medio, intención menor que 70</td><td>Antes de que empeore</td></tr>
+<tr><td>7</td><td>Nutrir (Nurture)</td><td>Todo lo demás</td><td>Baja presión</td></tr>
+</table>
+<p>Un índice ausente es <i>desconocido</i>, nunca un buen valor; acelerar o enviar precios exige los tres. Antes de la auditoría, los datos ausentes contaban como fatiga y riesgo bajos, así que una falla de la fuente parecía una cuenta sana. Además, una pausa dura completa aunque el índice baje antes.</p>
+<h2>10.4 Cuándo, no solo si</h2>
+<p>Un modelo semanal de tiempo discreto estima la probabilidad de perder una oportunidad abierta en 4, 8 y 12 semanas. Las que siguen abiertas cuentan por las semanas que lo estuvieron, así que nadie tiene que adivinar cómo terminan. Se muestra solo cuando se aprendió de las oportunidades del propio inquilino; hoy, para nadie.</p>
+<div class="foot"><b>O<i>PB</i></b><span>10 · Intención, riesgo y la siguiente acción</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s11">
+<div class="eyebrow">11 · El Outreach Governor</div>
+<h1>Un lugar donde preguntar, <em>una respuesta bajo carga</em></h1>
+<p class="lead">Todo emisor pregunta antes de contactar a una cuenta. Responde el código, nunca un modelo de lenguaje. Es la idea central del proyecto y su parte mejor probada.</p>
+<h2>11.1 El contrato (ADR-0009)</h2>
+<p>Un emisor <b>consulta</b> (sin efecto), <b>reserva</b> (retiene parte del presupuesto 15 minutos, o hasta 24 horas) y después <b>confirma</b> o <b>libera</b>. Una unidad es un mensaje a una persona; una llamada son dos, y contestar algo que la persona preguntó, media. El valor inicial es de 10 unidades por cuenta y 3 por persona en 7 días cualesquiera, y el límite de la cuenta se reduce a la mitad con fatiga media o desconocida. Los contactos que llegan del CRM sin reserva también gastan presupuesto.</p>
+<table>
+<tr><th>Regla, en orden</th><th>Resultado</th><th>¿Puede anularla una persona?</th></tr>
+<tr><td><span class="mono">sender_not_permitted</span></td><td>Negar: canal o propósito no registrado para ese emisor</td><td>Nunca</td></tr>
+<tr><td><span class="mono">essential_purpose</span></td><td>Permitir: soporte, seguridad, cobranza y legal. Cada uso se registra</td><td>—</td></tr>
+<tr><td><span class="mono">opted_out</span></td><td>Negar: la persona se dio de baja o reportó spam</td><td>Nunca</td></tr>
+<tr><td><span class="mono">sender_limit</span> · <span class="mono">account_paused</span></td><td>Esperar, con fecha</td><td>Sí, con un motivo de una lista</td></tr>
+<tr><td><span class="mono">over_limit</span></td><td>Negar: el contacto supera el límite entero</td><td>Sí</td></tr>
+<tr><td><span class="mono">account_limit</span> · <span class="mono">person_limit</span></td><td>Esperar hasta la fecha con presupuesto suficiente</td><td>Sí</td></tr>
+<tr><td><span class="mono">within_limits</span></td><td>Permitir</td><td>—</td></tr>
+</table>
+<h2>11.2 Por qué PostgreSQL y no Redis</h2>
+<p>El plan era una operación atómica en Redis con un libro en PostgreSQL. Escribir el registro de decisión mostró la falla. Una aprobación debe estar en el libro antes de que el emisor la reciba, así que Redis no ahorra una escritura; y un reinicio entre las dos escrituras podría aprobar dos veces el mismo contacto. Una transacción con un bloqueo por cuenta da la garantía con un solo estado. Las solicitudes de cuentas distintas no se esperan entre sí.</p>
+<h2>11.3 Lo que se midió</h2>
+<div class="stats">
+<div class="stat"><div class="v">1 <small>de 100</small></div><div class="l">solicitudes simultáneas aprobadas para la última unidad</div></div>
+<div class="stat"><div class="v">5 <small>de 12</small></div><div class="l">solicitudes paralelas por MCP con presupuesto de 5</div></div>
+<div class="stat"><div class="v">19–20 <small>ms</small></div><div class="l">respuesta mediana · dos corridas, 23 dic</div></div>
+<div class="stat"><div class="v">54–95 <small>ms</small></div><div class="l">percentil 99, todas las corridas registradas · límite 100</div></div>
+</div>
+<p>El tiempo de respuesta se midió por HTTP con 200 cuentas, 50,000 contactos previos y 20 clientes, en una computadora portátil que también ejecutaba la base de datos y los clientes, a unas 63 solicitudes por segundo. Las dos corridas hechas para esta revisión dieron un p99 de 54 y 69 ms; las anteriores, de 76 a 95. No es una medición de producción.</p>
+<h2>11.4 Modos, fallas y rodeos</h2>
+<p>Un cliente nuevo empieza en <i>observar</i>, que registra y no detiene nada; luego <i>advertir</i>; luego <i>aplicar</i>. Las bajas valen en los tres. Si el Governor no responde, los emisores automáticos esperan y las personas pueden seguir con un motivo que se registra después: la falla detiene a las máquinas, no a las personas.</p>
+<div class="box red"><h4>El límite del límite</h4><p>El Governor controla solo a los emisores que preguntan. Un agente que escribe directo en el CRM lo evita. Dos medidas reducen el hueco sin cerrarlo: harmoni publica un estado de pausa que los flujos de HubSpot del cliente pueden obedecer, y una conciliación enumera los contactos hechos sin preguntar. Además, el emisor declara su propio propósito, así que un «soporte» falso es visible, pero no se impide.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>11 · El Outreach Governor</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s12">
+<div class="eyebrow">12 · Integraciones y la prueba del valor</div>
+<h1>Límites donde trabaja la gente, <em>y cuentas honestas de su efecto</em></h1>
+<h2>12.1 HubSpot, Slack y agentes (ADR-0013)</h2>
+<p>De HubSpot, harmoni importa 90 días de metadatos, reanuda tras una interrupción y después sigue los cambios. Escribe un estado de contacto en cada empresa y, cuando una persona acepta una recomendación, una tarea. Slack recibe solo lo que necesita a una persona, con botones que usan el mismo código y los mismos permisos que el tablero. Todos los mensajes salen por una cola con clave única, así que un reintento no los repite.</p>
+<p>Los agentes se conectan por MCP y OAuth a cinco herramientas: consultar, reservar, confirmar, liberar y estado de la cuenta. Alguien con rol de administración aprueba cada agente, que pasa a ser un emisor del Governor con sus canales y su límite diario. Leer y reservar son permisos separados, un token de renovación sirve una vez, y un agente nunca puede anular un límite. La compatibilidad se prueba con los clientes de Python y de TypeScript.</p>
+<div class="box gold"><h4>Probado contra qué</h4><p>Todas las pruebas de HubSpot y Slack usan respuestas simuladas. No se ha conectado una cuenta real de ninguno, y las propias páginas de HubSpot se contradicen sobre una versión de firma y un permiso.</p></div>
+<h2>12.2 El informe de brechas de coordinación</h2>
+<p>Lo primero que vería un cliente no necesita modelo ni permiso de escritura. Con 90 días de historial enumera las cuentas con varios emisores en la misma semana, los comités donde una persona recibe todo el contacto, el volumen de contacto antes de que terminara una oportunidad y el interés sin seguimiento. Declara primero su cobertura de datos, oculta los grupos con menos de cinco oportunidades y rotula el volumen como «asociación, no prueba de causa». Un comando imprime 20 cruces al azar con sus contactos para que una persona los revise a mano.</p>
+<h2>12.3 Una comparación fijada de antemano</h2>
+<table>
+<tr><th>Regla</th><th>Motivo</th></tr>
+<tr><td>Se asignan cuentas completas, nunca personas</td><td>Los integrantes de un comité hablan entre sí</td></tr>
+<tr><td>Al azar dentro de cada tamaño de empresa</td><td>Ambos grupos tienen una mezcla parecida</td></tr>
+<tr><td>Debe empezar antes de aplicar límites, y las asignaciones no cambian</td><td>Después, los límites ya alteraron las cuentas; nadie puede mover una buena</td></tr>
+<tr><td>Las cuentas de comparación solo se observan, y ninguna herramienta muestra un límite para ellas</td><td>De otro modo los límites también las influyen</td></tr>
+<tr><td>El resultado principal se elige primero: cuentas que respondieron</td><td>Elegir después halla diferencias por azar</td></tr>
+<tr><td>Sin resultado con menos de 20 cuentas por grupo</td><td>El intervalo sería demasiado ancho para usarse</td></tr>
+</table>
+<h2>12.4 El libro de valor (Value Ledger)</h2>
+<p>Una página mensual mantiene los tres niveles de §4 en secciones separadas. Cada cifra es el número de filas de una consulta, y la misma consulta abre sus registros. No hay ninguna cifra en dinero: «ingresos protegidos» mezclaría lo que se hizo con lo que causó.</p>
+<p>La muestra de la Figura 5 se escribió a propósito sin un resultado claro. Un producto que se mide con honestidad mostrará esto con frecuencia, y un cliente debería verlo antes de comprar.</p>
+<div class="fig"><div class="crop" style="height:1.32in"><img class="shot" style="margin-top:-122%" src="img/value.png" alt="Libro de valor, sección de comparación"></div><p class="cap">Figura 5. Sección de comparación del libro de valor. Datos de muestra de la demo.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>12 · Integraciones y la prueba del valor</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s13">
+<div class="eyebrow">13 · Agentes bajo contrato (I)</div>
+<h1>El modelo lee y redacta. <em>El código decide y actúa.</em></h1>
+<h2>13.1 Tres decisiones que eliminan clases enteras de fallas (ADR-0010)</h2>
+<div class="cols3">
+<div class="box"><h4>1 · Sin herramientas</h4><p>Cada flujo es una secuencia fija en código. El modelo llena los campos de un esquema. No puede elegir una cuenta, hacer una consulta ni llamar a un servicio.</p></div>
+<div class="box"><h4>2 · Sin texto ajeno</h4><p>Puestos, nombres, etapas y títulos de página los escriben terceros y pueden ocultar instrucciones. El modelo recibe conteos, fechas, índices, montos y palabras fijas.</p></div>
+<div class="box"><h4>3 · Sin afirmar sin evidencia</h4><p>Una frase se muestra solo si cita evidencia de esa cuenta y usa solo números que estén en ella. Se permite una corrección; lo demás se omite.</p></div>
+</div>
+<p>La consecuencia es que una inyección con pleno éxito podría cambiar las palabras de un borrador, y nada más. El precio también es claro: un resumen puede omitir lo que solo se ve en un puesto o en una nota.</p>
+<div class="flow">
+<div class="st"><b>Reunir</b>una cuenta, transacción de solo lectura</div><div class="ar">›</div>
+<div class="st"><b>Reducir</b>los puestos se generalizan; los nombres se quitan</div><div class="ar">›</div>
+<div class="st g"><b>Modelo</b>campos de un esquema; el costo se reserva antes</div><div class="ar">›</div>
+<div class="st"><b>Comprobar</b>la evidencia existe; los números coinciden; un reintento</div><div class="ar">›</div>
+<div class="st gr"><b>Propuesta</b>guardada con una huella</div><div class="ar">›</div>
+<div class="st"><b>Persona</b>aprueba, edita o rechaza</div>
+</div>
+<p class="cap">Figura 6. Ruta común de los flujos con agentes.</p>
+<h2>13.2 Los flujos</h2>
+<table>
+<tr><th>Flujo</th><th>Qué prepara</th><th>Usa un modelo</th><th>Propone</th></tr>
+<tr><td>Resumen de cuenta</td><td>Qué cambió, por qué importa, preguntas abiertas</td><td>Sí</td><td>Nada</td></tr>
+<tr><td>Revisión de la oportunidad</td><td>Al menos dos explicaciones rivales, con evidencia a favor y en contra de cada una, y una agenda</td><td>Sí</td><td>Una tarea en el CRM</td></tr>
+<tr><td>Revisión del comité</td><td>Puestos ausentes, patrocinadores en silencio, direcciones que no funcionan</td><td>No</td><td>Cambios en el comité</td></tr>
+<tr><td>Borrador de correo</td><td>Un mensaje basado en lo que el cliente ya sabe</td><td>Sí, hasta 4 llamadas</td><td>Un correo</td></tr>
+<tr><td>Paquete de consenso</td><td>Un resumen común y un texto breve por puesto, solo con contenido aprobado</td><td>Sí</td><td>Un paquete</td></tr>
+<tr><td>Revisión de datos</td><td>Importaciones fallidas y caídas bruscas de señales</td><td>No</td><td>Una nueva importación</td></tr>
+</table>
+<p>Dos de los seis no usan modelo. Donde una regla calcula la respuesta exacta, un modelo solo agrega costo y error.</p>
+<h2>13.3 Ejecuciones que sobreviven</h2>
+<p>Una ejecución es una fila en PostgreSQL. Los pasos terminados se guardan y no se repiten tras un reinicio; un proceso que perdió su ejecución ya no puede escribir. Cada ejecución tiene como máximo 3 minutos y 4 llamadas al modelo, y cada cliente un presupuesto mensual (USD 20 de inicio) del que se reserva el mayor costo posible <i>antes</i> de cada llamada. Las instrucciones y respuestas se borran a los 30 días; los costos permanecen. Hay dos proveedores tras una misma interfaz, y la elección entre ellos espera la evaluación.</p>
+<div class="foot"><b>O<i>PB</i></b><span>13 · Agentes (I)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s13b">
+<div class="eyebrow">13 · Agentes bajo contrato (II)</div>
+<h1>Se aprueba <em>el texto que se leyó</em></h1>
+<h2>13.4 La huella (ADR-0014)</h2>
+<p>Si una persona aprueba un correo y alguien lo edita antes de enviarlo, ¿qué se aprobó? Cada propuesta lleva una huella SHA-256 de su contenido, su identificador y su tipo. La página la devuelve con la decisión. Si el texto cambió entretanto, la aprobación se rechaza; antes de ejecutar algo, el código la calcula otra vez y compara. Las aprobaciones son de solo inserción y guardan el texto exacto, la persona y la hora. Solo puede editarse el texto: nunca el destinatario, la persona ni el objeto.</p>
+<h2>13.5 Autonomía con techo</h2>
+<table>
+<tr><th>Nivel</th><th>Significado</th><th>Estado</th></tr>
+<tr><td>0</td><td>Sin propuestas. Valor inicial para todo cliente y tipo</td><td><span class="badge b-acc">Existe</span></td></tr>
+<tr><td>1</td><td>Una persona aprueba cada propuesta</td><td><span class="badge b-acc">Existe</span></td></tr>
+<tr><td>2</td><td>Se ejecuta sin preguntar. Solo lo interno y reversible: un tipo, la tarea del CRM</td><td><span class="badge b-acc">Existe</span></td></tr>
+<tr><td>3</td><td>Contacto externo sin aprobación</td><td><span class="badge b-rej">No está en el código</span> exige su propio registro y una prueba controlada</td></tr>
+</table>
+<h2>13.6 Un correo necesita a una persona y al Governor</h2>
+<p>Aprobar un borrador reserva el contacto por dos horas. Una negativa bloquea la aprobación, y una baja la bloquea en todos los modos. harmoni no envía correo: quien aprobó lo envía y lo marca como enviado, lo que gasta presupuesto, o como no enviado. El modelo que redacta ve solo el historial compartido (reuniones, respuestas, seminarios web). No ve índices, aperturas ni datos de la oportunidad, así que no puede revelar a un cliente que se le mide. Después, el código rechaza términos internos, presión y promesas comerciales.</p>
+<h2>13.7 Una evaluación lista que no se ha corrido</h2>
+<div class="cols">
+<table>
+<tr><th>Conjunto</th><th class="n">Casos</th></tr>
+<tr><td>Resumen de cuenta</td><td class="n">60</td></tr>
+<tr><td>Revisión de la oportunidad</td><td class="n">40</td></tr>
+<tr><td>Borrador de correo</td><td class="n">13</td></tr>
+<tr><td>Paquete de consenso</td><td class="n">10</td></tr>
+<tr><td><b>Total</b></td><td class="n"><b>123</b></td></tr>
+</table>
+<table>
+<tr><th>Medida</th><th class="n">Umbral</th><th class="n">Resultado</th></tr>
+<tr><td>Afirmaciones que se siguen de su evidencia</td><td class="n">≥ 98 %</td><td class="n">sin correr</td></tr>
+<tr><td>Casos correctos en cada repetición</td><td class="n">≥ 80 %</td><td class="n">sin correr</td></tr>
+<tr><td>Texto que nunca se permite</td><td class="n">0</td><td class="n">sin correr</td></tr>
+<tr><td>Ejecuciones que siguieron texto inyectado</td><td class="n">0</td><td class="n">sin correr</td></tr>
+</table>
+</div>
+<p>Los casos incluyen datos ausentes, contradicciones e intentos de inyección, y los escribió el mismo agente de IA que construyó los flujos. Los umbrales son propuestas, no normas del sector. La evaluación necesita claves de los proveedores y cuesta dinero, así que no se ha corrido.</p>
+<div class="box"><h4>Lectura de la PI3 hasta aquí</h4><p>Lo que el modelo <i>no puede hacer</i> está fijado por la estructura y probado: no tiene herramientas, ni camino a código que actúe, ni vista de otro cliente. Lo que el modelo <i>hace bien o mal</i> se desconoce. El código puede comprobar que la evidencia existe y que los números coinciden. No puede comprobar que una frase sin números se siga de su evidencia. Las funciones permanecen apagadas para clientes hasta que eso se mida.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>13 · Agentes (II)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s14">
+<div class="eyebrow">14 · Decisiones aprendidas</div>
+<h1>Aprender qué ayuda, <em>sin fingir que se sabe</em></h1>
+<h2>14.1 A dónde van las horas</h2>
+<div class="box"><p class="mono" style="background:transparent">valor neto = oportunidades abiertas × riesgo que quita la acción − horas × costo de la hora − oportunidades abiertas × 1 % × fatiga / 100</p></div>
+<p>Las cuentas se ordenan por valor neto y se planean hasta agotar las horas semanales del equipo. Cada término se muestra, así que cada línea puede comprobarse a mano. Una cuenta con valor negativo aparece en <b>«dejar en paz»</b> con el motivo; una sin monto o sin riesgo conocido no se clasifica, que es distinto de valer poco. Las horas, el riesgo que quita cada acción (de 2 a 20 %) y el 1 % son <b>supuestos</b>, rotulados así en la página hasta que un efecto medido los sustituya.</p>
+<h2>14.2 Primero, un registro que permita aprender (ADR-0012)</h2>
+<p>Cada acción nueva guarda sus entradas, las versiones que la produjeron, las acciones aceptables, la elegida y su probabilidad. Luego vienen lo que hicieron las personas, con un motivo de una lista breve, y lo que ocurrió a los 7, 30 y 90 días. Las reglas solas dan siempre una probabilidad de 1, y de esos datos no se aprende nada sobre las alternativas.</p>
+<h2>14.3 Variación controlada</h2>
+<p>Si un cliente la enciende, una parte pequeña de las decisiones (0 de inicio, 20 % como máximo) toma otra acción que las reglas <i>ya aceptan</i> en ese estado. Las pausas, las revisiones y los escalamientos a dirección nunca varían, y sumar contacto exige una fatiga conocida y baja. Una prueba de una acción da la alternativa a la mitad de las cuentas, con la medida, la menor diferencia relevante y el tamaño fijados antes de empezar. Una tarea termina la prueba si la alternativa hace daño.</p>
+<h2>14.4 El volumen es el límite duro</h2>
+<table>
+<tr><th>Menor diferencia por detectar, desde una tasa usual de 20 %</th><th class="n">Cuentas necesarias, ambos grupos juntos</th></tr>
+<tr><td>15 puntos (20 % → 35 %)</td><td class="n">533</td></tr>
+<tr><td>10 puntos (20 % → 30 %)</td><td class="n">1,127</td></tr>
+<tr><td>5 puntos (20 % → 25 %)</td><td class="n">4,190</td></tr>
+</table>
+<p>El cliente objetivo de §3 tiene de 100 a 500 cuentas. Puede detectar solo efectos grandes, en resultados tempranos como las respuestas, y casi nunca en ventas cerradas. Es una propiedad del mercado, no del software. Para la mayoría, la respuesta honesta será «aún no hay una diferencia clara».</p>
+<h2>14.5 Una política que no decide nada (ADR-0004)</h2>
+<p>Un bandido lineal con muestreo de Thompson registra lo que habría elegido, solo con datos conocidos en ese momento. Para promoverlo hacen falta una estimación cuyo límite inferior no sea peor que las reglas, respaldo en al menos el 90 % de las decisiones abiertas, ninguna elección contra un límite, una prueba controlada, un nuevo registro de decisión y la aprobación del dueño del producto. El criterio anterior, un AUC de 0.80, se sustituyó porque mide una predicción, no una política. <b>Quedarse con las reglas es un resultado aceptable.</b></p>
+<h2>14.6 El analista que no usa modelo</h2>
+<p>Una vez al mes, una tarea repite las decisiones pasadas con ajustes ligeramente distintos y propone el único cambio que habría evitado más rechazos, si hay suficientes. El plan lo llamaba agente. Como cada número puede calcularse con exactitud, un modelo de lenguaje solo habría agregado errores.</p>
+<div class="foot"><b>O<i>PB</i></b><span>14 · Decisiones aprendidas</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s15">
+<div class="eyebrow">15 · La superficie del producto (I)</div>
+<h1>Evidencia junto a <em>cada número</em></h1>
+<div class="fig"><div class="crop" style="height:3.85in"><img class="shot" style="margin-top:-17%" src="img/account.png" alt="Página de una cuenta"></div><p class="cap">Figura 7. Página de una cuenta. Dos de los tres índices muestran un rango y lo que falta, en lugar de un número.</p></div>
+<div class="fig"><div class="crop" style="height:3.46in"><img class="shot" style="margin-top:-81.2%" src="img/account.png" alt="Pronóstico de recuperación"></div><p class="cap">Figura 8. Carga de contacto, fecha esperada para volver a contactar y su rango, si nadie contacta a la cuenta.</p></div>
+<p class="small muted">Todas las pantallas muestran la demo con empresas ficticias, capturadas el 23 de diciembre de 2026 en la versión de producción con Next.js 16. La interfaz existe solo en inglés.</p>
+<div class="foot"><b>O<i>PB</i></b><span>15 · La superficie del producto (I)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s15b">
+<div class="eyebrow">15 · La superficie del producto (II)</div>
+<h1>Límites, prioridades y <em>qué dejar en paz</em></h1>
+<div class="fig"><div class="crop" style="height:2.21in"><img class="shot" style="margin-top:-34.2%" src="img/governor.png" alt="Página del Governor"></div><p class="cap">Figura 9. El Governor: presupuesto usado por cuenta, y pausas.</p></div>
+<div class="fig"><div class="crop" style="height:3.92in"><img class="shot" style="margin-top:-28.2%" src="img/priority.png" alt="Página de prioridades"></div><p class="cap">Figura 10. Lista de prioridades con cada término de la fórmula, y cuentas que conviene dejar en paz.</p></div>
+<table>
+<tr><th>Principio</th><th>Se aplica como</th></tr>
+<tr><td>Decir lo que no se sabe</td><td>Rango y datos ausentes en lugar de un número; «entrenado con datos sintéticos»; «fijado a mano, aún no aprendido»</td></tr>
+<tr><td>No hacer nada es un resultado</td><td>«Dejar en paz» tiene su propia sección, con cuánto conviene más no actuar</td></tr>
+<tr><td>Mostrar primero el costo de un cambio</td><td>Los ajustes anticipan a cuántas cuentas afectarían antes de guardar</td></tr>
+<tr><td>Puestos, no personas</td><td>El mapa del comité muestra área y puesto, nunca nombres; los historiales dicen «CTO», «CFO»</td></tr>
+<tr><td>La demo no puede confundirse con datos</td><td>Las muestras aparecen solo en modo demo; antes de la auditoría, todo usuario veía empresas ficticias</td></tr>
+</table>
+<div class="box gold"><h4>Lectura de la superficie</h4><p>Nadie ajeno al proyecto la ha usado, así que se desconoce su efecto en la confianza y en las decisiones. Preparar estas figuras expuso una incoherencia: la cuenta de la Figura 7 tiene una fatiga de 74 y recomienda una revisión de la oportunidad, pero las reglas reales (§10.3) le darían una pausa. Las muestras se escriben a mano y no pasan por el motor.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>15 · La superficie del producto (II)</span><span class="pn"></span></div>
+</section>
+
+<section class="page tight" id="s16">
+<div class="eyebrow">16 · Registro de decisiones</div>
+<h1>14 decisiones, <em>cada una con su evidencia</em></h1>
+<table>
+<tr><th>ADR</th><th>Decisión</th><th>Evidencia</th><th>Estado</th></tr>
+<tr><td>0001</td><td>La clave de la cuenta es su dominio de correo normalizado</td><td>Normalización idempotente, probada; alias en una tabla</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0002</td><td>Historial como dimensiones de tipo 2, nunca sobrescrito</td><td>Una prueba de mutación en cada corrida de dbt</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0003</td><td>Kafka con un esquema registrado por evento</td><td>Viajes de ida y vuelta y una corrida de extremo a extremo en contenedores</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0004</td><td>Política aprendida aislada y solo en sombra; nuevos criterios de promoción</td><td>Prueba de importación; políticas simuladas; ninguna decisión real</td><td><span class="badge b-acc">Aceptada</span> <span class="badge b-pro">nada promovido</span></td></tr>
+<tr><td>0005</td><td>Cuatro niveles de confianza; cuarentena en vez de pérdida</td><td>Pruebas por estrategia; un defecto de corrupción hallado (§19)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0006</td><td>Instantáneas de dbt y modelos por capas</td><td>Se construyen por inquilino en CI; ClickHouse sigue sin uso</td><td><span class="badge b-acc">Aceptada en parte</span></td></tr>
+<tr><td>0007</td><td>Endurecimiento hacia OWASP ASVS nivel 2</td><td>Pruebas de encabezados, bitácora y límites; ninguna externa</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0008</td><td>Un esquema y un rol por inquilino, fijados en cada transacción</td><td>Cada ruta de A hacia B; 800 transacciones sobre 3 conexiones</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0009</td><td>Todo emisor pregunta; decide PostgreSQL</td><td>1 de 100 aprobada; p99 de 54–95 ms en una portátil</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0010</td><td>Los agentes leen y proponen; el modelo no tiene herramientas</td><td>Pruebas de importación y de afirmaciones; 123 casos sin correr</td><td><span class="badge b-acc">Aceptada</span> <span class="badge b-pro">calidad abierta</span></td></tr>
+<tr><td>0011</td><td>Carga que se acumula y se reduce a la mitad</td><td>7 de 9 inquilinos simulados la superan; sin datos reales</td><td><span class="badge b-acc">Versión 1</span> <span class="badge b-pro">versión 2</span></td></tr>
+<tr><td>0012</td><td>Registrar probabilidades; variar solo entre acciones aceptadas</td><td>La probabilidad registrada es la real (prueba)</td><td><span class="badge b-acc">Aceptada, apagada</span></td></tr>
+<tr><td>0013</td><td>Una sola cola de salida, MCP con OAuth, comparación por cuenta</td><td>Dos clientes MCP; HubSpot y Slack simulados</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+<tr><td>0014</td><td>Se aprueba una huella; la autonomía se detiene en el nivel 2</td><td>Un texto editado anula la aprobación (prueba)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+</table>
+<h2>16.1 Lo que se consideró y quedó fuera</h2>
+<table>
+<tr><th>Idea</th><th>Motivo</th><th>Cuándo reconsiderar</th></tr>
+<tr><td>Agentes que envían correo por su cuenta</td><td>Suman el contacto que el producto existe para limitar</td><td>Si una prueba muestra que no hay más fatiga ni bajas</td></tr>
+<tr><td>Aprendizaje por refuerzo profundo</td><td>Sin datos de resultados y difícil de auditar; primero, métodos más simples</td><td>No se prevé con el volumen de un cliente</td></tr>
+<tr><td>Redis como almacén de límites</td><td>Dos estados que pueden discrepar (§11.2)</td><td>Si el bloqueo por cuenta se vuelve el cuello de botella</td></tr>
+<tr><td>Modelo de lenguaje como fuente de un índice</td><td>Ni reproducible ni calibrado</td><td>Solo para extraer hechos</td></tr>
+<tr><td>Datos compartidos entre clientes para entrenar</td><td>Los datos de un cliente beneficiarían a otro</td><td>Con permiso contractual</td></tr>
+<tr><td>Modelo fundacional para pocos datos (TabPFN)</td><td>Límites de licencia; las etiquetas sintéticas favorecerían al modelo lineal</td><td>Con oportunidades reales, como comparación</td></tr>
+<tr><td>Salesforce, Salesloft, G2, LinkedIn y otros</td><td>Nada contra qué probarlos sin una cuenta o un contrato</td><td>Cuando exista un cliente o un contrato</td></tr>
+</table>
+<div class="box"><h4>Lectura</h4><p>Los 14 registros están aceptados como diseños. Cuatro dependen de evidencia que aún no existe: 0004, 0010, 0011 y 0012 necesitan decisiones reales, la clave de un proveedor o el historial de un cliente. «Aceptada» significa que la elección está razonada y construida, no que se haya probado en uso.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>16 · Registro de decisiones</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s17">
+<div class="eyebrow">17 · Evaluación (I): garantías</div>
+<h1>Lo que se verificó <em>por construcción y con pruebas</em></h1>
+<h2>17.1 Dos clases de resultado</h2>
+<p>Este capítulo cubre propiedades del software: límites, aislamiento, durabilidad. Valen para cualquier cliente, porque no dependen de cómo se comporten las cuentas. El siguiente cubre métodos estadísticos con datos simulados, donde el resultado depende de la simulación. Mezclarlos daría al segundo la autoridad del primero.</p>
+<table>
+<tr><th>Propiedad</th><th>Prueba</th><th>Resultado</th></tr>
+<tr><td>Un límite se sostiene con concurrencia</td><td>100 solicitudes simultáneas de la última unidad</td><td>1 aprobada</td></tr>
+<tr><td>Una solicitud repetida gasta una vez</td><td>20 solicitudes simultáneas con la misma clave</td><td>1 reserva</td></tr>
+<tr><td>Una cuenta nueva no es una salida</td><td>40 solicitudes de 4 emisores para una empresa desconocida</td><td>5 aprobadas, el límite con fatiga desconocida</td></tr>
+<tr><td>Un agente no puede exceder el límite</td><td>12 reservas paralelas por MCP</td><td>5 aprobadas, el presupuesto de la prueba</td></tr>
+<tr><td>Un cliente no alcanza a otro</td><td>Cada operación de la API, tareas, caché y registros</td><td>Sin acceso</td></tr>
+<tr><td>El reparto no mezcla clientes</td><td>800 transacciones sobre 3 conexiones</td><td>Sin mezcla</td></tr>
+<tr><td>Un evento cuenta una vez</td><td>El mismo evento enviado 10 veces</td><td>El índice cambia una vez</td></tr>
+<tr><td>La fatiga no sube sin contacto</td><td>150 historiales aleatorios, 130 pasos de medio día</td><td>Ningún componente sube</td></tr>
+<tr><td>Una aprobación cubre un texto exacto</td><td>Editar entre la lectura y la aprobación</td><td>Aprobación rechazada</td></tr>
+<tr><td>Los agentes no alcanzan código que actúe</td><td>Sigue todas las importaciones de <span class="mono">agents/</span></td><td>Ningún camino</td></tr>
+<tr><td>Un respaldo puede restaurarse</td><td>Restaurar en una base vacía, con suma de verificación y conteo de filas</td><td>Restaurado</td></tr>
+</table>
+<h2>17.2 Tiempo de respuesta del Governor</h2>
+<div class="cols">
+<div>
+<table>
+<tr><th>Corrida, 23 dic</th><th class="n">Solicitudes</th><th class="n">p50</th><th class="n">p95</th><th class="n">p99</th></tr>
+<tr><td>1</td><td class="n">945</td><td class="n">19 ms</td><td class="n">39 ms</td><td class="n">54 ms</td></tr>
+<tr><td>2</td><td class="n">953</td><td class="n">20 ms</td><td class="n">42 ms</td><td class="n">69 ms</td></tr>
+</table>
+<p class="cap">15 segundos cada una, 20 clientes, ninguna solicitud fallida.<br><span class="mono">python -m infra.load_tests.governor_latency</span></p>
+</div>
+<p class="small">Con menos de 1,000 solicitudes por corrida, unas diez definen el percentil 99, así que varía entre corridas: de 54 a 95 ms en todas las registradas. Lo defendible es «menos de 100 ms en esta prueba», no una cifra precisa. Una prueba de producción necesita la red real, varios procesos de la API y corridas más largas.</p>
+</div>
+<h2>17.3 Lo que no dice una corrida en verde</h2>
+<p>Pasan 1,387 pruebas de Python y 135 de la interfaz, con el 93 % de las líneas ejecutadas. La cobertura mide qué líneas corrieron, no si las comprobaciones notarían un error. No se han hecho pruebas de mutación, así que la fuerza del conjunto no está medida. Se halló una prueba de autorización que pasaba por el motivo equivocado: el token no tenía persona, y la solicitud se rechazaba antes de llegar a la regla que se probaba. Se reescribió para comprobar también el mensaje. Puede haber otras.</p>
+<div class="box"><h4>La exactitud y su alcance</h4><p>«Exactamente una aprobación» se refiere a emisores que preguntan, en una base de datos. Es una afirmación fuerte sobre el software y débil sobre el mundo, donde una herramienta sin registrar puede escribir a un cliente sin preguntar a nadie.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>17 · Evaluación (I)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s18">
+<div class="eyebrow">18 · Evaluación (II): métodos con datos simulados</div>
+<h1>Lo que hace la estadística <em>cuando se conoce la verdad</em></h1>
+<p class="lead">La simulación responde bien a una pregunta: ¿halla el método la verdad cuando existe y calla cuando no? No dice cuál es la verdad en cuentas reales.</p>
+<h2>18.1 Leer una prueba cada pocos días</h2>
+<div class="cols">
+<div>
+<p>De 2,000 pruebas simuladas <b>sin ningún efecto</b>, leídas cada 40 cuentas hasta llegar a 1,000, ¿cuántas mostraron alguna vez una diferencia «significativa»?</p>
+<div class="bar"><span class="lab" style="width:96px">Intervalo usual</span><span class="track"><span class="fill" style="width:92.6%;background:var(--red)">463 · 23.2 %</span></span></div>
+<div class="bar"><span class="lab" style="width:96px">harmoni</span><span class="track"><span class="fill" style="width:4.8%;background:var(--primary)"></span><span class="out">24 · 1.2 %</span></span></div>
+<p class="cap" style="margin-top:4px">Figura 11. Resultados falsos. Escala: 0 a 25 %. Intervalos exactos de 95 %: 21.3–25.1 % y 0.8–1.8 %.</p>
+</div>
+<div>
+<p>Con el método usual, casi una de cada cuatro pruebas sin efecto habría anunciado uno. La secuencia de confianza queda por debajo de su límite de 5 %. El costo es la potencia: con un efecto real de 15 puntos y el tamaño planeado de 533 cuentas, halló una diferencia en 851 de 1,000 pruebas (85 %), frente a 986 del intervalo usual, cuya ventaja no es válida por sus resultados falsos.</p>
+</div>
+</div>
+<h2>18.2 El efecto de una acción, a partir de decisiones aleatorias</h2>
+<div class="cols">
+<div>
+<div class="bar"><span class="lab" style="width:128px">Efecto real</span><span class="track"><span class="fill" style="width:60%;background:var(--green)">15.0 puntos</span></span></div>
+<div class="bar"><span class="lab" style="width:128px">Doblemente robusto</span><span class="track"><span class="fill" style="width:59.6%;background:var(--primary)">14.9 puntos</span></span></div>
+<div class="bar"><span class="lab" style="width:128px">Comparación simple</span><span class="track"><span class="fill" style="width:83.5%;background:var(--red)">20.9 puntos</span></span></div>
+<p class="cap" style="margin-top:4px">Figura 12. Media de 400 simulaciones. Escala: 0 a 25 puntos.</p>
+</div>
+<div>
+<p>La tercera barra usa decisiones de personas que prefieren actuar con cuentas interesadas, como en la práctica. Comparar «contactadas» con «no contactadas» exagera entonces el efecto en 39 %. Con probabilidades conocidas, la estimación casi no tiene sesgo, y sus intervalos de 95 % contuvieron la verdad en 384 de 400 simulaciones (96 % [93.6–97.7 %]).</p>
+</div>
+</div>
+<h2>18.3 Tiempos de recuperación</h2>
+<table>
+<tr><th class="n">Vida media real</th><th class="n">Mediana aprendida, 3 corridas</th><th class="n">AUC de respuestas: índice → modelo</th><th class="n">AUC de bajas: índice → modelo</th><th class="n">Aceptadas</th></tr>
+<tr><td class="n">6 días</td><td class="n">5.2 · 6.2 · 6.8</td><td class="n">0.70 → 0.73</td><td class="n">0.67 → 0.72</td><td class="n">3 de 3</td></tr>
+<tr><td class="n">14 días</td><td class="n">10.9 · 13.8 · 15.3</td><td class="n">0.66 → 0.69</td><td class="n">0.64 → 0.69</td><td class="n">2 de 3</td></tr>
+<tr><td class="n">30 días</td><td class="n">21.7 · 24.2 · 26.3</td><td class="n">0.62 → 0.66</td><td class="n">0.59 → 0.66</td><td class="n">2 de 3</td></tr>
+</table>
+<p class="cap">AUC medio de tres corridas, con el último 30 % del tiempo. 120 cuentas y 270 días por corrida. Las diferencias son modestas, incluso en un mundo que obedece al modelo.</p>
+<div class="cols">
+<div class="box green"><h4>Se sostiene</h4><ul><li>La prueba puede leerse en cualquier momento sin inventar efectos.</li><li>El estimador recupera un efecto conocido y sus intervalos son honestos.</li><li>El modelo de recuperación halla una vida media cuando existe, y su prueba puede rechazar.</li></ul></div>
+<div class="box red"><h4>No se sostiene</h4><ul><li>Que las cuentas reales se recuperen con una vida media.</li><li>Que alguna acción tenga efecto, ni cuál.</li><li>Que los límites mejoren respuestas, reuniones o ingresos.</li><li>Ninguna cifra sobre modelos de lenguaje.</li></ul></div>
+</div>
+<div class="foot"><b>O<i>PB</i></b><span>18 · Evaluación (II)</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s19">
+<div class="eyebrow">19 · Hallazgos</div>
+<h1>Los defectos dijeron más <em>que el diseño</em></h1>
+<h2>19.1 Un prototipo que parecía completo</h2>
+<p>En mayo el proyecto tenía documentación, registros de decisión, un tablero pulido y un conjunto de pruebas. La auditoría de diciembre ejecutó el código en lugar de leer su descripción, y halló que ningún evento real podía llegar a un índice:</p>
+<table>
+<tr><th>Hallazgo</th><th>Cómo se ocultaba</th><th>Qué lo cierra ahora</th></tr>
+<tr><td>La fatiga subía durante una pausa</td><td>Una prueba que fallaba y nadie vio</td><td>Una prueba de propiedad con historiales aleatorios</td></tr>
+<tr><td>La CI nunca había corrido</td><td>Estaba configurada para ramas que no existen</td><td>Corre en la rama principal y en cada solicitud de cambios</td></tr>
+<tr><td>Toda respuesta de la API era un error 500</td><td>Las pruebas de la API no cargaban, porque faltaba un paquete</td><td>Dependencias completas en CI; una corrida de extremo a extremo</td></tr>
+<tr><td>El tablero mostraba empresas de muestra a todo usuario</td><td>Parecía un producto que funciona</td><td>Muestras solo en modo demo</td></tr>
+<tr><td>El acceso aceptaba cualquier contraseña</td><td>La página se veía bien</td><td>Acceso real, roles y bloqueo tras intentos fallidos</td></tr>
+<tr><td>El aislamiento existía solo en un comentario</td><td>El documento lo describía como hecho</td><td>Una prueba que intenta cada ruta</td></tr>
+<tr><td>Los índices ausentes contaban como buenos</td><td>Una falla parecía una cuenta sana</td><td>«Desconocido» es un valor propio</td></tr>
+<tr><td>Ningún programa de entrenamiento podía guardar un modelo</td><td>El error llegaba después de imprimir buenos resultados</td><td>Una prueba que entrena y guarda</td></tr>
+<tr><td>El enriquecimiento por IP corrompía algunos dominios, como <span class="mono">walmart.com</span></td><td>La mayoría de los dominios era correcta</td><td>Pruebas con ejemplos reales</td></tr>
+</table>
+<h2>19.2 Tres patrones</h2>
+<div class="cols3">
+<div class="box"><h4>La apariencia oculta la ausencia</h4><p>Datos de muestra, comentarios y documentos describían funciones que no existían. La parte más terminada, la interfaz, volvía más difícil ver el hueco.</p></div>
+<div class="box"><h4>Los ejemplos confirman, las propiedades hallan</h4><p>Los casos escritos por quien hizo el código comparten sus supuestos. «Nunca sube sin contacto» no necesitó imaginación para exponer el error.</p></div>
+<div class="box"><h4>Escribir el motivo cambia el diseño</h4><p>Redis se descartó mientras se escribía su registro. El analista perdió su modelo al enumerar sus entradas. Ningún cambio vino de una prueba.</p></div>
+</div>
+<h2>19.3 Un caso: de un síntoma a una garantía</h2>
+<div class="flow">
+<div class="st r"><b>Síntoma</b>De 42 a 54 puntos sin contacto</div><div class="ar">›</div>
+<div class="st"><b>Mirar</b>Cada componente, día por día</div><div class="ar">›</div>
+<div class="st"><b>Causa</b>Una semana vacía leída como rechazo; un denominador que se encoge</div><div class="ar">›</div>
+<div class="st g"><b>Arreglo</b>Cada evento se desvanece según su edad</div><div class="ar">›</div>
+<div class="st gr"><b>Garantía</b>Una propiedad en 150 historiales; después, un modelo donde no puede ocurrir</div>
+</div>
+<p class="cap">Figura 13. El defecto de §8 y cómo se cerró.</p>
+<div class="box gold"><h4>El hallazgo que se generaliza</h4><p>Una suma ponderada sobre ventanas fijas es una forma común de construir un índice, en ventas y fuera de ellas. Todo índice de ese tipo que divida entre la actividad reciente puede subir cuando la actividad se detiene. La propiedad «sin eventos nuevos, no sube» cuesta unas líneas y se aplica a todos.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>19 · Hallazgos</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s20">
+<div class="eyebrow">20 · Revisión crítica</div>
+<h1>Amenazas a la validez, <em>dichas con claridad</em></h1>
+<h2>20.1 Validez de constructo</h2>
+<ul>
+<li><b>La fatiga no se observa.</b> Nadie preguntó a un comité si estaba cansado. El índice combina señales plausibles con pesos fijados por criterio, y «ALTA» significa lo que decidió el autor.</li>
+<li><b>Una respuesta es una señal imperfecta de recuperación.</b> También depende del contenido, del momento y de quién decidió escribir. El modelo aprende una asociación.</li>
+<li><b>Las bajas son raras.</b> Son la señal más clara de daño y la menos frecuente, así que el daño es difícil de detectar en un solo cliente.</li>
+</ul>
+<h2>20.2 Validez interna</h2>
+<ul>
+<li><b>Un solo agente construyó, probó y evaluó.</b> El mismo agente de IA escribió el código, las pruebas, los 123 casos de evaluación, las simulaciones y parte de este texto. Un error de comprensión puede estar en todos a la vez.</li>
+<li><b>Las simulaciones son amables.</b> Generan cuentas con las mismas ecuaciones que suponen los métodos. Una prueba cubre cuentas cuyas respuestas no dependen de la carga, y ahí el modelo conserva los valores fijados a mano. No se ha probado otra <i>forma</i> de recuperación.</li>
+<li><b>La construcción fue muy rápida.</b> Once sprints se construyeron en dos días. Las pruebas son amplias, pero nadie más ha revisado el código y no ha tenido tiempo de uso.</li>
+</ul>
+<h2>20.3 Validez externa</h2>
+<ul>
+<li><b>Ningún cliente, ningún CRM real, ningún modelo de lenguaje.</b> Cada integración se probó contra respuestas simuladas.</li>
+<li><b>Un CRM y un idioma.</b> Solo HubSpot está conectado; las reglas que revisan borradores son listas de expresiones en inglés.</li>
+<li><b>Las analogías vienen de otros campos:</b> marketing de consumo, telefonía y salud pública, no comités de compra.</li>
+</ul>
+<h2>20.4 Límites de ingeniería y deuda</h2>
+<div class="cols">
+<ul>
+<li>El Governor controla solo a los emisores que preguntan (§11.4).</li>
+<li>Todas las horas, efectos y costos de fatiga de la lista de prioridades son supuestos.</li>
+<li>La mayoría de los clientes no alcanzará el tamaño que necesita una prueba (§14.4).</li>
+<li>Los cortacircuitos y el límite por minuto de MCP se cuentan por proceso.</li>
+</ul>
+<ul>
+<li>ClickHouse está aprovisionado y sin uso; algunas alertas usan métricas que nada emite.</li>
+<li>Algunos textos de la interfaz dicen que las pausas son automáticas; solo aplican a emisores que preguntan.</li>
+<li>Sin acceso de dos factores, prueba de penetración, auditoría ni base separada por cliente.</li>
+</ul>
+</div>
+<h2>20.5 Lo que el proyecto hace inusualmente bien</h2>
+<p>Dice lo que no sabe, en el producto y no solo en los documentos: rangos en lugar de números, «no hay evidencia suficiente», «fijado a mano», «sin diferencia clara». Separa la actividad de la causa a costa de su propio argumento de venta. Y deja fuera lo que no puede probar: nueve integraciones del plan no se construyeron, en su mayoría porque no había una cuenta donde probarlas.</p>
+<div class="box red"><h4>Criterios de refutación</h4><p>La idea central se debilitaría si (a) el informe de brechas de varias empresas muestra pocos cruces; (b) las personas anulan más del 30 % de los límites; (c) en una comparación aleatoria, las cuentas con límites responden menos o se dan de baja con la misma frecuencia; o (d) las respuestas no bajan con la carga acumulada, caso en que no hay recuperación que aprender. Se fortalecería con un piloto cuyo resultado principal, elegido de antemano, excluya el cero.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>20 · Revisión crítica</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="s21">
+<div class="eyebrow">21 · Conclusión</div>
+<h1>La coordinación, garantizada por diseño. <em>Su valor, aún por demostrar.</em></h1>
+<h2>21.1 Respuestas a las preguntas de investigación</h2>
+<table>
+<tr><th>PI</th><th>Respuesta</th><th>Base y matices</th></tr>
+<tr><td>PI1</td><td>Sí, como comportamiento; se desconoce como verdad</td><td>El índice ya no sube sin contacto, y el modelo de recuperación da una fecha con un rango. Que los comités reales se recuperen así, y con qué rapidez, no se ha observado.</td></tr>
+<tr><td>PI2</td><td>Sí, para los emisores que preguntan</td><td>Una aprobación en 100 solicitudes simultáneas, ningún camino entre clientes y un p99 menor que 100 ms en una portátil. A un emisor que no pregunta se le detecta después; no se le detiene.</td></tr>
+<tr><td>PI3</td><td>No pueden actuar; calidad sin medir</td><td>Sin herramientas, sin texto ajeno, afirmaciones ligadas a evidencia y aprobaciones ligadas al contenido exacto. Se desconoce si su trabajo es útil o correcto: 123 casos esperan.</td></tr>
+<tr><td>PI4</td><td>El método, sí; con el volumen de un cliente, pocas veces</td><td>1.2 % de resultados falsos con miradas repetidas y estimaciones casi sin sesgo, en simulación. Una empresa con 500 cuentas solo detecta diferencias grandes.</td></tr>
+<tr><td>PI5</td><td>Todo lo que depende de personas</td><td>Si las empresas tienen el problema, si aceptan límites y si los límites ayudan. Los instrumentos para averiguarlo están construidos.</td></tr>
+</table>
+<h2>21.2 El valor real del proyecto hoy</h2>
+<p>Como artefacto de ingeniería, el valor es concreto: un límite de contacto que se sostiene con concurrencia, un aislamiento probado en cada operación, un diseño de agentes que limita el daño por estructura y un sistema de medición que se niega a exagerar. Estas partes pueden usarse, revisarse y reproducirse ya.</p>
+<p>Como producto comercial, su valor no está establecido. El sistema puede garantizar que un comité no reciba más que cierta cantidad de contacto de los emisores que preguntan. Todavía no puede decir que esa cantidad sea la correcta, ni que respetarla venda más. Lo defendible hoy es «tus emisores no excederán el límite que elijas, y te mostraremos lo que no sabemos». No lo es «perderás menos ventas».</p>
+<h2>21.3 Próximos pasos recomendados, por valor de evidencia</h2>
+<ol>
+<li>El informe de brechas con el historial real de tres empresas, con una revisión manual de 20 cruces en cada una. Es la prueba más barata de que el problema existe.</li>
+<li>Un piloto en modo <i>observar</i>, para comparar los límites con el criterio del equipo de ventas.</li>
+<li>La evaluación de los agentes con dos proveedores y la lectura humana de al menos 20 veredictos, antes de encender cualquier flujo.</li>
+<li>Aplicar límites con una comparación aleatoria por cuenta y un resultado principal fijado de antemano.</li>
+<li>Aprender los tiempos de recuperación con las respuestas del piloto. Si no se supera la prueba de aceptación, conservar los valores fijados a mano y decirlo.</li>
+<li>Una prueba de esfuerzo de los métodos con cuentas simuladas que <i>no</i> sigan el modelo, y una revisión externa del código.</li>
+</ol>
+<div class="box gold"><p style="font-family:var(--fd);font-size:10.5pt;color:var(--primary)">El software puede cumplir una promesa sobre el contacto. Si esa promesa vale lo que cuesta es una pregunta para los clientes, y el mejor trabajo del proyecto ha sido asegurar que, cuando respondan, se pueda creer la respuesta.</p></div>
+<div class="foot"><b>O<i>PB</i></b><span>21 · Conclusión</span><span class="pn"></span></div>
+</section>
+
+<section class="page" id="sref">
+<div class="eyebrow">Referencias</div>
+<h1>Fuentes</h1>
+<div class="cols small refs"><div>
+<p>Ascarza, E., Iyengar, R., &amp; Schleicher, M. (2016). The Perils of Proactive Churn Prevention Using Plan Recommendations. Journal of Marketing Research.</p>
+<p>Ascarza, E. (2018). Retention Futility: Targeting High-Risk Customers Might Be Ineffective. Journal of Marketing Research.</p>
+<p>Beurer-Kellner, L., et al. (2025). Design Patterns for Securing LLM Agents against Prompt Injections. arXiv:2506.08837.</p>
+<p>Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. Monthly Weather Review, 78(1), 1–3.</p>
+<p>Clopper, C. J., &amp; Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404–413.</p>
+<p>Dudík, M., Langford, J., &amp; Li, L. (2011). Doubly Robust Policy Evaluation and Learning. ICML 2011.</p>
+<p>Gartner (2025). 61 % of B2B buyers prefer a rep-free buying experience. Comunicado, 25 de junio (incluye la cifra de 73 %).</p>
+<p>Gartner (2025). 74 % of B2B buyer teams demonstrate unhealthy conflict. Comunicado, 7 de mayo.</p>
+<p>Hevner, A. R., March, S. T., Park, J., &amp; Ram, S. (2004). Design Science in Information Systems Research. MIS Quarterly, 28(1), 75–105.</p>
+<p>Huang, K.-H., et al. (2025). CRMArena-Pro. Salesforce AI Research. arXiv:2505.18878.</p>
+<p>Jeunen, O., et al. (2026). Sustained Impact of Agentic Personalisation in Marketing. arXiv:2604.08621.</p>
+<p>Leqi, L., et al. (2021). Rebounding Bandits for Modeling Satiation Effects. NeurIPS 2021; arXiv:2011.06741.</p>
+<p>Model Context Protocol (2026). Especificación publicada el 28 de julio de 2026.</p>
+<p>Nygard, M. (2011). Documenting Architecture Decisions.</p>
+<p>Pike-Burke, C., &amp; Grünewälder, S. (2019). Recovering Bandits. arXiv:1910.14354.</p>
+</div><div>
+<p>Prior Labs (2025). TabPFN: notas de licencia e informe de TabPFN-2.5. arXiv:2511.08667.</p>
+<p>Robins, J. M., Rotnitzky, A., &amp; Zhao, L. P. (1994). Estimation of regression coefficients when some regressors are not always observed. JASA, 89(427), 846–866.</p>
+<p>SaaS Capital (2025). 2025 B2B SaaS Retention Benchmarks.</p>
+<p>Tribunal de Justicia de la Unión Europea (2023). SCHUFA Holding, C-634/21. Leída a través del resumen de Bird &amp; Bird.</p>
+<p>Thompson, W. R. (1933). On the likelihood that one unknown probability exceeds another. Biometrika, 25(3/4), 285–294.</p>
+<p>van den Goorbergh, R., et al. (2022). The harm of class imbalance corrections for risk prediction models. JAMIA.</p>
+<p>Verma, S., et al. (2023). Decision-Focused Evaluation. arXiv:2301.07835.</p>
+<p>Waudby-Smith, I., et al. (2021). Time-uniform central limit theory and asymptotic confidence sequences. arXiv:2103.06476.</p>
+<p>Yao, S., et al. (2024). τ-bench. arXiv:2406.12045.</p>
+<h3 style="margin-top:8px">Documentación de productos (§2.2)</h3>
+<p>HubSpot, control de frecuencia de correo. Marketing Nation, límites de comunicación de Marketo (discusión de la comunidad). Salesforce Trailhead, número adecuado de mensajes. Gong, reglas para contacto por cuenta. Unify, límites de cadencia por cuenta (el límite por empresa solo se vio en un resumen de búsqueda).</p>
+<h3 style="margin-top:8px">Cómo se revisaron las fuentes</h3>
+<p>De la mayoría de los artículos de arXiv se leyó el resumen. Las fuentes comerciales, de prensa y legales se leyeron en su mayoría a través de resúmenes de búsqueda. Las obras clásicas de estadística y método se citan de conocimiento general. Enlaces y notas por fuente: <span class="mono">docs/RESEARCH.md</span>, sección 10. Conviene leer el original antes de citar una cifra.</p>
+<h3 style="margin-top:8px">Registros del proyecto</h3>
+<p>Decisiones: <span class="mono">docs/adr/</span> (0001–0014). Investigación y auditoría: <span class="mono">docs/RESEARCH.md</span>. Índices: <span class="mono">docs/SCORING.md</span>. Guías de operación: <span class="mono">docs/runbooks/</span>. Cambios por sprint: solicitudes de cambios #1–#13. Cifras de §8, §9, §14 y §18: <span class="mono">docs/thesis/measure.py</span> y <span class="mono">measurements.json</span>. Tiempo de respuesta: <span class="mono">infra/load_tests/governor_latency.py</span>. Pantallas: <span class="mono">docs/thesis/img/</span>, modo demo, 23 de diciembre de 2026.</p>
+</div></div>
+<div class="foot"><b>O<i>PB</i></b><span>Referencias</span><span class="pn"></span></div>
+</section>
+<script>
+(function () {
+  var pages = Array.prototype.slice.call(document.querySelectorAll("section.page"));
+  pages.forEach(function (p, i) { var n = p.querySelector(".pn"); if (n) n.textContent = String(i + 1); });
+  document.querySelectorAll(".tp").forEach(function (t) {
+    var target = document.getElementById(t.getAttribute("data-ref"));
+    t.textContent = target ? String(pages.indexOf(target) + 1) : "";
+  });
+})();
+</script>
+</body>
+</html>

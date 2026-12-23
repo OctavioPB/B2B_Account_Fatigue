@@ -1,0 +1,430 @@
+{
+ "pause": [
+  {
+   "day": 0,
+   "score": 64.3,
+   "severity": "HIGH"
+  },
+  {
+   "day": 1,
+   "score": 64.1,
+   "severity": "HIGH"
+  },
+  {
+   "day": 2,
+   "score": 63.9,
+   "severity": "HIGH"
+  },
+  {
+   "day": 3,
+   "score": 63.7,
+   "severity": "HIGH"
+  },
+  {
+   "day": 4,
+   "score": 60.5,
+   "severity": "HIGH"
+  },
+  {
+   "day": 5,
+   "score": 51.2,
+   "severity": "MEDIUM"
+  },
+  {
+   "day": 6,
+   "score": 41.8,
+   "severity": "MEDIUM"
+  },
+  {
+   "day": 7,
+   "score": 11.0,
+   "severity": "LOW"
+  },
+  {
+   "day": 8,
+   "score": 10.5,
+   "severity": "LOW"
+  },
+  {
+   "day": 9,
+   "score": 10.1,
+   "severity": "LOW"
+  },
+  {
+   "day": 10,
+   "score": 9.7,
+   "severity": "LOW"
+  },
+  {
+   "day": 11,
+   "score": 9.2,
+   "severity": "LOW"
+  },
+  {
+   "day": 12,
+   "score": 8.8,
+   "severity": "LOW"
+  },
+  {
+   "day": 13,
+   "score": 8.3,
+   "severity": "LOW"
+  },
+  {
+   "day": 14,
+   "score": 7.9,
+   "severity": "LOW"
+  },
+  {
+   "day": 15,
+   "score": 7.5,
+   "severity": "LOW"
+  },
+  {
+   "day": 16,
+   "score": 7.0,
+   "severity": "LOW"
+  },
+  {
+   "day": 17,
+   "score": 6.6,
+   "severity": "LOW"
+  },
+  {
+   "day": 18,
+   "score": 6.2,
+   "severity": "LOW"
+  },
+  {
+   "day": 19,
+   "score": 6.0,
+   "severity": "LOW"
+  },
+  {
+   "day": 20,
+   "score": 5.7,
+   "severity": "LOW"
+  },
+  {
+   "day": 21,
+   "score": 5.5,
+   "severity": "LOW"
+  },
+  {
+   "day": 22,
+   "score": 5.3,
+   "severity": "LOW"
+  },
+  {
+   "day": 23,
+   "score": 5.1,
+   "severity": "LOW"
+  },
+  {
+   "day": 24,
+   "score": 4.9,
+   "severity": "LOW"
+  },
+  {
+   "day": 25,
+   "score": 4.7,
+   "severity": "LOW"
+  },
+  {
+   "day": 26,
+   "score": 4.4,
+   "severity": "LOW"
+  },
+  {
+   "day": 27,
+   "score": 4.2,
+   "severity": "LOW"
+  },
+  {
+   "day": 28,
+   "score": 4.0,
+   "severity": "LOW"
+  },
+  {
+   "day": 29,
+   "score": 4.0,
+   "severity": "LOW"
+  },
+  {
+   "day": 30,
+   "score": 0.0,
+   "severity": "LOW"
+  },
+  {
+   "day": 31,
+   "score": 0.0,
+   "severity": "LOW"
+  }
+ ],
+ "recovery": [
+  {
+   "truth": 6.0,
+   "seed": 0,
+   "learned": {
+    "low": 4.4,
+    "median": 5.2,
+    "high": 6.1
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 3202,
+   "accounts": 120,
+   "replies": 303,
+   "opt_outs": 128,
+   "reply_gain": 0.00721,
+   "reply_gain_low": 0.00271,
+   "opt_out_gain": 0.00323,
+   "coverage": 0.769,
+   "auc": {
+    "current_replies": 0.6912,
+    "current_opt_outs": 0.6748,
+    "model_replies": 0.722,
+    "model_opt_outs": 0.7202
+   },
+   "problems": [],
+   "is_accepted": true
+  },
+  {
+   "truth": 6.0,
+   "seed": 1,
+   "learned": {
+    "low": 5.3,
+    "median": 6.2,
+    "high": 7.1
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 3104,
+   "accounts": 119,
+   "replies": 296,
+   "opt_outs": 120,
+   "reply_gain": 0.00701,
+   "reply_gain_low": 0.00322,
+   "opt_out_gain": 0.00458,
+   "coverage": 0.846,
+   "auc": {
+    "current_replies": 0.7204,
+    "current_opt_outs": 0.7273,
+    "model_replies": 0.7425,
+    "model_opt_outs": 0.747
+   },
+   "problems": [],
+   "is_accepted": true
+  },
+  {
+   "truth": 6.0,
+   "seed": 2,
+   "learned": {
+    "low": 5.6,
+    "median": 6.8,
+    "high": 8.1
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 2952,
+   "accounts": 119,
+   "replies": 314,
+   "opt_outs": 109,
+   "reply_gain": 0.00981,
+   "reply_gain_low": 0.00623,
+   "opt_out_gain": 0.00828,
+   "coverage": 0.782,
+   "auc": {
+    "current_replies": 0.6839,
+    "current_opt_outs": 0.6151,
+    "model_replies": 0.7221,
+    "model_opt_outs": 0.7025
+   },
+   "problems": [],
+   "is_accepted": true
+  },
+  {
+   "truth": 14.0,
+   "seed": 0,
+   "learned": {
+    "low": 9.0,
+    "median": 10.9,
+    "high": 13.4
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 3202,
+   "accounts": 120,
+   "replies": 324,
+   "opt_outs": 107,
+   "reply_gain": 0.00278,
+   "reply_gain_low": -0.00224,
+   "opt_out_gain": 0.00375,
+   "coverage": 0.798,
+   "auc": {
+    "current_replies": 0.6643,
+    "current_opt_outs": 0.6516,
+    "model_replies": 0.6784,
+    "model_opt_outs": 0.6955
+   },
+   "problems": [
+    "replies are not predicted clearly better than by the current score"
+   ],
+   "is_accepted": false
+  },
+  {
+   "truth": 14.0,
+   "seed": 1,
+   "learned": {
+    "low": 11.6,
+    "median": 13.8,
+    "high": 16.3
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 3104,
+   "accounts": 119,
+   "replies": 309,
+   "opt_outs": 85,
+   "reply_gain": 0.00732,
+   "reply_gain_low": 0.00382,
+   "opt_out_gain": 0.00268,
+   "coverage": 0.844,
+   "auc": {
+    "current_replies": 0.6665,
+    "current_opt_outs": 0.6629,
+    "model_replies": 0.6996,
+    "model_opt_outs": 0.6985
+   },
+   "problems": [],
+   "is_accepted": true
+  },
+  {
+   "truth": 14.0,
+   "seed": 2,
+   "learned": {
+    "low": 12.8,
+    "median": 15.3,
+    "high": 18.3
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 2952,
+   "accounts": 119,
+   "replies": 333,
+   "opt_outs": 82,
+   "reply_gain": 0.00888,
+   "reply_gain_low": 0.00525,
+   "opt_out_gain": 0.00409,
+   "coverage": 0.779,
+   "auc": {
+    "current_replies": 0.6507,
+    "current_opt_outs": 0.6079,
+    "model_replies": 0.689,
+    "model_opt_outs": 0.6903
+   },
+   "problems": [],
+   "is_accepted": true
+  },
+  {
+   "truth": 30.0,
+   "seed": 0,
+   "learned": {
+    "low": 17.0,
+    "median": 21.7,
+    "high": 27.8
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 3202,
+   "accounts": 120,
+   "replies": 352,
+   "opt_outs": 88,
+   "reply_gain": 0.00172,
+   "reply_gain_low": -0.00276,
+   "opt_out_gain": 0.00308,
+   "coverage": 0.804,
+   "auc": {
+    "current_replies": 0.6478,
+    "current_opt_outs": 0.6182,
+    "model_replies": 0.6519,
+    "model_opt_outs": 0.6601
+   },
+   "problems": [
+    "replies are not predicted clearly better than by the current score"
+   ],
+   "is_accepted": false
+  },
+  {
+   "truth": 30.0,
+   "seed": 1,
+   "learned": {
+    "low": 20.1,
+    "median": 24.2,
+    "high": 28.9
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 3104,
+   "accounts": 119,
+   "replies": 332,
+   "opt_outs": 66,
+   "reply_gain": 0.01097,
+   "reply_gain_low": 0.00658,
+   "opt_out_gain": 0.00202,
+   "coverage": 0.822,
+   "auc": {
+    "current_replies": 0.6047,
+    "current_opt_outs": 0.6079,
+    "model_replies": 0.6558,
+    "model_opt_outs": 0.6599
+   },
+   "problems": [],
+   "is_accepted": true
+  },
+  {
+   "truth": 30.0,
+   "seed": 2,
+   "learned": {
+    "low": 21.7,
+    "median": 26.3,
+    "high": 32.0
+   },
+   "data_source": "SYNTHETIC",
+   "contacts": 2952,
+   "accounts": 119,
+   "replies": 349,
+   "opt_outs": 66,
+   "reply_gain": 0.00947,
+   "reply_gain_low": 0.00636,
+   "opt_out_gain": 0.00266,
+   "coverage": 0.773,
+   "auc": {
+    "current_replies": 0.6147,
+    "current_opt_outs": 0.5498,
+    "model_replies": 0.6637,
+    "model_opt_outs": 0.6563
+   },
+   "problems": [],
+   "is_accepted": true
+  }
+ ],
+ "no_effect": [
+  24,
+  463,
+  2000
+ ],
+ "effect_15_points": [
+  851,
+  986,
+  1000
+ ],
+ "accounts_needed": {
+  "0.05": 4190,
+  "0.1": 1127,
+  "0.15": 533
+ },
+ "estimate": {
+  "runs": 400,
+  "mean": 0.14899501797599446,
+  "covered": 384,
+  "naive_mean": 0.20872412862413345
+ },
+ "models": {
+  "churn_auc": 0.8232672275641024,
+  "churn_brier": 0.1729364279538278,
+  "intent_auc": 0.8460456235554217
+ }
+}
