@@ -151,6 +151,7 @@ def upgrade() -> None:
             cursor        TEXT,
             records       INTEGER NOT NULL DEFAULT 0,
             window_start  TIMESTAMPTZ NOT NULL,
+            window_end    TIMESTAMPTZ NOT NULL,
             status        TEXT NOT NULL DEFAULT 'RUNNING'
                               CHECK (status IN ('RUNNING', 'DONE', 'FAILED')),
             error         TEXT,

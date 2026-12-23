@@ -1,113 +1,17 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  fetchAccounts,
-  fetchAccountSummary,
-  fetchFatigueScore,
-  fetchIntentScore,
-  fetchNBA,
-  ingestSignal,
-} from "@/lib/api/accounts";
-import { useAuthStore } from "@/lib/store/auth";
-import { DEMO_ACCOUNT_LIST, DEMO_BY_DOMAIN } from "@/lib/demo/data";
+import { fetchAccounts, fetchAccountSummary, fetchCommittee, fetchTimeline } from "@/lib/api/accounts";
+import { DEMO_ACCOUNT_LIST, demoCommittee, demoSummary, demoTimeline } from "@/lib/demo/data";
+import { useLive } from "./useLive";
 
-function useToken(): string {
-  return useAuthStore((s) => s.token) ?? "";
-}
+export const useAccountList = (page = 1, pageSize = 50) =>
+  useLive(["accounts", page, pageSize], (t) => fetchAccounts(t, page, pageSize), () => DEMO_ACCOUNT_LIST);
 
-function useIsDemo(): boolean {
-  return useAuthStore((s) => s.isDemo);
-}
+export const useAccountSummary = (domain: string) =>
+  useLive(["account", domain], (t) => fetchAccountSummary(domain, t), () => demoSummary(domain));
 
-const DEMO_RESOLVED = { isLoading: false, isError: false, error: null } as const;
+export const useTimeline = (domain: string) =>
+  useLive(["timeline", domain], (t) => fetchTimeline(domain, t), () => demoTimeline(domain));
 
-export function useAccountList(page = 1, pageSize = 50) {
-  const token = useToken();
-  const isDemo = useIsDemo();
-  const liveResult = useQuery({
-    queryKey: ["accounts", page, pageSize],
-    queryFn: () => fetchAccounts(token, page, pageSize),
-    enabled: Boolean(token) && !isDemo,
-  });
-  if (isDemo) return { ...DEMO_RESOLVED, data: DEMO_ACCOUNT_LIST };
-  return liveResult;
-}
-
-export function useAccountSummary(domain: string) {
-  const token = useToken();
-  const isDemo = useIsDemo();
-  const liveResult = useQuery({
-    queryKey: ["account", domain],
-    queryFn: () => fetchAccountSummary(domain, token),
-    enabled: Boolean(token) && Boolean(domain) && !isDemo,
-  });
-  if (isDemo) {
-    const entry = DEMO_BY_DOMAIN[domain] ?? Object.values(DEMO_BY_DOMAIN)[0];
-    return { ...DEMO_RESOLVED, data: entry.summary };
-  }
-  return liveResult;
-}
-
-export function useFatigueScore(domain: string) {
-  const token = useToken();
-  const isDemo = useIsDemo();
-  const liveResult = useQuery({
-    queryKey: ["fatigue", domain],
-    queryFn: () => fetchFatigueScore(domain, token),
-    enabled: Boolean(token) && Boolean(domain) && !isDemo,
-  });
-  if (isDemo) {
-    const entry = DEMO_BY_DOMAIN[domain] ?? Object.values(DEMO_BY_DOMAIN)[0];
-    return { ...DEMO_RESOLVED, data: entry.summary.fatigue };
-  }
-  return liveResult;
-}
-
-export function useIntentScore(domain: string) {
-  const token = useToken();
-  const isDemo = useIsDemo();
-  const liveResult = useQuery({
-    queryKey: ["intent", domain],
-    queryFn: () => fetchIntentScore(domain, token),
-    enabled: Boolean(token) && Boolean(domain) && !isDemo,
-  });
-  if (isDemo) {
-    const entry = DEMO_BY_DOMAIN[domain] ?? Object.values(DEMO_BY_DOMAIN)[0];
-    return { ...DEMO_RESOLVED, data: entry.summary.intent };
-  }
-  return liveResult;
-}
-
-export function useNBA(domain: string) {
-  const token = useToken();
-  const isDemo = useIsDemo();
-  const liveResult = useQuery({
-    queryKey: ["nba", domain],
-    queryFn: () => fetchNBA(domain, token),
-    enabled: Boolean(token) && Boolean(domain) && !isDemo,
-  });
-  if (isDemo) {
-    const entry = DEMO_BY_DOMAIN[domain] ?? Object.values(DEMO_BY_DOMAIN)[0];
-    return { ...DEMO_RESOLVED, data: entry.summary.current_nba };
-  }
-  return liveResult;
-}
-
-export function useIngestSignal(domain: string) {
-  const token = useToken();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: Parameters<typeof ingestSignal>[1]) =>
-      ingestSignal(domain, payload, token),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["account", domain] });
-    },
-  });
-}
-
-export function useDemoAccountDetails(domain: string) {
-  const isDemo = useIsDemo();
-  if (!isDemo) return null;
-  return DEMO_BY_DOMAIN[domain] ?? Object.values(DEMO_BY_DOMAIN)[0];
-}
+export const useCommittee = (domain: string) =>
+  useLive(["committee", domain], (t) => fetchCommittee(domain, t), () => demoCommittee(domain));

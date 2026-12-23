@@ -6,7 +6,7 @@
 
 import type { NextBestAction, NBAActionType } from "@/lib/types";
 
-const ACTION_META: Record<
+export const ACTION_META: Record<
   NBAActionType,
   { label: string; description: string; urgency: "low" | "medium" | "high" | "critical" }
 > = {
@@ -25,6 +25,8 @@ const URGENCY_ACCENT: Record<string, string> = {
   medium:   "#C8982A",
   low:      "#27B97C",
 };
+
+const whole = (score: number | null) => (score === null ? "—" : String(Math.round(score)));
 
 interface NBAActionCardProps {
   action: NextBestAction;
@@ -114,9 +116,9 @@ export function NBAActionCard({ action, onDispatch }: NBAActionCardProps) {
           }}
         >
           {[
-            { label: "Fatigue", value: `${Math.round(action.fatigue_score)}` },
-            { label: "Intent", value: `${Math.round(action.intent_score)}` },
-            { label: "Churn", value: `${Math.round(action.churn_probability * 100)}%` },
+            { label: "Fatigue", value: whole(action.fatigue_score) },
+            { label: "Intent", value: whole(action.intent_score) },
+            { label: "Churn", value: action.churn_probability === null ? "—" : `${Math.round(action.churn_probability * 100)}%` },
           ].map(({ label, value }) => (
             <div key={label} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
               <span

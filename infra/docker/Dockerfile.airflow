@@ -14,6 +14,7 @@ RUN pip install --no-cache-dir "apache-airflow==2.9.3" \
     "pydantic-settings>=2.3" "redis>=5.0" "scikit-learn>=1.5"
 
 COPY --chown=airflow:0 identity /opt/harmoni/app/identity
+COPY --chown=airflow:0 ingestion /opt/harmoni/app/ingestion
 COPY --chown=airflow:0 orchestrator /opt/harmoni/app/orchestrator
 COPY --chown=airflow:0 pipelines /opt/harmoni/app/pipelines
 COPY --chown=airflow:0 scoring /opt/harmoni/app/scoring

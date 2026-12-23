@@ -11,6 +11,17 @@ class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  /** The explanation in the response, if it is plain text. */
+  get detail(): string | null {
+    try {
+      const body = JSON.parse(this.message) as { detail?: unknown; error?: unknown };
+      const text = body.detail ?? body.error;
+      return typeof text === "string" ? text : null;
+    } catch {
+      return null;
+    }
+  }
 }
 
 async function request<T>(
@@ -31,6 +42,7 @@ async function request<T>(
     throw new ApiError(res.status, body);
   }
 
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -40,6 +52,12 @@ export const api = {
 
   post: <T>(path: string, body: unknown, token?: string) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body) }, token),
+
+  put: <T>(path: string, body: unknown, token?: string) =>
+    request<T>(path, { method: "PUT", body: JSON.stringify(body) }, token),
+
+  delete: (path: string, token?: string) =>
+    request<void>(path, { method: "DELETE" }, token),
 };
 
 export { ApiError };

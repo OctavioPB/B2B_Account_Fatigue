@@ -39,6 +39,10 @@ def upgrade() -> None:
             scopes            TEXT[] NOT NULL DEFAULT '{}',
             status            TEXT NOT NULL DEFAULT 'ACTIVE'
                                   CHECK (status IN ('ACTIVE', 'NEEDS_RECONNECT', 'DISCONNECTED')),
+            sync_due_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            sync_lease_until  TIMESTAMPTZ,
+            last_synced_at    TIMESTAMPTZ,
+            last_sync_error   TEXT,
             created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             UNIQUE (tenant_id, provider)

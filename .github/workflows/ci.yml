@@ -177,17 +177,17 @@ jobs:
           grep -E "^(API_SECRET_KEY|HARMONI_ADMIN_TOKEN)=" .env >> "$GITHUB_ENV"
 
       - name: Start the system
-        run: docker compose up -d --build --wait --wait-timeout 300 api consumer webhook-worker
+        run: docker compose up -d --build --wait --wait-timeout 300 api consumer webhook-worker crm-sync
 
       - name: Run the Kafka integration tests
-        run: pytest -m integration -v
+        run: pytest ingestion/tests -m integration -v
 
       - name: Send an event and read the result
         run: pytest tests/e2e -m e2e -v
 
       - name: Show logs
         if: failure()
-        run: docker compose logs --tail 80 migrate api consumer webhook-worker
+        run: docker compose logs --tail 80 migrate api consumer webhook-worker crm-sync
 
   container-images:
     name: Containers · Airflow and Dashboard

@@ -36,7 +36,7 @@ from api.middleware.audit import AuditLogMiddleware
 from api.middleware.logging import RequestLoggingMiddleware, configure_logging
 from api.middleware.rate_limit import RateLimitMiddleware
 from api.middleware.security import SecurityHeadersMiddleware, apply_security_headers
-from api.routers import accounts, health, tenants, webhooks
+from api.routers import accounts, connections, health, tenants, webhooks
 from api.signals import KafkaSignalPublisher
 from storage.crypto import EncryptionError
 from storage.tenancy import create_pool
@@ -101,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "health", "description": "Liveness probes"},
             {"name": "accounts", "description": "Account health signals and NBA recommendations"},
             {"name": "webhooks", "description": "Outbound webhook subscriptions"},
+            {"name": "connections", "description": "CRM connections and import progress"},
             {"name": "tenants (admin)", "description": "Tenant provisioning (admin only)"},
         ],
     )
@@ -142,6 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(accounts.router)
     app.include_router(tenants.router)
     app.include_router(webhooks.router)
+    app.include_router(connections.router)
 
     # ------------------------------------------------------------------
     # Exception handlers

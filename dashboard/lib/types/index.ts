@@ -59,9 +59,10 @@ export interface NextBestAction {
   action_type: NBAActionType;
   priority: number;    // 1 (highest) – 7 (lowest)
   rationale: string;
-  fatigue_score: number;
-  intent_score: number;
-  churn_probability: number;
+  // Null when the score was missing or too old at decision time
+  fatigue_score: number | null;
+  intent_score: number | null;
+  churn_probability: number | null;
   is_active: boolean;
   expires_at: string | null;
   created_at: string;
@@ -76,7 +77,7 @@ export interface AccountProfile {
   domain: string;
   display_name: string | null;
   industry: string | null;
-  arr_usd: number | null;
+  arr_band: string | null;
   employee_count: number | null;
   committee_size: number;
   is_active: boolean;
@@ -84,8 +85,26 @@ export interface AccountProfile {
   updated_at: string;
 }
 
+export interface AccountListItem extends AccountProfile {
+  fatigue_score: number | null;
+  fatigue_severity: FatigueSeverity | null;
+  intent_score: number | null;
+  churn_probability: number | null;
+  churn_risk_level: ChurnRiskLevel | null;
+  action_type: NBAActionType | null;
+}
+
+export interface SignalCoverage {
+  sources_connected: string[];
+  sources_missing: string[];
+  members_known: number;
+  members_with_activity: number;
+}
+
 export interface AccountSummary {
   account: AccountProfile;
+  data_as_of: string | null;
+  signal_coverage: SignalCoverage;
   fatigue: AccountFatigueScore | null;
   intent: IntentScore | null;
   churn: ChurnPrediction | null;
@@ -93,7 +112,7 @@ export interface AccountSummary {
 }
 
 export interface AccountListResponse {
-  items: AccountProfile[];
+  items: AccountListItem[];
   total: number;
   page: number;
   page_size: number;
@@ -104,14 +123,48 @@ export interface AccountListResponse {
 // Committee
 // ---------------------------------------------------------------------------
 
-export interface CommitteeMember {
-  id: string;
-  account_domain: string;
-  email: string;
-  full_name: string;
-  title: string;
+export interface CommitteeRole {
+  member_id: string;
+  title: string | null;
+  seniority: string;
   role_weight: number;
-  is_current: boolean;
+  email: number;
+  web: number;
+  webinar: number;
+  crm: number;
+}
+
+export interface TimelineEvent {
+  id: string;
+  event_type: string;
+  channel: string;
+  direction: string;
+  sender_type: string;
+  is_probable_machine: boolean;
+  occurred_at: string;
+  member_title: string | null;
+  member_seniority: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// CRM connection
+// ---------------------------------------------------------------------------
+
+export interface ImportProgress {
+  object_type: string;
+  status: "RUNNING" | "DONE" | "FAILED";
+  records: number;
+  error: string | null;
+  updated_at: string;
+}
+
+export interface CrmConnection {
+  provider: string;
+  status: "NOT_CONNECTED" | "ACTIVE" | "NEEDS_RECONNECT" | "DISCONNECTED";
+  external_id: string | null;
+  last_synced_at: string | null;
+  last_sync_error: string | null;
+  progress: ImportProgress[];
 }
 
 // ---------------------------------------------------------------------------
@@ -127,6 +180,22 @@ export interface WebhookResponse {
   is_active: boolean;
   failure_count: number;
   last_success_at: string | null;
+  created_at: string;
+}
+
+export interface WebhookCreated extends WebhookResponse {
+  signing_secret: string;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  webhook_id: string;
+  event_type: string;
+  status: "pending" | "retrying" | "success" | "failed";
+  http_status: number | null;
+  attempt_count: number;
+  delivered_at: string | null;
+  error_detail: string | null;
   created_at: string;
 }
 

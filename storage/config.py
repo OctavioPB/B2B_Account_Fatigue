@@ -23,6 +23,15 @@ class StorageSettings(BaseSettings):
         "", description="Tenant for events without a tenant_id. Leave empty in production"
     )
     encryption_key: str = Field("", description="Fernet key for stored tokens and secrets")
+    hubspot_client_id: str = Field("", description="HubSpot app client id")
+    hubspot_client_secret: str = Field("", description="HubSpot app client secret")
+    hubspot_redirect_uri: str = Field(
+        "http://localhost:3000/connections/hubspot",
+        description="Dashboard page that HubSpot returns to. Must match the app settings",
+    )
+    hubspot_webhook_url: str = Field(
+        "", description="Public URL of the webhook endpoint, exactly as entered in HubSpot"
+    )
 
 
 @lru_cache(maxsize=1)

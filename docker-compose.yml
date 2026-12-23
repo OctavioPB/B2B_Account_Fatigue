@@ -86,6 +86,17 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  crm-sync:
+    <<: *harmoni-common
+    container_name: harmoni-crm-sync
+    restart: unless-stopped
+    command: python -m ingestion.hubspot.worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      schema-registry:
+        condition: service_healthy
+
   dashboard:
     image: harmoni-dashboard
     build:

@@ -309,6 +309,33 @@ class WebhookDeliveryResponse(_BaseResponse):
 
 
 # ---------------------------------------------------------------------------
+# CRM connections
+# ---------------------------------------------------------------------------
+
+
+class ConnectRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=2048)
+    state: str = Field(min_length=1, max_length=2048)
+
+
+class ImportProgressResponse(_BaseResponse):
+    object_type: str
+    status: str = Field(description="RUNNING | DONE | FAILED")
+    records: int
+    error: str | None = None
+    updated_at: datetime
+
+
+class ConnectionResponse(_BaseResponse):
+    provider: str
+    status: str = Field(description="NOT_CONNECTED | ACTIVE | NEEDS_RECONNECT | DISCONNECTED")
+    external_id: str | None = None
+    last_synced_at: datetime | None = None
+    last_sync_error: str | None = None
+    progress: list[ImportProgressResponse]
+
+
+# ---------------------------------------------------------------------------
 # Error envelope
 # ---------------------------------------------------------------------------
 

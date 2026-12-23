@@ -101,7 +101,7 @@ export function CommitteeHeatmap({ data }: CommitteeHeatmapProps) {
         <tbody>
           {data.map((row, i) => (
             <tr
-              key={row.memberName}
+              key={`${i}-${row.memberName}`}
               style={{
                 backgroundColor: i % 2 === 0 ? "#ffffff" : "var(--primary-10)",
               }}

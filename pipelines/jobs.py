@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import redis
 
@@ -68,6 +68,8 @@ def run_dbt(tenant: Tenant, *args: str) -> None:
         DbtError: If dbt reports a failure.
     """
     url = urlsplit(get_storage_settings().database_url)
+    # A local socket is written as ...?host=/directory
+    socket_directory = parse_qs(url.query).get("host", [""])[0]
     # Tenants can run at the same time, so each needs its own output directory
     output = Path(tempfile.gettempdir()) / "harmoni-dbt" / tenant.schema_name
     command = [
@@ -95,7 +97,7 @@ def run_dbt(tenant: Tenant, *args: str) -> None:
         errors="replace",
         env={
             **os.environ,
-            "DBT_PG_HOST": url.hostname or "localhost",
+            "DBT_PG_HOST": url.hostname or socket_directory or "localhost",
             "DBT_PG_PORT": str(url.port or 5432),
             "DBT_PG_USER": unquote(url.username or ""),
             "DBT_PG_PASSWORD": unquote(url.password or ""),

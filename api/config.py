@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     database_url: str = Field(..., description="asyncpg-compatible PostgreSQL DSN")
     database_pool_max: int = Field(10, ge=1, description="Most connections per process")
     encryption_key: str = Field("", description="Fernet key for stored tokens and secrets")
+
+    # -------------------------------------------------------------------------
+    # HubSpot app
+    # -------------------------------------------------------------------------
+    hubspot_client_id: str = ""
+    hubspot_client_secret: str = ""
+    hubspot_redirect_uri: str = "http://localhost:3000/connections/hubspot"
+    hubspot_webhook_url: str = Field("", description="Public webhook URL, as in HubSpot")
+
     clickhouse_host: str = Field("localhost", description="ClickHouse hostname")
     clickhouse_port: int = Field(9000, description="ClickHouse native port")
     redis_url: str = Field("redis://localhost:6379/0", description="Redis DSN")

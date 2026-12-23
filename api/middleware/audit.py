@@ -30,6 +30,8 @@ from starlette.types import ASGIApp
 logger = logging.getLogger(__name__)
 
 _WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+# Notifications from other systems. They change no data and are not stored
+_NOT_AUDITED = "/v1/integrations/"
 # Contact emails are personal data and add nothing to an audit entry
 _SECRET_PATTERN = re.compile(r"(secret|password|token|key|credential|email)", re.IGNORECASE)
 _MAX_BODY_BYTES = 8_192  # do not store bodies larger than 8 KB
@@ -115,7 +117,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         self._tasks: set[asyncio.Task[None]] = set()
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        if request.method not in _WRITE_METHODS:
+        if request.method not in _WRITE_METHODS or request.url.path.startswith(_NOT_AUDITED):
             return await call_next(request)
 
         # Read and buffer body so both middleware and route handler can access it
