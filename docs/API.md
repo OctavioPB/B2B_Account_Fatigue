@@ -4,7 +4,7 @@
 
 ## API Overview
 
-All endpoints are under `/v1/`. A token is required, except for `/health`, sign-in and the HubSpot notifications, which carry their own signature.
+All endpoints are under `/v1/`. A token is required, except for `/health`, sign-in and requests from HubSpot and Slack, which carry their own signature.
 
 People sign in with email and password. Systems use a token from `scripts/issue_jwt.py`. Each role includes the ones before it:
 
@@ -30,6 +30,8 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `GET` | `/v1/actions/{id}` | Full record of an action: inputs, eligible actions, responses and outcomes |
 | `POST` | `/v1/actions/{id}/events` | Record a response. Only people can accept, change or reject |
 | `GET` | `/v1/reports/coordination-gap` | Patterns in the last 90 days of contact history |
+| `GET` | `/v1/reports/value/{month}` | Value Ledger of a month (`2026-12`) |
+| `GET` | `/v1/reports/value/{month}/{figure}` | The records behind one figure |
 | `POST` | `/v1/webhooks` | Register a webhook. The signing secret is returned only here |
 | `GET` | `/v1/webhooks` | Registered webhooks |
 | `GET` | `/v1/webhooks/deliveries` | Recent deliveries and their results |
@@ -39,6 +41,11 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `POST` | `/v1/connections/hubspot` | Finish the connection |
 | `DELETE` | `/v1/connections/hubspot` | Disconnect and delete the stored tokens |
 | `POST` | `/v1/integrations/hubspot/webhooks` | Change notifications from HubSpot |
+| `GET` | `/v1/integrations/hubspot/card` | Data for the card in HubSpot, signed by HubSpot |
+| `GET`, `POST`, `DELETE` | `/v1/connections/slack` | Slack connection. `/authorize` returns the approval page (`admin`) |
+| `POST` | `/v1/integrations/slack/interactions` | Buttons in Slack, signed by Slack |
+| `GET`, `PUT` | `/v1/connections/settings` | What is sent to HubSpot, Slack and email (`admin`) |
+| `GET`, `POST` | `/v1/agents/authorization` | An agent's request for access, and the answer (`admin`) |
 | `POST` | `/v1/governor/check` | Would a contact be allowed now? Holds nothing |
 | `POST` | `/v1/governor/reservations` | Ask, and hold budget if the answer is `ALLOW` |
 | `POST` | `/v1/governor/reservations/{id}/confirm`, `/release` | The contact happened, or will not happen |
@@ -46,6 +53,7 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `POST` | `/v1/governor/overrides` | Contact against a limit, with a reason. People only |
 | `GET` | `/v1/governor/overview` | Budgets, conflicts, overrides and bypasses of the last 7 days |
 | `PUT` | `/v1/governor/mode` | `observe`, `warn` or `enforce` (`admin`) |
+| `GET`, `POST`, `DELETE` | `/v1/governor/comparison` | Controlled comparison of a pilot. Changes need `admin` |
 | `GET`, `POST` | `/v1/governor/senders` | Registered agents and tools. Adding one needs `admin` |
 | `PATCH` | `/v1/governor/senders/{id}` | Revoke or restore a sender (`admin`) |
 | `POST` | `/v1/governor/senders/{id}/credential` | Replace a credential (`admin`) |
@@ -127,6 +135,17 @@ What a sender must do:
 5. **Wait if there is no answer.**
 
 `governor/client.py` does this for Python, and keeps people's overrides in a file until the service returns. Purposes: `PROSPECTING`, `MARKETING`, `DEAL`, `CUSTOMER_SUCCESS`, `REPLY`, and the essential `SUPPORT`, `SECURITY`, `BILLING`, `LEGAL`.
+
+### Agents (MCP)
+
+Needs `FEATURE_MCP_SERVER=true`. The address is `<MCP_PUBLIC_URL>/mcp` (Streamable HTTP, OAuth 2.1 with PKCE and dynamic client registration).
+
+| Tool | Permission |
+|---|---|
+| `check_contact`, `get_account_state` | `governor:read` |
+| `reserve_contact`, `confirm_contact`, `release_contact` | `governor:reserve` |
+
+An administrator approves each agent in the dashboard. Set-up: [runbook](runbooks/integrations.md#agents).
 
 ## Webhook Events
 

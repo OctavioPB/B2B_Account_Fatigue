@@ -43,6 +43,7 @@ from api.routers import (
     connections,
     governor,
     health,
+    integrations,
     playbook,
     reports,
     tenants,
@@ -115,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "accounts", "description": "Account health signals and NBA recommendations"},
             {"name": "webhooks", "description": "Outbound webhook subscriptions"},
             {"name": "connections", "description": "CRM connections and import progress"},
+            {"name": "integrations", "description": "Slack, HubSpot writes and agent access"},
             {"name": "actions", "description": "Responses to recommendations"},
             {"name": "reports", "description": "Patterns in the contact history"},
             {"name": "governor", "description": "One contact limit for every sender"},
@@ -163,6 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tenants.router)
     app.include_router(webhooks.router)
     app.include_router(connections.router)
+    app.include_router(integrations.router)
     app.include_router(actions.router)
     app.include_router(reports.router)
     app.include_router(governor.router)

@@ -15,13 +15,14 @@ COPY api ./api
 COPY identity ./identity
 COPY governor ./governor
 COPY ingestion ./ingestion
+COPY mcp_server ./mcp_server
 COPY orchestrator ./orchestrator
 COPY pipelines ./pipelines
 COPY scoring ./scoring
 COPY storage ./storage
 COPY scripts ./scripts
 
-RUN pip install --no-cache-dir -e ".[api,ingestion,scoring]"
+RUN pip install --no-cache-dir -e ".[api,ingestion,scoring,mcp]"
 
 # The models are trained on generated data until customer outcomes exist (Sprint 19)
 RUN python -m scoring.intent.train && python -m scoring.churn.train

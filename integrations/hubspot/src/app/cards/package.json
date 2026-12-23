@@ -1,0 +1,9 @@
+{
+  "name": "harmoni-account-card",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@hubspot/ui-extensions": "1.3.0",
+    "react": "^18.2.0"
+  }
+}

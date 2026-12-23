@@ -16,13 +16,13 @@ const KINDS: { value: SenderKind; label: string }[] = [
   { value: "AUTOMATION", label: "Automation, such as a sequence" },
   { value: "HUMAN_TOOL", label: "Tool used by people" },
 ];
-const CHANNELS = ["EMAIL", "PHONE", "LINKEDIN", "MEETING", "WEBINAR"];
+export const CHANNELS = ["EMAIL", "PHONE", "LINKEDIN", "MEETING", "WEBINAR"];
 const PURPOSES = ["PROSPECTING", "MARKETING", "DEAL", "CUSTOMER_SUCCESS", "REPLY", "SUPPORT", "SECURITY", "BILLING", "LEGAL"];
 const EMPTY: NewSender = { name: "", kind: "AGENT", channels: ["EMAIL"], purposes: [], daily_limit: 50 };
 
 export const words = (value: string) => value.replace(/_/g, " ").toLowerCase();
 
-function Choices({ legend, options, chosen, onChange }: { legend: string; options: string[]; chosen: string[]; onChange: (next: string[]) => void }) {
+export function Choices({ legend, options, chosen, onChange }: { legend: string; options: string[]; chosen: string[]; onChange: (next: string[]) => void }) {
   return (
     <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", gap: 14, flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 12 }}>
       <legend style={{ fontWeight: 600, marginBottom: 6 }}>{legend}</legend>

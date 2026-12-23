@@ -1,0 +1,13 @@
+{
+  "uid": "harmoni_account_card",
+  "type": "card",
+  "config": {
+    "name": "harmoni",
+    "description": "Fatigue, next available date and recommended action.",
+    "location": "crm.record.sidebar",
+    "entrypoint": "/app/cards/AccountCard.jsx",
+    "objectTypes": [
+      "companies"
+    ]
+  }
+}

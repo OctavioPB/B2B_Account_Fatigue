@@ -46,6 +46,24 @@ _Admin = Annotated[TenantContext, Depends(require_role("admin"))]
 _Settings = Annotated[Settings, Depends(get_settings)]
 
 
+def sign_state(settings: Settings, tenant_id: str, audience: str) -> str:
+    """Return a value that ties an approval page to the tenant that opened it."""
+    claims = {"sub": tenant_id, "aud": audience, "exp": datetime.now(UTC) + _STATE_LIFETIME}
+    return jwt.encode(claims, settings.api_secret_key, algorithm=settings.jwt_algorithm)
+
+
+def check_state(settings: Settings, state: str, tenant_id: str, audience: str) -> None:
+    """Refuse a state from another tenant. Someone else's link must not connect their account."""
+    try:
+        claims = jwt.decode(
+            state, settings.api_secret_key, algorithms=[settings.jwt_algorithm], audience=audience
+        )
+    except jwt.PyJWTError:
+        claims = {}
+    if claims.get("sub") != tenant_id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The request expired. Connect again")
+
+
 def _require_app(settings: _Settings) -> Settings:
     if not settings.hubspot_client_id or not settings.hubspot_client_secret:
         raise HTTPException(
@@ -84,15 +102,7 @@ async def get_connection(
 @router.get("/connections/hubspot/authorize")
 async def get_authorize_url(tenant: _Admin, settings: _App) -> dict[str, str]:
     """Return the address where a HubSpot administrator approves the connection."""
-    state = jwt.encode(
-        {
-            "sub": tenant.tenant_id,
-            "aud": _STATE_AUDIENCE,
-            "exp": datetime.now(UTC) + _STATE_LIFETIME,
-        },
-        settings.api_secret_key,
-        algorithm=settings.jwt_algorithm,
-    )
+    state = sign_state(settings, tenant.tenant_id, _STATE_AUDIENCE)
     return {
         "authorize_url": authorize_url(
             settings.hubspot_client_id, settings.hubspot_redirect_uri, state
@@ -103,18 +113,7 @@ async def get_authorize_url(tenant: _Admin, settings: _App) -> dict[str, str]:
 @router.post("/connections/hubspot", status_code=status.HTTP_204_NO_CONTENT)
 async def connect(body: ConnectRequest, tenant: _Admin, settings: _App, store: _Store) -> Response:
     """Finish the connection with the code that HubSpot returned to the dashboard."""
-    try:
-        claims = jwt.decode(
-            body.state,
-            settings.api_secret_key,
-            algorithms=[settings.jwt_algorithm],
-            audience=_STATE_AUDIENCE,
-        )
-    except jwt.PyJWTError:
-        claims = {}
-    # Someone else's link must not attach this user's HubSpot to their workspace
-    if claims.get("sub") != tenant.tenant_id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The request expired. Connect again")
+    check_state(settings, body.state, tenant.tenant_id, _STATE_AUDIENCE)
     async with httpx.AsyncClient(timeout=15.0) as http:
         oauth = HubSpotOAuth(
             http,

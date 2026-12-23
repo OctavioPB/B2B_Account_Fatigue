@@ -54,6 +54,7 @@ def test_settings(postgres_url: str) -> Settings:
         redis_url="redis://localhost:6379/15",
         rate_limit_enabled=False,
         feature_governor=True,
+        feature_mcp_server=True,
         metrics_token="metrics-secret",
         log_json=False,
         log_level="WARNING",

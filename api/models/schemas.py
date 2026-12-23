@@ -352,6 +352,128 @@ class ConnectionResponse(_BaseResponse):
 
 
 # ---------------------------------------------------------------------------
+# Messages to other systems
+# ---------------------------------------------------------------------------
+
+
+class SlackStatusResponse(_BaseResponse):
+    status: str = Field(description="NOT_CONNECTED | ACTIVE | NEEDS_RECONNECT | DISCONNECTED")
+    team_name: str | None = None
+
+
+class IntegrationSettingsRequest(BaseModel):
+    slack_channel: str | None = Field(None, pattern=r"^[CG][A-Z0-9]{6,20}$", description="Id")
+    slack_alerts: bool = False
+    slack_summary: bool = False
+    summary_user_ids: list[UUID] = Field(default_factory=list, max_length=50)
+    hubspot_tasks: bool = False
+    hubspot_state: bool = False
+
+    @model_validator(mode="after")
+    def _channel_is_set(self) -> Self:
+        if (self.slack_alerts or self.slack_summary) and not self.slack_channel:
+            raise ValueError("slack_channel is required for Slack messages")
+        return self
+
+
+class IntegrationSettingsResponse(IntegrationSettingsRequest, _BaseResponse):
+    hubspot_can_write_tasks: bool = Field(description="HubSpot granted the permission")
+    hubspot_can_write_state: bool = Field(description="HubSpot granted the permissions")
+    email_configured: bool
+    failed_deliveries: int = Field(description="In the last 7 days")
+    last_error: str | None = None
+
+
+class AgentRequestResponse(_BaseResponse):
+    client_name: str = Field(description="As the agent describes itself. Not verified")
+    redirect_host: str = Field(description="Where the approval is sent")
+    permissions: list[str]
+
+
+class AgentApprovalRequest(BaseModel):
+    request: str = Field(min_length=1, max_length=8192)
+    approve: bool
+    channels: list[Channel] = Field(default_factory=lambda: [Channel.EMAIL], min_length=1)
+    daily_limit: int | None = Field(50, ge=1, le=10_000)
+
+
+class RedirectResponse(_BaseResponse):
+    redirect_url: str
+
+
+# ---------------------------------------------------------------------------
+# Controlled comparison and Value Ledger
+# ---------------------------------------------------------------------------
+
+
+class ExperimentRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    control_share: float = Field(0.5, ge=0.1, le=0.5)
+
+
+class ExperimentResponse(_BaseResponse):
+    id: UUID
+    name: str
+    control_share: float
+    created_by: str
+    started_at: datetime
+    treatment: int
+    control: int
+
+
+class AssociationGroup(_BaseResponse):
+    recommendations: int
+    replied: int
+    share: float | None = None
+
+
+class AssociationResponse(_BaseResponse):
+    horizon_days: int
+    followed: AssociationGroup
+    not_followed: AssociationGroup
+
+
+class ComparisonMetric(_BaseResponse):
+    metric: str
+    is_primary: bool
+    treatment: float
+    control: float
+    difference: float
+    low: float = Field(description="Lower end of the 95% interval of the difference")
+    high: float
+    is_conclusive: bool
+
+
+class ComparisonResponse(_BaseResponse):
+    name: str
+    started_at: datetime
+    enforced_at: datetime | None = None
+    until: datetime
+    min_accounts: int
+    treatment: int
+    control: int
+    contacts_per_week: dict[str, float] | None = None
+    metrics: list[ComparisonMetric]
+
+
+class ValueReportResponse(_BaseResponse):
+    period_start: datetime
+    period_end: datetime
+    is_complete: bool
+    activity: dict[str, int]
+    association: AssociationResponse
+    comparison: ComparisonResponse | None = None
+
+
+class RecordResponse(_BaseResponse):
+    source: str = Field(description="Table of the record")
+    id: str
+    account_domain: str
+    at: datetime
+    detail: str | None = None
+
+
+# ---------------------------------------------------------------------------
 # Error envelope
 # ---------------------------------------------------------------------------
 

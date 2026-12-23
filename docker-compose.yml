@@ -86,6 +86,29 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Slack messages, HubSpot tasks and status, and the weekly summary
+  action-worker:
+    <<: *harmoni-common
+    container_name: harmoni-action-worker
+    restart: unless-stopped
+    command: python -m orchestrator.actions.worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # docker compose --profile mcp up. Needs FEATURE_MCP_SERVER and FEATURE_GOVERNOR
+  mcp:
+    <<: *harmoni-common
+    container_name: harmoni-mcp
+    profiles: [mcp]
+    restart: unless-stopped
+    command: python -m mcp_server
+    ports:
+      - "8001:8001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   crm-sync:
     <<: *harmoni-common
     container_name: harmoni-crm-sync

@@ -1,7 +1,7 @@
 """NBA Orchestrator domain models for harmoni.
 
-Defines the canonical NextBestAction output type, action taxonomy, dispatch
-result, and conflict-resolution policy used by the NBAOrchestrator rules engine.
+Defines the canonical NextBestAction output type, action taxonomy
+and conflict-resolution policy used by the NBAOrchestrator rules engine.
 
 These types are account-first: every NBA carries account_id and account_domain.
 Contact-level recommendations are not expressed here — see CLAUDE.md Hard Rule #2.
@@ -146,22 +146,6 @@ class NextBestAction:
             playbook_version=data.get("playbook_version", 0),
             ends_at=datetime.fromisoformat(data["expires_at"]),
         )
-
-
-# ---------------------------------------------------------------------------
-# Dispatch result
-# ---------------------------------------------------------------------------
-
-
-@dataclass
-class DispatchResult:
-    """Outcome of dispatching one NextBestAction to an external platform."""
-
-    success: bool
-    platform: str  # e.g. "hubspot", "salesloft", "slack"
-    action_id: str  # local NextBestAction identifier
-    external_id: str | None = None  # ID in the external system (if created)
-    message: str = ""
 
 
 # ---------------------------------------------------------------------------

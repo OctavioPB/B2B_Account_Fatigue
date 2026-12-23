@@ -30,7 +30,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-This starts the databases, Kafka, Schema Registry, Airflow and the harmoni services: migrations, API, event consumer, webhook worker, CRM sync and dashboard. The API answers on port 8000 and the dashboard on port 3000.
+This starts the databases, Kafka, Schema Registry, Airflow and the harmoni services: migrations, API, event consumer, webhook worker, action worker, CRM sync and dashboard. The API answers on port 8000 and the dashboard on port 3000.
 
 To run the API and dashboard from source instead, start only what they need:
 

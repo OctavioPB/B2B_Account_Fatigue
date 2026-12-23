@@ -32,6 +32,7 @@ _APPEND_ONLY = (
     "account_outcomes",
     "governor_mode_changes",
     "governor_decisions",
+    "experiment_assignments",
 )
 _LOCK_ID = 7_215_001  # one migration at a time per database
 

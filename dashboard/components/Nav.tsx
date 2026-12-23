@@ -14,6 +14,7 @@ const NAV_LINKS: { href: Route; label: string }[] = [
   { href: "/accounts", label: "Accounts" },
   { href: "/governor", label: "Governor" },
   { href: "/report", label: "Report" },
+  { href: "/value", label: "Value" },
   { href: "/settings", label: "Settings" },
   { href: "/info", label: "Info" },
 ];

@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     hubspot_redirect_uri: str = "http://localhost:3000/connections/hubspot"
     hubspot_webhook_url: str = Field("", description="Public webhook URL, as in HubSpot")
 
+    hubspot_card_url: str = Field("", description="Public URL of the card endpoint, as in the app")
+
+    # -------------------------------------------------------------------------
+    # Slack app
+    # -------------------------------------------------------------------------
+    slack_client_id: str = ""
+    slack_client_secret: str = ""
+    slack_signing_secret: str = ""
+    slack_redirect_uri: str = "http://localhost:3000/connections/slack"
+    dashboard_url: str = Field("http://localhost:3000", description="For links in messages")
+
     clickhouse_host: str = Field("localhost", description="ClickHouse hostname")
     clickhouse_port: int = Field(9000, description="ClickHouse native port")
     redis_url: str = Field("redis://localhost:6379/0", description="Redis DSN")
@@ -91,6 +102,7 @@ class Settings(BaseSettings):
         False, description="Enable RL-based NBA policy (research only)"
     )
     feature_governor: bool = Field(False, description="Enable /v1/governor (ADR 0009)")
+    feature_mcp_server: bool = Field(False, description="Let agents connect by MCP (ADR 0013)")
 
     # -------------------------------------------------------------------------
     # Observability

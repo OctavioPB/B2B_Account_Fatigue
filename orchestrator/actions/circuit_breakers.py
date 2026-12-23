@@ -1,6 +1,6 @@
 """Circuit breakers for all external API calls.
 
-Every outbound integration (HubSpot, Salesloft, Slack, enrichment providers)
+Every outbound integration (HubSpot, Slack, enrichment providers)
 must be wrapped in a circuit breaker so a downstream failure doesn't cascade
 into the harmoni API or NBA dispatch pipeline.
 
@@ -16,7 +16,7 @@ Thresholds (conservative defaults; tune per integration SLA):
 
 Usage::
 
-    from api.circuit_breakers import get_circuit_breaker
+    from orchestrator.actions.circuit_breakers import get_circuit_breaker
 
     breaker = get_circuit_breaker("hubspot")
 
@@ -177,11 +177,6 @@ _REGISTRY: dict[str, CircuitBreaker] = {}
 
 _BREAKER_CONFIGS: dict[str, dict[str, Any]] = {
     "hubspot": {
-        "failure_threshold": 5,
-        "recovery_timeout": 30.0,
-        "success_threshold": 2,
-    },
-    "salesloft": {
         "failure_threshold": 5,
         "recovery_timeout": 30.0,
         "success_threshold": 2,

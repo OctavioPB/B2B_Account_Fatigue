@@ -420,6 +420,16 @@ export interface GovernorOverview {
   };
 }
 
+export interface Comparison {
+  id: string;
+  name: string;
+  control_share: number;
+  created_by: string;
+  started_at: string;
+  treatment: number;
+  control: number;
+}
+
 export interface NewSender {
   name: string;
   kind: SenderKind;
@@ -438,4 +448,95 @@ export interface Sender extends NewSender {
   within_limits_7d: number;
   essential_7d: number;
   last_request_at: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Messages to other systems and agents
+// ---------------------------------------------------------------------------
+
+export type ConnectionStatus = "NOT_CONNECTED" | "ACTIVE" | "NEEDS_RECONNECT" | "DISCONNECTED";
+
+export interface SlackConnection {
+  status: ConnectionStatus;
+  team_name: string | null;
+}
+
+export interface MessageChoices {
+  slack_channel: string | null;
+  slack_alerts: boolean;
+  slack_summary: boolean;
+  summary_user_ids: string[];
+  hubspot_tasks: boolean;
+  hubspot_state: boolean;
+}
+
+export interface MessageSettings extends MessageChoices {
+  hubspot_can_write_tasks: boolean;
+  hubspot_can_write_state: boolean;
+  email_configured: boolean;
+  failed_deliveries: number;
+  last_error: string | null;
+}
+
+export interface AgentRequest {
+  client_name: string;
+  redirect_host: string;
+  permissions: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Value Ledger
+// ---------------------------------------------------------------------------
+
+export type Activity =
+  | "contacts"
+  | "recommendations"
+  | "accepted"
+  | "rejected"
+  | "pauses"
+  | "held_back"
+  | "over_limit_allowed"
+  | "overrides"
+  | "opt_outs";
+
+export interface AssociationGroup {
+  recommendations: number;
+  replied: number;
+  share: number | null;
+}
+
+export interface ValueReport {
+  period_start: string;
+  period_end: string;
+  is_complete: boolean;
+  activity: Record<Activity, number>;
+  association: { horizon_days: number; followed: AssociationGroup; not_followed: AssociationGroup };
+  comparison: {
+    name: string;
+    started_at: string;
+    enforced_at: string | null;
+    until: string;
+    min_accounts: number;
+    treatment: number;
+    control: number;
+    contacts_per_week: { treatment: number; control: number } | null;
+    metrics: {
+      metric: "replied" | "met" | "opted_out";
+      is_primary: boolean;
+      treatment: number;
+      control: number;
+      difference: number;
+      low: number;
+      high: number;
+      is_conclusive: boolean;
+    }[];
+  } | null;
+}
+
+export interface LedgerRecord {
+  source: string;
+  id: string;
+  account_domain: string;
+  at: string;
+  detail: string | null;
 }

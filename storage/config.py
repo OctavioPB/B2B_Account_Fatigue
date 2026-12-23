@@ -32,6 +32,12 @@ class StorageSettings(BaseSettings):
     hubspot_webhook_url: str = Field(
         "", description="Public URL of the webhook endpoint, exactly as entered in HubSpot"
     )
+    dashboard_url: str = Field("http://localhost:3000", description="For links in messages")
+    smtp_host: str = Field("", description="Mail server with STARTTLS. Empty turns email off")
+    smtp_port: int = Field(587, description="Mail server port")
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = Field("harmoni@localhost", description="Sender of the weekly summary")
 
 
 @lru_cache(maxsize=1)

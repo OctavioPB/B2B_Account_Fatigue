@@ -6,7 +6,7 @@ import json
 from datetime import datetime, timedelta
 from typing import Any
 
-from orchestrator.models import ActionType, NextBestAction
+from orchestrator.models import PROTECTED_ACTION_TYPES, ActionType, NextBestAction
 from scoring.models import AccountFatigueScore, ChurnPrediction, CooldownEntry, IntentScore
 
 HORIZONS = (7, 30, 90)
@@ -154,6 +154,48 @@ async def record_event(
         reason,
         changed_to,
     )
+
+
+class UnknownActionError(LookupError):
+    """There is no such action."""
+
+
+class ResponseError(RuntimeError):
+    """The response does not fit the action's state."""
+
+
+async def respond(
+    conn: Any,
+    action_id: str,
+    event_type: str,
+    actor: str,
+    user_id: str | None = None,
+    reason: str | None = None,
+    changed_to: str | None = None,
+) -> None:
+    """Record a response, from the dashboard or from Slack.
+
+    Raises:
+        UnknownActionError: If the action does not exist.
+        ResponseError: If the action ended or cannot be changed that way.
+    """
+    action = await conn.fetchrow(
+        """
+        SELECT action_type::text AS action_type, is_active AND expires_at > NOW() AS is_current
+        FROM next_best_actions WHERE id = $1::uuid
+        """,
+        action_id,
+    )
+    if action is None:
+        raise UnknownActionError("Action not found")
+    if not action["is_current"] and event_type != "EXECUTED":
+        raise ResponseError("This action is no longer current")
+    if event_type == "CHANGED":
+        if ActionType(action["action_type"]) in PROTECTED_ACTION_TYPES:
+            raise ResponseError("A pause or a deal review cannot be changed")
+        if changed_to == action["action_type"]:
+            raise ResponseError("This is already the action")
+    await record_event(conn, action_id, event_type, actor, user_id, reason, changed_to)
 
 
 async def record_expirations(conn: Any, as_of: datetime) -> None:

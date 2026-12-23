@@ -15,8 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from api.middleware.auth import TenantContext, get_current_tenant, get_tenant_db
 from api.models.schemas import ActionEventRequest, ActionTraceResponse
-from orchestrator.decision_log import record_event
-from orchestrator.models import PROTECTED_ACTION_TYPES, ActionType
+from orchestrator.decision_log import ResponseError, UnknownActionError, respond
 from storage.tenancy import TenantDatabase
 from storage.users import role_allows
 
@@ -38,34 +37,21 @@ async def add_event(
             raise HTTPException(status.HTTP_403_FORBIDDEN, "This needs the seller role")
         if tenant.user_id is None:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a person can respond to an action")
-    async with db.transaction() as conn:
-        action = await conn.fetchrow(
-            """
-            SELECT action_type::text AS action_type, is_active AND expires_at > NOW() AS is_current
-            FROM next_best_actions WHERE id = $1
-            """,
-            action_id,
-        )
-        if action is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Action not found")
-        if not action["is_current"] and body.event_type != "EXECUTED":
-            raise HTTPException(status.HTTP_409_CONFLICT, "This action is no longer current")
-        if body.event_type == "CHANGED":
-            if ActionType(action["action_type"]) in PROTECTED_ACTION_TYPES:
-                raise HTTPException(
-                    status.HTTP_409_CONFLICT, "A pause or a deal review cannot be changed"
-                )
-            if body.changed_to == action["action_type"]:
-                raise HTTPException(status.HTTP_409_CONFLICT, "This is already the action")
-        await record_event(
-            conn,
-            str(action_id),
-            body.event_type,
-            tenant.actor,
-            tenant.user_id,
-            body.reason,
-            body.changed_to,
-        )
+    try:
+        async with db.transaction() as conn:
+            await respond(
+                conn,
+                str(action_id),
+                body.event_type,
+                tenant.actor,
+                tenant.user_id,
+                body.reason,
+                body.changed_to,
+            )
+    except UnknownActionError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ResponseError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
 
 @router.get("/{action_id}", response_model=ActionTraceResponse)

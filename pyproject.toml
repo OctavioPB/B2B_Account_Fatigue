@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["api", "governor", "ingestion", "scoring", "orchestrator", "identity", "pipelines", "storage"]
+packages = ["api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
 
 [project]
 name = "harmoni"
@@ -45,6 +45,12 @@ api = [
     "redis>=5.0",
 ]
 
+# MCP server for agents
+mcp = [
+    "harmoni[api]",
+    "mcp>=2.4,<3",
+]
+
 # Kafka ingestion layer
 ingestion = [
     "harmoni[storage]",
@@ -80,6 +86,7 @@ all = [
 dev = [
     "ruff>=0.15,<0.16",
     "mypy>=1.10",
+    "mcp>=2.4,<3",
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
     "pytest-cov>=5.0",
@@ -98,7 +105,7 @@ dev = [
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = [".", "api", "governor", "ingestion", "scoring", "orchestrator", "identity", "pipelines", "storage"]
+src = [".", "api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
 
 [tool.ruff.lint]
 select = [
@@ -124,7 +131,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "ANN", "S106", "S603", "S607"]
-"**/tests/**/*.py" = ["S101", "S104", "S105", "S106", "S311", "S608", "ANN", "N803", "N806"]
+"**/tests/**/*.py" = ["S101", "S104", "S105", "S106", "S107", "S311", "S608", "ANN", "N803", "N806"]
 # X and y are the standard names for features and labels
 "scoring/**/*.py" = ["N803", "N806"]
 # Random mock events and load, not security
@@ -133,7 +140,7 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = [
-    "harmoni", "api", "governor", "ingestion", "scoring", "orchestrator", "identity", "pipelines", "storage",
+    "harmoni", "api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage",
 ]
 
 [tool.ruff.format]
@@ -171,6 +178,7 @@ testpaths = [
     "identity/tests",
     "api/tests",
     "governor/tests",
+    "mcp_server/tests",
     "ingestion/tests",
     "scoring/tests",
     "storage/tests",
@@ -192,7 +200,7 @@ addopts = [
 # Coverage
 # ---------------------------------------------------------------------------
 [tool.coverage.run]
-source = ["api", "governor", "ingestion", "scoring", "orchestrator", "identity", "pipelines", "storage"]
+source = ["api", "governor", "ingestion", "mcp_server", "scoring", "orchestrator", "identity", "pipelines", "storage"]
 omit = [
     # Checked by importing them in the Airflow image
     "pipelines/dags/*",
