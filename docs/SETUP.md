@@ -6,7 +6,7 @@
 
 - **Docker Desktop** 4.x+ (for the full local stack)
 - **Python 3.11+** with [`uv`](https://github.com/astral-sh/uv)
-- **Node.js 20+** and npm (for the dashboard)
+- **Node.js 24+** and npm (for the dashboard)
 - **Git**
 
 ## Setup

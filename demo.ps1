@@ -342,7 +342,7 @@ if (-not (Test-Path $NextBin)) {
 # Verify node is available
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
 if (-not $nodeCmd) {
-    Exit-Script "node not found on PATH. Install Node.js 20+ and retry."
+    Exit-Script "node not found on PATH. Install Node.js 24+ and retry."
 }
 $nodeExe = $nodeCmd.Source
 

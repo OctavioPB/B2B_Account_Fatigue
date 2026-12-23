@@ -41,7 +41,7 @@ flowchart LR
 
 ## Quick start
 
-You need Docker, Python 3.11+ and Node.js 20+. On Windows, after completing [Setup](docs/SETUP.md) once:
+You need Docker, Python 3.11+ and Node.js 24+. On Windows, after completing [Setup](docs/SETUP.md) once:
 
 ```powershell
 git clone https://github.com/OctavioPB/B2B_Account_Fatigue.git
