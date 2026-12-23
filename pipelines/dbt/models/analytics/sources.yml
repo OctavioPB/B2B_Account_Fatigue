@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: harmoni_operations
+    description: >
+      Operational tables written by the harmoni jobs and services. Only the
+      analytics layer reads them, and it leaves out personal data (ADR 0017).
+    schema: "{{ var('tenant_schema') }}"
+    database: "{{ target.dbname }}"
+    tables:
+      - name: account_fatigue_scores
+        description: "Each fatigue score of each account."
+      - name: account_cooldowns
+        description: "Pauses that a high score started."
+      - name: nba_decisions
+        description: "Each recommendation and why it was chosen. Append-only."
+      - name: nba_events
+        description: "What people did with a recommendation. Append-only."
+      - name: account_outcomes
+        description: "What happened in the days after a recommendation. Append-only."
+      - name: governor_decisions
+        description: "Each answer that the Governor gave. Append-only."
+      - name: governor_senders
+        description: "Agents and tools that may ask to contact accounts."
+      - name: fct_outreach_touch
+        description: "Every contact with an account and every response, on all channels."

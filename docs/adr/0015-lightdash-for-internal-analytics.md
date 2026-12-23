@@ -1,5 +1,5 @@
 # 0015: Lightdash for internal analytics
-**Status**: Accepted, not built yet
+**Status**: Accepted
 **Date**: 2026-12-23
 
 ## Context
@@ -32,8 +32,9 @@ Use self-hosted Lightdash for **internal** analytics. The readers are the people
 |---|---|
 | Lightdash | The application |
 | PostgreSQL, separate from harmoni's | Its users, charts and encrypted connections |
-| S3-compatible storage | Required to start. Holds query results and exports. A rule on the storage deletes them after one day |
-| Headless browser | Images of charts |
+| S3-compatible storage (MinIO) | Required to start. Holds query results and exports. A rule on the storage deletes them after one day |
+
+The headless browser of the official setup is left out. It only makes images for exports and scheduled messages, and its licence (SSPL) needs a review before use.
 
 Separate storage keeps Lightdash's extensions, migrations and restores away from customer data.
 
@@ -45,19 +46,20 @@ Dashboards and charts are stored in the repository as YAML and deployed with the
 
 harmoni has no customers yet. The demonstration uses its own tenant with synthetic accounts:
 
-- Synthetic events enter through the normal route, and the real jobs compute the scores and recommendations. The charts then show what the engine does, not numbers written by hand.
+- Synthetic events pass through the event schemas and the event processor, without Kafka, and the real jobs compute the scores and recommendations. The charts then show what the engine does, not numbers written by hand.
 - Every dashboard title includes "synthetic data".
 - Only screenshots are published. The instance is not open to the internet.
 
-### To confirm before building
+How accounts reply is an assumption of the generator (`scripts/seed_demo.py`), so these charts are not evidence of results.
 
-- `lightdash deploy` must accept the dbt variable `tenant_schema`, which chooses the tenant. The CLI reference lists `--vars` for commands that support dbt options, but does not say that `deploy` is one of them. Without it, each tenant needs its own dbt profile or environment variable, and the schema macro must change.
-- The licence of each feature we use, in the version we install.
+### Tenant selection
+
+`lightdash deploy` accepts `--vars`, so the dbt variable `tenant_schema` chooses the tenant, as in the hourly run. The steps are in the [runbook](../runbooks/lightdash.md).
 
 ## Consequences
 
 - New questions about existing metrics need no code.
-- Four more services must be updated and backed up. Lightdash's database and its encryption key are needed to restore the connections.
+- Three more services must be updated and backed up. Lightdash's database and its encryption key are needed to restore the connections.
 - There are two places with charts. The rule is simple: if a customer needs it, it belongs in the dashboard.
 - Metrics are written in Lightdash's own dbt syntax. Changing tools means rewriting them, but not the models.
 - Showing Lightdash to customers needs a new decision about licence, isolation and personal data.

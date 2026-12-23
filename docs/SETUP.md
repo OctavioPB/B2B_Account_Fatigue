@@ -139,5 +139,6 @@ Full reference in [`.env.example`](../.env.example). Key variables:
 | `FEATURE_RECOVERY_MODEL` | `false`. Recovery forecasts, see the [runbook](runbooks/models.md) |
 | `FEATURE_EXPLORATION` | `false`. Controlled variation and tests, see the [runbook](runbooks/decisions.md) |
 | `FEATURE_RL_ORCHESTRATOR` | Must remain `false` in production (see ADR 0004) |
+| `LIGHTDASH_SECRET` | Needed only for internal analytics, see the [runbook](runbooks/lightdash.md) |
 | `CLEARBIT_API_KEY` | Optional: account enrichment |
 | `OPENAI_API_KEY` | Optional: auxiliary signal embeddings |

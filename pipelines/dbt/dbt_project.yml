@@ -24,6 +24,8 @@ vars:
   incremental_lookback_days: 3
   # IP_MEDIUM_THRESHOLD mirrors identity.resolver.AsyncAccountResolver
   ip_medium_confidence_threshold: 0.70
+  # Whole months of history in the analytics layer, besides the current one
+  analytics_months: 13
 
 # ---------------------------------------------------------------------------
 # Model configurations by layer
@@ -61,6 +63,17 @@ models:
         +meta:
           layer: mart
           refresh_cadence: realtime
+
+    # The only layer that Lightdash can read (ADR 0016 and 0017). Rebuilt completely
+    # on each run, so the rows of a deleted account disappear
+    analytics:
+      +materialized: table
+      +schema: analytics
+      +tags: ["lightdash"]
+      +meta:
+        owner: data-engineering
+        layer: analytics
+        refresh_cadence: hourly
 
 # ---------------------------------------------------------------------------
 # Snapshot configurations

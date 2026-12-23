@@ -1,0 +1,81 @@
+name: Recommendations (synthetic data)
+description: What people do with the recommendations, and what happens after.
+tiles:
+- x: 0
+  y: 0
+  w: 36
+  h: 3
+  type: markdown
+  properties:
+    title: About this data
+    content: '**The accounts and events are invented.** harmoni''s own jobs and Governor computed
+      the scores, pauses and answers from them. These charts show how the product works, not results
+      with customers.'
+- x: 0
+  y: 3
+  w: 9
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: recommendations-30d
+    hideTitle: false
+- x: 9
+  y: 3
+  w: 9
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: acceptance-30d
+    hideTitle: false
+- x: 18
+  y: 3
+  w: 18
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: responses-by-week
+    hideTitle: false
+- x: 0
+  y: 12
+  w: 18
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: acceptance-by-action
+    hideTitle: false
+- x: 18
+  y: 12
+  w: 18
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: rejection-reasons
+    hideTitle: false
+- x: 0
+  y: 21
+  w: 12
+  h: 7
+  type: markdown
+  properties:
+    title: How to read this table
+    content: 'This is an **association**. It compares recommendations that people chose to accept
+      with others that they did not, so the groups differ from the start.
+
+
+      Only the random comparison in the Value Ledger can show an effect.'
+- x: 12
+  y: 21
+  w: 24
+  h: 7
+  type: saved_chart
+  properties:
+    chartSlug: reply-rate-by-response
+    hideTitle: false
+filters:
+  dimensions: []
+  metrics: []
+  tableCalculations: []
+tabs: []
+slug: recommendations
+spaceSlug: harmoni-demo
+version: 1

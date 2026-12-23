@@ -1,0 +1,38 @@
+name: Accounts with high fatigue
+description: Activity. Accounts that had at least one day of high fatigue in the last 30 days.
+tableName: rpt_fatigue_daily
+metricQuery:
+  exploreName: rpt_fatigue_daily
+  dimensions: []
+  metrics:
+  - rpt_fatigue_daily_accounts_high_fatigue
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_fatigue_daily_score_date_day
+        operator: inThePast
+        values:
+        - 30
+        settings:
+          unitOfTime: days
+          completed: false
+  sorts: []
+  limit: 1
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: big_number
+  config:
+    selectedField: rpt_fatigue_daily_accounts_high_fatigue
+    label: Accounts with high fatigue
+    showBigNumberLabel: true
+tableConfig:
+  columnOrder:
+  - rpt_fatigue_daily_accounts_high_fatigue
+slug: high-fatigue-30d
+spaceSlug: harmoni-demo
+version: 1

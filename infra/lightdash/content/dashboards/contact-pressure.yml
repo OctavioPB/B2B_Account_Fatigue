@@ -1,0 +1,93 @@
+name: Contact pressure (synthetic data)
+description: How much contact accounts receive, and what harmoni holds back.
+tiles:
+- x: 0
+  y: 0
+  w: 36
+  h: 3
+  type: markdown
+  properties:
+    title: About this data
+    content: '**The accounts and events are invented.** harmoni''s own jobs and Governor computed
+      the scores, pauses and answers from them. These charts show how the product works, not results
+      with customers.'
+- x: 0
+  y: 3
+  w: 9
+  h: 4
+  type: saved_chart
+  properties:
+    chartSlug: high-fatigue-30d
+    hideTitle: false
+- x: 9
+  y: 3
+  w: 9
+  h: 4
+  type: saved_chart
+  properties:
+    chartSlug: pauses-30d
+    hideTitle: false
+- x: 18
+  y: 3
+  w: 9
+  h: 4
+  type: saved_chart
+  properties:
+    chartSlug: held-back-30d
+    hideTitle: false
+- x: 27
+  y: 3
+  w: 9
+  h: 4
+  type: saved_chart
+  properties:
+    chartSlug: overrides-30d
+    hideTitle: false
+- x: 0
+  y: 7
+  w: 18
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: contacts-by-sender
+    hideTitle: false
+- x: 18
+  y: 7
+  w: 18
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: requests-over-limit
+    hideTitle: false
+- x: 0
+  y: 16
+  w: 18
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: high-fatigue-by-week
+    hideTitle: false
+- x: 18
+  y: 16
+  w: 18
+  h: 9
+  type: saved_chart
+  properties:
+    chartSlug: held-back-by-rule
+    hideTitle: false
+- x: 0
+  y: 25
+  w: 36
+  h: 6
+  type: saved_chart
+  properties:
+    chartSlug: contacts-by-size
+    hideTitle: false
+filters:
+  dimensions: []
+  metrics: []
+  tableCalculations: []
+tabs: []
+slug: contact-pressure
+spaceSlug: harmoni-demo
+version: 1

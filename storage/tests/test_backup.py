@@ -10,6 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 import pytest
 from sqlalchemy import text
 
+from storage.analytics import create_access
 from storage.backup import (
     BackupError,
     _count_rows,
@@ -42,6 +43,8 @@ async def test_restored_tenants_work_and_stay_separate(
     postgres_url, empty_database, make_tenant, tmp_path
 ):
     a, b = make_tenant("bk"), make_tenant("bk")
+    # A role that a new server does not have must not stop the restore
+    create_access(postgres_url, a.schema_name)
     with _engine(postgres_url).begin() as connection:
         connection.execute(
             text(f"INSERT INTO {a.schema_name}.accounts (domain) VALUES ('kept.com')")  # noqa: S608

@@ -1,5 +1,5 @@
 # 0017: Access to analytics and personal data
-**Status**: Accepted, not built yet
+**Status**: Accepted
 **Date**: 2026-12-23
 
 ## Context
@@ -31,6 +31,8 @@ Grants are the protection. The read-only and time settings only prevent accident
 
 There is no project that combines tenants. Totals across customers need their agreement and a new decision.
 
+Backups leave out the `analytics` layer. dbt can rebuild it, and its permissions name roles that a new server does not have, which would stop the restore.
+
 ### No personal data in the `analytics` layer
 
 | Left out | Used instead |
@@ -49,7 +51,9 @@ Company names and domains stay, because the account is the unit of analysis. Cou
 - Access to Lightdash is part of the access review every 90 days.
 - Deployments use the personal token of an administrator, because service accounts need an enterprise licence. The token is a CI secret and is replaced when that person leaves.
 
-### Tests before the first use
+### Tests
+
+`pipelines/tests/test_analytics.py` builds two tenants and checks:
 
 1. For every schema in the database, the role of tenant A can read only `dbt_<A>_analytics`. The test lists the schemas, so a new one is covered automatically.
 2. The role cannot insert, update, delete or create.

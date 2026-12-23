@@ -1,0 +1,38 @@
+name: Pauses started
+description: Activity. Pauses that started in the last 30 days.
+tableName: rpt_pause
+metricQuery:
+  exploreName: rpt_pause
+  dimensions: []
+  metrics:
+  - rpt_pause_pauses
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_pause_started_at_day
+        operator: inThePast
+        values:
+        - 30
+        settings:
+          unitOfTime: days
+          completed: false
+  sorts: []
+  limit: 1
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: big_number
+  config:
+    selectedField: rpt_pause_pauses
+    label: Pauses started
+    showBigNumberLabel: true
+tableConfig:
+  columnOrder:
+  - rpt_pause_pauses
+slug: pauses-30d
+spaceSlug: harmoni-demo
+version: 1

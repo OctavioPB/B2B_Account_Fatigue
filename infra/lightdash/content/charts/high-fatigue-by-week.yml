@@ -1,0 +1,52 @@
+name: Accounts with high fatigue by week
+description: Activity. An account counts once in each week in which it had a day of high fatigue.
+tableName: rpt_fatigue_daily
+metricQuery:
+  exploreName: rpt_fatigue_daily
+  dimensions:
+  - rpt_fatigue_daily_score_date_week
+  metrics:
+  - rpt_fatigue_daily_accounts_high_fatigue
+  filters: {}
+  sorts:
+  - fieldId: rpt_fatigue_daily_score_date_week
+    descending: false
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: cartesian
+  config:
+    layout:
+      xField: rpt_fatigue_daily_score_date_week
+      yField:
+      - rpt_fatigue_daily_accounts_high_fatigue
+      flipAxes: false
+      showGridX: false
+      showGridY: true
+    eChartsConfig:
+      series:
+      - type: bar
+        name: Accounts with high fatigue
+        color: '#257de0'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_fatigue_daily_score_date_week
+          yRef:
+            field: rpt_fatigue_daily_accounts_high_fatigue
+      legend:
+        show: false
+        type: plain
+      yAxis:
+      - name: Accounts
+      xAxis:
+      - name: ''
+tableConfig:
+  columnOrder:
+  - rpt_fatigue_daily_score_date_week
+  - rpt_fatigue_daily_accounts_high_fatigue
+slug: high-fatigue-by-week
+spaceSlug: harmoni-demo
+version: 1

@@ -1,0 +1,38 @@
+name: Overrides per 100 held-back requests
+description: Activity. In the last 30 days.
+tableName: rpt_governor_request
+metricQuery:
+  exploreName: rpt_governor_request
+  dimensions: []
+  metrics:
+  - rpt_governor_request_overrides_per_100_held_back
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_governor_request_requested_at_day
+        operator: inThePast
+        values:
+        - 30
+        settings:
+          unitOfTime: days
+          completed: false
+  sorts: []
+  limit: 1
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: big_number
+  config:
+    selectedField: rpt_governor_request_overrides_per_100_held_back
+    label: Overrides per 100 held-back requests
+    showBigNumberLabel: true
+tableConfig:
+  columnOrder:
+  - rpt_governor_request_overrides_per_100_held_back
+slug: overrides-30d
+spaceSlug: harmoni-demo
+version: 1

@@ -1,0 +1,64 @@
+name: Held-back requests by rule
+description: Activity. The rule that decided the answer.
+tableName: rpt_governor_request
+metricQuery:
+  exploreName: rpt_governor_request
+  dimensions:
+  - rpt_governor_request_rule_id
+  metrics:
+  - rpt_governor_request_held_back
+  filters:
+    dimensions:
+      id: root
+      and:
+      - id: f1
+        target:
+          fieldId: rpt_governor_request_is_held_back
+        operator: equals
+        values:
+        - true
+  sorts:
+  - fieldId: rpt_governor_request_held_back
+    descending: true
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: cartesian
+  config:
+    layout:
+      xField: rpt_governor_request_rule_id
+      yField:
+      - rpt_governor_request_held_back
+      flipAxes: true
+      showGridX: false
+      showGridY: false
+    eChartsConfig:
+      series:
+      - type: bar
+        name: Held-back requests
+        color: '#257de0'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_governor_request_rule_id
+          yRef:
+            field: rpt_governor_request_held_back
+        label:
+          show: true
+          position: right
+      legend:
+        show: false
+        type: plain
+      yAxis:
+      - name: ''
+      xAxis:
+      - name: ''
+tableConfig:
+  columnOrder:
+  - rpt_governor_request_rule_id
+  - rpt_governor_request_held_back
+slug: held-back-by-rule
+spaceSlug: harmoni-demo
+version: 1

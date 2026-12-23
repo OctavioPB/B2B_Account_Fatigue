@@ -1,0 +1,68 @@
+name: Requests over the limit by week
+description: Activity. While limits are only observed, these requests are allowed. After limits are
+  enforced, they are held back.
+tableName: rpt_governor_request
+metricQuery:
+  exploreName: rpt_governor_request
+  dimensions:
+  - rpt_governor_request_requested_at_week
+  metrics:
+  - rpt_governor_request_held_back
+  - rpt_governor_request_over_limit_allowed
+  filters: {}
+  sorts:
+  - fieldId: rpt_governor_request_requested_at_week
+    descending: false
+  limit: 500
+  tableCalculations: []
+  additionalMetrics: []
+  customDimensions: []
+chartConfig:
+  type: cartesian
+  config:
+    layout:
+      xField: rpt_governor_request_requested_at_week
+      yField:
+      - rpt_governor_request_held_back
+      - rpt_governor_request_over_limit_allowed
+      flipAxes: false
+      showGridX: false
+      showGridY: true
+      stack: true
+    eChartsConfig:
+      series:
+      - type: bar
+        name: Held back
+        color: '#257de0'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_governor_request_requested_at_week
+          yRef:
+            field: rpt_governor_request_held_back
+        stack: total
+      - type: bar
+        name: Over the limit but allowed
+        color: '#f47230'
+        yAxisIndex: 0
+        encode:
+          xRef:
+            field: rpt_governor_request_requested_at_week
+          yRef:
+            field: rpt_governor_request_over_limit_allowed
+        stack: total
+      legend:
+        show: true
+        type: plain
+      yAxis:
+      - name: Requests
+      xAxis:
+      - name: ''
+tableConfig:
+  columnOrder:
+  - rpt_governor_request_requested_at_week
+  - rpt_governor_request_held_back
+  - rpt_governor_request_over_limit_allowed
+slug: requests-over-limit
+spaceSlug: harmoni-demo
+version: 1
