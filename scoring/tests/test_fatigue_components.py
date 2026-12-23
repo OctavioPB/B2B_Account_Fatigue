@@ -155,6 +155,14 @@ class TestEngagementDecayCalculator:
         result = self.calc.compute(prior, _NOW)
         assert result.score == 0.0
 
+    def test_reply_loss_scores_higher_than_open_loss(self):
+        prior = _row(15, sent=10, opened=8, clicked=4, replied=4)
+        lost_opens = _row(2, sent=10, opened=0, clicked=4, replied=4)
+        lost_replies = _row(2, sent=10, opened=8, clicked=4, replied=0)
+        opens_score = self.calc.compute([prior, lost_opens], _NOW).score
+        replies_score = self.calc.compute([prior, lost_replies], _NOW).score
+        assert replies_score > opens_score
+
     def test_breakdown_has_engagement_rates(self):
         rows = [_row(3, sent=5, opened=2), _row(15, sent=5, opened=3)]
         result = self.calc.compute(rows, _NOW)
@@ -181,10 +189,11 @@ class TestNegativeSignalCalculator:
         assert self.calc.compute([], _NOW).score == 0.0
 
     def test_spam_weighted_highest(self):
-        # 1 spam vs 1 unsubscribe vs 1 bounce — spam should produce highest score
-        spam = self.calc.compute([_row(1, sent=10, spam=1)], _NOW)
-        unsub = self.calc.compute([_row(1, sent=10, unsubscribed=1)], _NOW)
-        bounce = self.calc.compute([_row(1, sent=10, bounced=1)], _NOW)
+        # 1 spam vs 1 unsubscribe vs 1 bounce — spam should produce highest score.
+        # 50 sends keeps all three below the 20% saturation rate.
+        spam = self.calc.compute([_row(1, sent=50, spam=1)], _NOW)
+        unsub = self.calc.compute([_row(1, sent=50, unsubscribed=1)], _NOW)
+        bounce = self.calc.compute([_row(1, sent=50, bounced=1)], _NOW)
         assert spam.score > unsub.score > bounce.score
 
     def test_score_capped_at_100(self):
@@ -196,6 +205,17 @@ class TestNegativeSignalCalculator:
         old  = _row(31.0, sent=5, unsubscribed=5)
         result = self.calc.compute([old], _NOW)
         assert result.score == 0.0
+
+    def test_negative_events_fade_after_7_days(self):
+        def score(age: float) -> float:
+            return self.calc.compute([_row(age, sent=50, unsubscribed=1)], _NOW).score
+
+        assert score(1) == score(7) == pytest.approx(30.0)
+        assert score(7) > score(15) > score(25) > 0.0
+
+    def test_few_sends_do_not_saturate_on_one_bounce(self):
+        result = self.calc.compute([_row(1, sent=2, bounced=1)], _NOW)
+        assert result.score == pytest.approx(50.0)
 
     def test_weighted_rate_at_saturation_gives_100(self):
         # saturation rate = 0.20 → weighted_count / sent = 0.20 at saturation
@@ -267,11 +287,27 @@ class TestContactConcentrationCalculator:
     def test_all_outreach_to_one_of_two_members(self):
         rows = [
             _row(1, member_id="m1", sent=10),
-            _row(2, member_id="m2", sent=0),  # 0 sends — effectively single member
+            _row(2, member_id="m2", sent=0),  # known member, never contacted
         ]
-        # Only m1 has sends → single member, score = 0
         result = self.calc.compute(rows, _NOW)
-        assert result.score == 0.0
+        assert result.score == 100.0
+        assert result.breakdown["unique_members_contacted_30d"] == 1
+
+    @pytest.mark.parametrize("contacted,committee_size,expected", [
+        (1, 5, 100.0),   # one of five: maximum concentration
+        (3, 5, 16.67),   # three of five, evenly
+        (5, 5, 0.0),     # whole committee, evenly
+        (1, 1, 0.0),     # nobody else to contact
+        (3, 2, 0.0),     # outreach reached people outside the recorded committee
+    ])
+    def test_uses_known_committee_size(self, contacted, committee_size, expected):
+        rows = [_row(1, member_id=f"m{i}", sent=4) for i in range(contacted)]
+        result = self.calc.compute(rows, _NOW, committee_size=committee_size)
+        assert result.score == pytest.approx(expected, abs=0.01)
+
+    def test_stops_applying_30_days_after_last_send(self):
+        rows = [_row(31, member_id="m1", sent=10)]
+        assert self.calc.compute(rows, _NOW, committee_size=5).score == 0.0
 
     def test_two_members_equal_distribution_is_zero(self):
         rows = [
@@ -335,6 +371,13 @@ class TestRecencyCalculator:
         r_fresh = self.calc.compute(rows_fresh, _NOW)
         r_old   = self.calc.compute(rows_old, _NOW)
         assert r_old.score > r_fresh.score
+
+    def test_score_constant_while_outreach_is_paused(self):
+        # Same reply-to-last-send gap, observed 1 and 11 days after the last send
+        rows = [_row(11, sent=5), _row(29, sent=0, meaningful_reply=1)]
+        during = self.calc.compute(rows, _NOW - timedelta(days=10)).score
+        later = self.calc.compute(rows, _NOW).score
+        assert during == later > 0.0
 
     def test_score_bounded_at_70_with_reply(self):
         # Meaningful reply 30+ days ago (at the edge) → score ≤ 70

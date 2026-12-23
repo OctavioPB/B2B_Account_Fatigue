@@ -7,7 +7,7 @@ ActionCooldown locks in Redis.
 Pipeline steps (TaskFlow API):
   1. fetch_active_accounts    — query dim_account for all active accounts with
                                 segment classification (ENTERPRISE/MID_MARKET/SMB)
-  2. fetch_outreach_data      — load 30-day outreach history from raw_email_engagements
+  2. fetch_outreach_data      — load 60-day outreach history from raw_email_engagements
                                 grouped by (account_domain, member_id, channel, sent_date)
   3. compute_fatigue_scores   — FatigueScoreEngine.compute() for every account
   4. persist_fatigue_scores   — bulk-insert into account_fatigue_scores (append-only)
@@ -41,7 +41,9 @@ logger = logging.getLogger(__name__)
 _DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://harmoni:harmoni@localhost:5432/harmoni")
 _REDIS_URL     = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
-_OUTREACH_LOOKBACK_DAYS = 30
+# Ratio components compare the 30 days before the last send, and that send can
+# itself be up to 30 days old.
+_OUTREACH_LOOKBACK_DAYS = 60
 
 # ARR band → segment mapping for weight selection in FatigueScoreEngine
 _ARR_TO_SEGMENT: dict[str, str] = {
@@ -87,7 +89,7 @@ def fatigue_score_refresh_dag() -> None:
         """Query dim_account for active accounts with segment classification.
 
         Returns list of dicts:
-            {account_id, account_domain, arr_band, account_segment}
+            {account_id, account_domain, arr_band, committee_size, account_segment}
         """
         import asyncio
         import asyncpg
@@ -96,7 +98,12 @@ def fatigue_score_refresh_dag() -> None:
             SELECT
                 id              AS account_id,
                 domain          AS account_domain,
-                arr_band
+                arr_band,
+                (
+                    SELECT COUNT(*)
+                    FROM dim_committee_member m
+                    WHERE m.account_domain = dim_account.domain
+                )               AS committee_size
             FROM dim_account
             WHERE dbt_valid_to IS NULL   -- current SCD row
               AND is_active     = TRUE
@@ -127,7 +134,7 @@ def fatigue_score_refresh_dag() -> None:
 
     @task()
     def fetch_outreach_data(accounts: list[dict[str, Any]]) -> dict[str, list[dict]]:
-        """Load 30-day outreach history from raw_email_engagements.
+        """Load 60-day outreach history from raw_email_engagements.
 
         Returns dict keyed by account_domain with list of daily outreach summary dicts.
         """
@@ -231,6 +238,7 @@ def fatigue_score_refresh_dag() -> None:
                 outreach_rows=outreach_rows,
                 account_segment=acct.get("account_segment", "DEFAULT"),
                 as_of=as_of,
+                committee_size=acct.get("committee_size"),
             )
             results.append(score.to_dict())
 

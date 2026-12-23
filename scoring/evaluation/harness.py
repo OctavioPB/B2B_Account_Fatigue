@@ -78,7 +78,7 @@ class EvaluationResult:
         return (
             f"{self.model_name} [{status}]\n"
             f"  n={self.n_samples} (+={self.n_positive}, -={self.n_negative})\n"
-            f"  AUC-ROC:   {self.auc_roc:.4f}  (threshold ≥ 0.70)\n"
+            f"  AUC-ROC:   {self.auc_roc:.4f}  (threshold >= 0.70)\n"
             f"  Accuracy:  {self.accuracy:.4f}\n"
             f"  Precision: {self.precision:.4f}\n"
             f"  Recall:    {self.recall:.4f}\n"

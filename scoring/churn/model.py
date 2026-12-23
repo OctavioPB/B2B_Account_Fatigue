@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -68,6 +68,8 @@ class ChurnPredictor:
         # Ephemeral (tests / train.py):
         predictor = ChurnPredictor.from_training_run(X_train, y_train)
     """
+
+    MODEL_VERSION: ClassVar[str] = MODEL_VERSION
 
     def __init__(self) -> None:
         self._pipeline: Any = None

@@ -147,6 +147,7 @@ class FatigueScoreEngine:
         outreach_rows: list[OutreachDaySummary],
         account_segment: str = "DEFAULT",
         as_of: datetime | None = None,
+        committee_size: int | None = None,
     ) -> AccountFatigueScore:
         """Compute the composite fatigue score for one account.
 
@@ -157,6 +158,8 @@ class FatigueScoreEngine:
                              each calculator filters to its own window internally).
             account_segment: One of ENTERPRISE | MID_MARKET | SMB | DEFAULT.
             as_of:           Reference timestamp (defaults to UTC now).
+            committee_size:  Number of known active committee members. Lets
+                             concentration account for members never contacted.
 
         Returns:
             AccountFatigueScore with all components populated.
@@ -181,7 +184,9 @@ class FatigueScoreEngine:
             ),
             (
                 "contact_concentration",
-                self._conc_calc.compute(outreach_rows, as_of),
+                self._conc_calc.compute(
+                    outreach_rows, as_of, committee_size=committee_size
+                ),
             ),
             (
                 "recency",

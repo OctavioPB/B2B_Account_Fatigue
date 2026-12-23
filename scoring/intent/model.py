@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import numpy as np
 
@@ -49,6 +49,8 @@ class IntentNetworkModel:
         model = IntentNetworkModel.from_training_run(X_train, y_train)
         scores = model.predict_batch(feature_vectors)
     """
+
+    MODEL_VERSION: ClassVar[str] = MODEL_VERSION
 
     def __init__(self) -> None:
         self._pipeline: Any = None  # sklearn Pipeline once loaded

@@ -113,6 +113,7 @@ class TestPredict:
             c_suite_vp_signals_7d=5,
             negative_signals_7d=0,
             velocity_7d=2.0,
+            days_since_last_signal=0.5,  # the default (999) means "no signals ever"
         )
         low = _make_fv(
             total_signals_7d=2,
