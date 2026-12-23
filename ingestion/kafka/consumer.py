@@ -3,8 +3,8 @@
 At-least-once guarantee:
 - `enable.auto.commit = False` — offsets are NEVER committed automatically
 - `commit(msg)` must be called explicitly AFTER successful processing
-- On processing failure: do NOT call commit(); next poll() re-delivers the message
-- On repeated failures: the message stays at the current offset until manually resolved
+- After a failure, do NOT commit a later message of the same partition: that skips the failed one
+- Kafka re-delivers uncommitted messages when the consumer restarts, not on the next poll()
 
 Usage:
     consumer = HarmoniConsumer.from_env(
@@ -19,13 +19,14 @@ Usage:
             try:
                 process(result.value)
                 consumer.commit(result)      # commit only on success
-            except ProcessingError:
-                send_to_dlq(result)          # do NOT commit; re-process next poll
+            except InvalidEventError:
+                send_to_dlq(result)          # then commit, or the event blocks the partition
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -74,8 +75,10 @@ class HarmoniConsumer:
         schema_manager: SchemaRegistryManager,
         group_id: str,
         topics: list[TopicConfig],
+        on_undecodable: Callable[[Message, Exception], None] | None = None,
     ) -> None:
         self._schema = schema_manager
+        self._on_undecodable = on_undecodable
         self._consumer = Consumer(config.base_consumer_config(group_id))
         self._consumer.subscribe([t.name for t in topics])
         logger.info(
@@ -143,6 +146,8 @@ class HarmoniConsumer:
                 msg.offset(),
                 exc,
             )
+            if self._on_undecodable is not None:
+                self._on_undecodable(msg, exc)
             return None
 
         return _to_consumed_message(msg, value)
@@ -172,6 +177,8 @@ class HarmoniConsumer:
                 value = self._schema.deserialize(raw_bytes)
             except Exception as exc:  # noqa: BLE001
                 logger.error("Deserialization error in batch: %s", exc)
+                if self._on_undecodable is not None:
+                    self._on_undecodable(msg, exc)
                 continue
 
             results.append(_to_consumed_message(msg, value))
@@ -196,6 +203,16 @@ class HarmoniConsumer:
             message.partition,
             message.offset,
         )
+
+    def commit_batch(self, messages: list[ConsumedMessage]) -> None:
+        """Commit the last processed message of each partition."""
+        last: dict[tuple[str, int], ConsumedMessage] = {}
+        for message in messages:
+            key = (message.topic, message.partition)
+            if key not in last or message.offset > last[key].offset:
+                last[key] = message
+        for message in last.values():
+            self.commit(message)
 
     # ------------------------------------------------------------------
     # Lifecycle

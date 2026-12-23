@@ -157,6 +157,8 @@ testpaths = [
     "api/tests",
     "ingestion/tests",
     "scoring/tests",
+    "storage/tests",
+    "pipelines/tests",
     "orchestrator/tests",
 ]
 markers = [

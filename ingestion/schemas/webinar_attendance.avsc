@@ -26,7 +26,7 @@
       "type": {
         "type": "enum",
         "name": "AttendanceType",
-        "symbols": ["REGISTERED", "ATTENDED_LIVE", "WATCHED_RECORDING", "NO_SHOW"]
+        "symbols": ["REGISTERED", "ATTENDED_LIVE", "WATCHED_RECORDING", "NO_SHOW", "INVITED"]
       }
     },
     {"name": "attendance_duration_minutes", "type": ["null", "int"], "default": null, "doc": "For ATTENDED_LIVE — minutes in session"},
@@ -49,6 +49,9 @@
     {
       "name": "ingested_at",
       "type": {"type": "long", "logicalType": "timestamp-millis"}
-    }
+    },
+    {"name": "tenant_id", "type": ["null", "string"], "default": null, "doc": "Tenant that owns the event. Null only in single-tenant development"},
+    {"name": "sender_type", "type": ["null", "string"], "default": null, "doc": "HUMAN | AUTOMATION | AGENT. Null when the source does not say"},
+    {"name": "sender_system", "type": ["null", "string"], "default": null, "doc": "Tool that made the contact, e.g. HUBSPOT"}
   ]
 }

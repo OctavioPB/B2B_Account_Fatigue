@@ -95,6 +95,8 @@ class EmailEngagementConnector(BaseConnector):
             - subject_line: str (optional)
             - sender_email: str (optional)
             - timestamp: int ms (optional, defaults to now)
+            - event_id: str (optional) — source ID, so a repeated webhook is stored once
+            - is_probable_machine: bool (optional) — provider flag for automated activity
         """
         email = raw_event.get("recipient_email", "")
         account_domain = self._resolve_domain(email)
@@ -102,10 +104,17 @@ class EmailEngagementConnector(BaseConnector):
             return None, {}
 
         raw_type = raw_event.get("event_type", "")
-        engagement_type = _ENGAGEMENT_TYPE_MAP.get(raw_type, "SENT")
+        engagement_type = _ENGAGEMENT_TYPE_MAP.get(raw_type)
+        if engagement_type is None:
+            # Counting an unknown event as a send would raise the fatigue score
+            raise ValueError(f"Unknown email event type: {raw_type!r}")
 
         normalized: dict[str, Any] = {
-            "event_id": self._new_event_id(),
+            "event_id": self._stable_event_id(
+                "email",
+                raw_event.get("event_id"),
+            ),
+            "tenant_id": raw_event.get("tenant_id"),
             "account_domain": account_domain,
             "contact_email": email,
             "campaign_id": raw_event.get("campaign_id"),
@@ -116,6 +125,12 @@ class EmailEngagementConnector(BaseConnector):
             "subject_line": raw_event.get("subject_line"),
             "sender_email": raw_event.get("sender_email"),
             "is_negative": engagement_type in _NEGATIVE_TYPES,
+            "sender_type": raw_event.get("sender_type"),
+            "sender_system": raw_event.get("sender_system"),
+            "is_probable_machine": bool(
+                raw_event.get("is_probable_machine") or raw_event.get("filtered_event")
+            ),
+            "user_agent": raw_event.get("user_agent"),
             "occurred_at": raw_event.get("timestamp") or self._now_ms(),
             "ingested_at": self._now_ms(),
         }

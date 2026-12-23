@@ -30,6 +30,11 @@
     {
       "name": "ingested_at",
       "type": {"type": "long", "logicalType": "timestamp-millis"}
-    }
+    },
+    {"name": "tenant_id", "type": ["null", "string"], "default": null, "doc": "Tenant that owns the event. Null only in single-tenant development"},
+    {"name": "sender_type", "type": ["null", "string"], "default": null, "doc": "HUMAN | AUTOMATION | AGENT. Null when the source does not say"},
+    {"name": "sender_system", "type": ["null", "string"], "default": null, "doc": "Tool that made the contact, e.g. HUBSPOT"},
+    {"name": "is_probable_machine", "type": "boolean", "default": false, "doc": "True when the source reports the open or click as automated"},
+    {"name": "user_agent", "type": ["null", "string"], "default": null, "doc": "Client that opened or clicked, when the source provides it"}
   ]
 }

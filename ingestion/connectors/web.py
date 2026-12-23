@@ -101,7 +101,9 @@ class WebAnalyticsConnector(BaseConnector):
         page_url = raw_event.get("page_location") or raw_event.get("url", "")
 
         normalized: dict[str, Any] = {
-            "event_id": self._new_event_id(),
+            "event_id": self._stable_event_id("web", raw_event.get("event_id")),
+            "tenant_id": raw_event.get("tenant_id"),
+            "contact_email": email or None,
             "account_domain": account_domain,
             "session_id": raw_event.get("session_id") or self._new_event_id(),
             "page_url": page_url,

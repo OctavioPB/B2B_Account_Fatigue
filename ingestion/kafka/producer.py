@@ -85,7 +85,7 @@ class HarmoniProducer:
             stage = (
                 "SCHEMA_VALIDATION" if "ValidationError" in type(exc).__name__ else "SERIALIZATION"
             )
-            self._produce_to_dlq(
+            self.send_to_dlq(
                 source_topic=topic.name,
                 original_key=account_domain.encode("utf-8"),
                 original_value=_safe_json_bytes(value),
@@ -107,7 +107,7 @@ class HarmoniProducer:
     # DLQ
     # ------------------------------------------------------------------
 
-    def _produce_to_dlq(
+    def send_to_dlq(
         self,
         source_topic: str,
         original_key: bytes | None,
@@ -116,7 +116,8 @@ class HarmoniProducer:
         failure_stage: str = "SERIALIZATION",
         source_partition: int = -1,
         source_offset: int = -1,
-    ) -> None:
+    ) -> bool:
+        """Queue a failed message for the DLQ. Returns False if it could not be queued."""
         envelope: dict[str, Any] = {
             "envelope_id": str(uuid.uuid4()),
             "source_topic": source_topic,
@@ -155,6 +156,8 @@ class HarmoniProducer:
                 original_key,
                 original_value,
             )
+            return False
+        return True
 
     # ------------------------------------------------------------------
     # Lifecycle

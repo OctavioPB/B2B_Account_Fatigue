@@ -64,7 +64,7 @@ _FREE_EMAIL_DOMAINS: frozenset[str] = frozenset(
     }
 )
 
-_DOMAIN_RE = re.compile(r"^[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?(\.[a-z]{2,})+$")
+_DOMAIN_RE = re.compile(r"^([a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 
 
 # ---------------------------------------------------------------------------
@@ -255,6 +255,7 @@ class AsyncAccountResolver:
         # ------------------------------------------------------------------
         if inp.explicit_domain:
             domain = normalize_domain(inp.explicit_domain)
+            domain = await self._try_alias(domain) or domain
             account_id = await self._ensure_account(domain)
             return ResolutionResult(
                 domain=domain,

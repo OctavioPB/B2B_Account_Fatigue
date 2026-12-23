@@ -31,7 +31,6 @@ class KafkaConfig(BaseSettings):
     producer_acks: str = "all"
     producer_enable_idempotence: bool = True
     producer_delivery_timeout_ms: int = 30_000
-    producer_max_block_ms: int = 10_000
 
     # Consumer tuning
     consumer_auto_offset_reset: str = "earliest"
@@ -45,7 +44,6 @@ class KafkaConfig(BaseSettings):
             "acks": self.producer_acks,
             "enable.idempotence": self.producer_enable_idempotence,
             "delivery.timeout.ms": self.producer_delivery_timeout_ms,
-            "max.block.ms": self.producer_max_block_ms,
         }
         self._add_sasl(cfg)
         return cfg

@@ -1,0 +1,153 @@
+"""Decision job: latest scores to one Next Best Action per account."""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from orchestrator.models import NextBestAction
+from orchestrator.repository import persist_actions, select_actions_to_insert
+from orchestrator.rules.engine import NBAOrchestrator
+from pipelines.transforms.accounts import AccountRow, CoverageError, fetch_active_accounts
+from pipelines.transforms.pauses import restore_pauses
+from scoring.fatigue.cooldown import ActionCooldownEngine
+from scoring.models import (
+    AccountFatigueScore,
+    ChurnPrediction,
+    ChurnRiskLevel,
+    FatigueSeverity,
+    IntentScore,
+)
+from storage.tenancy import TenantDatabase
+
+logger = logging.getLogger(__name__)
+
+# An older score no longer describes the account, so it is treated as unknown.
+MAX_SCORE_AGE = timedelta(hours=24)
+
+
+async def run_nba(
+    db: TenantDatabase, redis_client: Any, as_of: datetime | None = None
+) -> list[NextBestAction]:
+    """Decide and store the action of every active account.
+
+    Args:
+        db: The tenant's database.
+        redis_client: Synchronous Redis client for the pause locks. A failed read
+            stops the job, because "unknown" must not become "no pause".
+        as_of: Time of the run.
+
+    Returns:
+        The new actions. Accounts that keep their current action are not included.
+    """
+    as_of = as_of or datetime.now(UTC)
+    rules = NBAOrchestrator()
+    cooldowns = ActionCooldownEngine(redis_client, namespace=db.tenant.schema_name)
+
+    async with db.transaction() as conn:
+        accounts = await fetch_active_accounts(conn)
+        await restore_pauses(conn, cooldowns, as_of)
+        fatigue, intent, churn = await _latest_scores(conn, accounts, as_of)
+        decisions = [
+            rules.decide(
+                a.account_id,
+                a.domain,
+                fatigue.get(a.account_id),
+                intent.get(a.account_id),
+                churn.get(a.account_id),
+                as_of=as_of,
+                cooldown=cooldowns.read_account_cooldown(a.account_id),
+            )
+            for a in accounts
+        ]
+        existing = {
+            r["account_id"]: dict(r)
+            for r in await conn.fetch(
+                """
+                SELECT DISTINCT ON (account_id) account_id::text AS account_id,
+                       action_type::text AS action_type, is_active, expires_at
+                FROM next_best_actions
+                WHERE is_active AND expires_at > $1
+                ORDER BY account_id, created_at DESC
+                """,
+                as_of,
+            )
+        }
+        selected = select_actions_to_insert([d.to_dict() for d in decisions], existing)
+        await persist_actions(conn, selected)
+        covered = await conn.fetchval(
+            """
+            SELECT COUNT(DISTINCT n.account_id)
+            FROM next_best_actions n JOIN accounts a ON a.id = n.account_id AND a.is_active
+            WHERE n.is_active AND n.expires_at > $1
+            """,
+            as_of,
+        )
+        if covered < len(accounts):
+            raise CoverageError(f"{len(accounts) - covered} active accounts have no action")
+    logger.info(
+        "tenant=%s decisions: %d accounts, %d new actions",
+        db.tenant.slug,
+        len(accounts),
+        len(selected),
+    )
+    return [NextBestAction.from_dict(s) for s in selected]
+
+
+async def _latest_scores(
+    conn: Any, accounts: list[AccountRow], as_of: datetime
+) -> tuple[dict[str, AccountFatigueScore], dict[str, IntentScore], dict[str, ChurnPrediction]]:
+    ids = [a.account_id for a in accounts]
+    oldest = as_of - MAX_SCORE_AGE
+    fatigue = {
+        r["account_id"]: AccountFatigueScore(
+            r["account_id"],
+            r["account_domain"],
+            float(r["score"]),
+            FatigueSeverity(r["severity"]),
+            computed_at=r["computed_at"],
+        )
+        for r in await conn.fetch(
+            """
+            SELECT DISTINCT ON (account_id) account_id::text AS account_id, account_domain,
+                   score, severity::text AS severity, computed_at
+            FROM account_fatigue_scores
+            WHERE account_id = ANY($1::uuid[]) AND computed_at BETWEEN $2 AND $3
+            ORDER BY account_id, computed_at DESC
+            """,
+            ids,
+            oldest,
+            as_of,
+        )
+    }
+    intent: dict[str, IntentScore] = {}
+    churn: dict[str, ChurnPrediction] = {}
+    for r in await conn.fetch(
+        """
+        SELECT DISTINCT ON (account_id, score_type) account_id::text AS account_id,
+               account_domain, score_type::text AS score_type, score, confidence,
+               risk_level::text AS risk_level, computed_at
+        FROM account_scores
+        WHERE account_id = ANY($1::uuid[]) AND computed_at BETWEEN $2 AND $3
+        ORDER BY account_id, score_type, computed_at DESC
+        """,
+        ids,
+        oldest,
+        as_of,
+    ):
+        key, score = r["account_id"], float(r["score"])
+        if r["score_type"] == "INTENT":
+            confidence = float(r["confidence"] or 0)
+            intent[key] = IntentScore(
+                key, r["account_domain"], score, confidence, computed_at=r["computed_at"]
+            )
+        else:
+            churn[key] = ChurnPrediction(
+                key,
+                r["account_domain"],
+                score,
+                ChurnRiskLevel(r["risk_level"]),
+                computed_at=r["computed_at"],
+            )
+    return fatigue, intent, churn
