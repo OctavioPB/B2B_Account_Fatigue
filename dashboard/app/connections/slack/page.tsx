@@ -13,22 +13,19 @@ function FinishConnection() {
   const params = useSearchParams();
   const router = useRouter();
   const { token } = useSession();
-  const [problem, setProblem] = useState<string | null>(null);
+  const code = params.get("code");
+  const state = params.get("state");
+  const [failure, setFailure] = useState<string | null>(null);
+  const problem = code && state ? failure : "Slack did not approve the connection.";
   const isSent = useRef(false); // a code works only once
 
   useEffect(() => {
-    if (!token || isSent.current) return;
+    if (!token || !code || !state || isSent.current) return;
     isSent.current = true;
-    const code = params.get("code");
-    const state = params.get("state");
-    if (!code || !state) {
-      setProblem("Slack did not approve the connection.");
-      return;
-    }
     finishSlack({ code, state }, token)
       .then(() => router.replace("/settings"))
-      .catch((e: unknown) => setProblem(errorText(e)));
-  }, [params, router, token]);
+      .catch((e: unknown) => setFailure(errorText(e)));
+  }, [code, state, router, token]);
 
   return problem ? (
     <Notice tone="error" title="Slack is not connected">

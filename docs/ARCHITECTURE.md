@@ -44,7 +44,7 @@ flowchart LR
 | Agent workflows | Anthropic or OpenAI models, runs in PostgreSQL |
 | Backend API | FastAPI + Pydantic v2 (multi-tenant, JWT auth) |
 | Connection pooling | PgBouncer (transaction mode) |
-| Frontend dashboard | Next.js 14 (App Router, TypeScript strict) |
+| Frontend dashboard | Next.js 16 (App Router, TypeScript strict) |
 | Infrastructure | Terraform + Docker Compose |
 | Observability | Prometheus alert rules, Grafana dashboards |
 
@@ -89,7 +89,7 @@ harmoni/
 │   ├── replay.py           # Past decisions under another playbook
 │   ├── dags/               # Airflow DAG definitions
 │   └── dbt/                # dbt project (SCD Type 2 models)
-├── dashboard/              # Next.js 14 RevOps / CMO dashboard
+├── dashboard/              # Next.js 16 RevOps / CMO dashboard
 ├── integrations/hubspot/   # Card for HubSpot companies
 ├── infra/
 │   ├── terraform/          # Cloud infrastructure (VPC, Kafka, PostgreSQL)

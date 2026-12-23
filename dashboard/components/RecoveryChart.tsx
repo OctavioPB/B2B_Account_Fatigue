@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { Button, Table } from "@/components/ui";
+import { useNow } from "@/lib/hooks/useNow";
 import type { RecoveryPoint } from "@/lib/types";
 
 const W = 760;
@@ -15,11 +16,12 @@ const range = (p: RecoveryPoint) => `${Math.round(p.low)} to ${Math.round(p.high
 
 export function RecoveryChart({ curve, readyLevel, label }: { curve: RecoveryPoint[]; readyLevel: number; label: string }) {
   const [picked, setPicked] = useState<number | null>(null);
+  const now = useNow();
   const [isTable, setTable] = useState(false);
   const x = (i: number) => BOX.left + (i / (curve.length - 1)) * (W - BOX.left - BOX.right);
   const y = (v: number) => BOX.top + (1 - v / 100) * (H - BOX.top - BOX.bottom);
   // The day closest to now, so that the chart does not depend on how many days are sent
-  const distance = (p: RecoveryPoint) => Math.abs(new Date(p.at).getTime() - Date.now());
+  const distance = (p: RecoveryPoint) => Math.abs(new Date(p.at).getTime() - now);
   const today = curve.reduce((best, p, i) => (distance(p) < distance(curve[best]!) ? i : best), 0);
   const line = (key: "level" | "low" | "high") => curve.map((p, i) => `${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`);
   const point = picked === null ? undefined : curve[picked];

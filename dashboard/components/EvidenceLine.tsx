@@ -1,6 +1,7 @@
 // BRAND.md: "Data States and Evidence" — evidence line under scores.
 
 import { Badge } from "@/components/ui";
+import { useNow } from "@/lib/hooks/useNow";
 import type { SignalCoverage } from "@/lib/types";
 
 const STALE_MS = 24 * 3_600_000;
@@ -11,9 +12,10 @@ interface EvidenceLineProps {
 }
 
 export function EvidenceLine({ dataAsOf, coverage }: EvidenceLineProps) {
+  const now = useNow();
   const connected = coverage.sources_connected.length;
   const total = connected + coverage.sources_missing.length;
-  const isStale = !dataAsOf || Date.now() - new Date(dataAsOf).getTime() > STALE_MS;
+  const isStale = !dataAsOf || now - new Date(dataAsOf).getTime() > STALE_MS;
   const parts = [
     dataAsOf ? `Data as of ${new Date(dataAsOf).toLocaleString()}` : "No events received yet",
     `${connected} of ${total} sources connected`,

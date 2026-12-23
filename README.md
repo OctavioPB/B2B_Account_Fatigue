@@ -6,7 +6,7 @@
 ![Status: Prototype](https://img.shields.io/badge/status-Prototype-C8982A?style=flat-square)
 ![Python 3.11](https://img.shields.io/badge/Python%203.11-003366?style=flat-square)
 ![FastAPI](https://img.shields.io/badge/FastAPI-003366?style=flat-square)
-![Next.js 14](https://img.shields.io/badge/Next.js%2014-003366?style=flat-square)
+![Next.js 16](https://img.shields.io/badge/Next.js%2016-003366?style=flat-square)
 ![Kafka](https://img.shields.io/badge/Kafka-003366?style=flat-square)
 ![dbt](https://img.shields.io/badge/dbt-003366?style=flat-square)
 ![License: Proprietary](https://img.shields.io/badge/license-Proprietary-555555?style=flat-square)
