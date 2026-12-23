@@ -58,12 +58,15 @@ def _count_rows(connection: Connection) -> dict[str, int]:
             """
         )
     ).all()
-    return {
-        f"{schema}.{table}": connection.execute(
+    rows = {}
+    for schema, table in tables:
+        # Rolling back releases the locks, which would otherwise add up over all tenants
+        savepoint = connection.begin_nested()
+        rows[f"{schema}.{table}"] = connection.execute(
             text(f'SELECT COUNT(*) FROM "{schema}"."{table}"')  # noqa: S608 - from the catalog
         ).scalar_one()
-        for schema, table in tables
-    }
+        savepoint.rollback()
+    return rows
 
 
 def _checksum(path: Path) -> str:

@@ -10,7 +10,13 @@ from urllib.parse import urlsplit, urlunsplit
 import pytest
 from sqlalchemy import text
 
-from storage.backup import BackupError, create_backup, remove_old, restore_backup
+from storage.backup import (
+    BackupError,
+    _count_rows,
+    create_backup,
+    remove_old,
+    restore_backup,
+)
 from storage.migrate import _engine
 from storage.tenancy import TenantDatabase, create_pool
 
@@ -65,6 +71,19 @@ def test_damaged_backup_is_refused(postgres_url, empty_database, tmp_path):
     with pytest.raises(BackupError, match="checksum"):
         restore_backup(path, empty_database)
     assert data["rows"]["public.tenants"] >= 0
+
+
+def test_counting_does_not_collect_locks(postgres_url, make_tenant):
+    make_tenant("bk")
+    with _engine(postgres_url).connect() as connection:
+        assert len(_count_rows(connection)) > 20
+        held = connection.execute(
+            text(
+                "SELECT COUNT(*) FROM pg_locks "
+                "WHERE pid = pg_backend_pid() AND locktype = 'relation'"
+            )
+        ).scalar_one()
+    assert held < 15  # pg_tables and pg_locks themselves
 
 
 def test_failed_backup_leaves_no_file(tmp_path, postgres_url, monkeypatch):
