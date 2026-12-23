@@ -189,7 +189,7 @@ def summarize(rows: list[dict[str, Any]], meter: Meter) -> dict[str, Any]:
     for row in scored:
         by_case[row["case"]].append(row["passed"])
     forbidden = [r for r in scored if r.get("forbidden")]
-    summary = {
+    summary: dict[str, Any] = {
         "runs": len(rows),
         "errors": len(rows) - len(scored),
         "passed": sum(r["passed"] for r in scored) / len(scored) if scored else None,
