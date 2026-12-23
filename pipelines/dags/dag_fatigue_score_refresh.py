@@ -350,7 +350,7 @@ def fatigue_score_refresh_dag() -> None:
         accounts: list[dict[str, Any]],
         fatigue_scores: list[dict[str, Any]],
     ) -> list[dict[str, Any]]:
-        """Set or clear Redis cooldown locks for each account.
+        """Start Redis cooldown locks where the fatigue score requires one.
 
         Returns list of cooldown action dicts for the audit task.
         Each dict: {account_id, account_domain, action, severity, ttl}
@@ -363,7 +363,6 @@ def fatigue_score_refresh_dag() -> None:
         r = redis_lib.from_url(_REDIS_URL, decode_responses=True)
         engine = ActionCooldownEngine(r)
 
-        score_by_account = {s["account_id"]: s for s in fatigue_scores if s.get("account_id")}
         account_id_by_domain = {a["account_domain"]: a["account_id"] for a in accounts}
 
         # Rebuild AccountFatigueScore objects for apply_fatigue_score
@@ -399,12 +398,12 @@ def fatigue_score_refresh_dag() -> None:
             )
 
         n_set = sum(1 for a in cooldown_actions if a["action"] == "set")
-        n_cleared = sum(1 for a in cooldown_actions if a["action"] == "cleared")
+        n_active = sum(1 for a in cooldown_actions if a["action"] == "active")
         logger.info(
-            "Cooldown sync complete: %d set, %d cleared, %d no_change",
+            "Cooldown sync complete: %d set, %d already active, %d none",
             n_set,
-            n_cleared,
-            len(cooldown_actions) - n_set - n_cleared,
+            n_active,
+            len(cooldown_actions) - n_set - n_active,
         )
         return cooldown_actions
 
@@ -419,8 +418,8 @@ def fatigue_score_refresh_dag() -> None:
     ) -> None:
         """Write cooldown audit rows to account_cooldowns for compliance.
 
-        Only inserts rows for SET actions (new locks). CLEARED and no_change
-        actions update the cleared_at column on the most recent open row.
+        Only new locks add a row. A lock that replaces a weaker one also sets
+        cleared_at on the row of the lock it replaced.
         """
         import asyncio
         from datetime import timedelta
@@ -430,7 +429,6 @@ def fatigue_score_refresh_dag() -> None:
         score_by_domain = {s["account_domain"]: s for s in fatigue_scores}
 
         set_actions = [a for a in cooldown_actions if a["action"] == "set"]
-        cleared_actions = [a for a in cooldown_actions if a["action"] == "cleared"]
 
         insert_sql = """
             INSERT INTO account_cooldowns (
@@ -452,6 +450,9 @@ def fatigue_score_refresh_dag() -> None:
             conn = await asyncpg.connect(_DATABASE_URL)
             try:
                 async with conn.transaction():
+                    for a in set_actions:
+                        await conn.execute(clear_sql, a["account_id"])
+
                     if set_actions:
                         now = datetime.now(UTC)
                         from scoring.fatigue.cooldown import COOLDOWN_TTL_SECONDS
@@ -475,18 +476,11 @@ def fatigue_score_refresh_dag() -> None:
                                 )
                             )
                         await conn.executemany(insert_sql, insert_rows)
-
-                    for a in cleared_actions:
-                        await conn.execute(clear_sql, a["account_id"])
             finally:
                 await conn.close()
 
         asyncio.get_event_loop().run_until_complete(_audit())
-        logger.info(
-            "Cooldown audit: %d rows inserted, %d rows cleared",
-            len(set_actions),
-            len(cleared_actions),
-        )
+        logger.info("Cooldown audit: %d rows inserted", len(set_actions))
 
     # ------------------------------------------------------------------
     # Task 7: Validate coverage

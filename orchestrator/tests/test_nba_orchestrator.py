@@ -26,6 +26,7 @@ from scoring.models import (
     AccountFatigueScore,
     ChurnPrediction,
     ChurnRiskLevel,
+    CooldownEntry,
     FatigueSeverity,
     IntentScore,
 )
@@ -397,6 +398,81 @@ class TestNBAOrchestratorDecide:
             as_of=_NOW,
         )
         assert action.is_active is True
+
+
+# ===========================================================================
+# Missing scores
+# ===========================================================================
+
+
+class TestUnknownScores:
+    @pytest.mark.parametrize("missing", ["fatigue", "intent", "churn"])
+    @pytest.mark.parametrize("churn_level", [ChurnRiskLevel.LOW, ChurnRiskLevel.MEDIUM])
+    def test_no_added_pressure_while_a_score_is_unknown(self, missing, churn_level):
+        scores = {
+            "fatigue": _fatigue(FatigueSeverity.LOW),
+            "intent": _intent(95.0),
+            "churn": _churn(churn_level),
+        }
+        scores[missing] = None
+        action, _, triggered_by = _apply_rules(**scores)
+        assert action not in (ActionType.ACCELERATE, ActionType.PRICING_TRIGGER)
+        assert any("UNKNOWN" in t for t in triggered_by)
+
+    def test_all_unknown_gives_nurture_without_score_snapshots(self):
+        nba = _orchestrator().decide("a", "b.com", None, None, None, as_of=_NOW)
+        assert nba.action_type == ActionType.NURTURE
+        assert (nba.fatigue_score, nba.intent_score, nba.churn_probability) == (None, None, None)
+
+    def test_known_risk_still_acts_when_other_scores_are_unknown(self):
+        assert _apply_rules(_fatigue(FatigueSeverity.HIGH), None, None)[0] == ActionType.COOLDOWN
+        assert _apply_rules(None, None, _churn(ChurnRiskLevel.CRITICAL))[0] == (
+            ActionType.DEAL_REVIEW
+        )
+
+
+# ===========================================================================
+# Cooldown lock and COOLDOWN action end together
+# ===========================================================================
+
+
+def _lock(severity: FatigueSeverity, ttl_seconds: int) -> CooldownEntry:
+    return CooldownEntry("account", "acct-1", severity, ttl_seconds)
+
+
+class TestCooldownAlignment:
+    def _decide(self, severity: FatigueSeverity, lock: CooldownEntry | None) -> NextBestAction:
+        return _orchestrator().decide(
+            "acct-1",
+            "test.com",
+            _fatigue(severity),
+            _intent(90.0),
+            _churn(ChurnRiskLevel.LOW),
+            as_of=_NOW,
+            cooldown=lock,
+        )
+
+    def test_action_ends_with_the_lock(self):
+        nba = self._decide(FatigueSeverity.HIGH, _lock(FatigueSeverity.HIGH, 3600))
+        assert nba.expires_at == _NOW + timedelta(hours=1)
+
+    def test_outreach_stays_paused_after_the_score_falls(self):
+        nba = self._decide(FatigueSeverity.LOW, _lock(FatigueSeverity.HIGH, 3600))
+        assert nba.action_type == ActionType.COOLDOWN
+        assert nba.expires_at == _NOW + timedelta(hours=1)
+
+    def test_normal_rules_resume_when_the_lock_is_gone(self):
+        assert self._decide(FatigueSeverity.LOW, None).action_type == ActionType.ACCELERATE
+
+    @pytest.mark.parametrize(
+        "severity,days", [(FatigueSeverity.HIGH, 7), (FatigueSeverity.CRITICAL, 30)]
+    )
+    def test_without_a_lock_uses_the_lock_duration(self, severity, days):
+        assert self._decide(severity, None).expires_at == _NOW + timedelta(days=days)
+
+    def test_critical_score_outranks_a_high_lock(self):
+        nba = self._decide(FatigueSeverity.CRITICAL, _lock(FatigueSeverity.HIGH, 3600))
+        assert nba.expires_at == _NOW + timedelta(days=30)
 
 
 # ===========================================================================

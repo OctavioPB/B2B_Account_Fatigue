@@ -151,6 +151,10 @@ class TestSlackDispatcher:
     def setup_method(self):
         self.d = SlackDispatcher()
 
+    def test_dispatch_with_unknown_scores(self):
+        action = _make_action(fatigue_score=None, intent_score=None, churn_probability=None)
+        assert self.d.dispatch(action).success is True
+
     def test_platform_name(self):
         assert self.d.platform_name == "slack"
 

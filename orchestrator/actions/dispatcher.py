@@ -129,7 +129,7 @@ class SalesloftDispatcher(ActionDispatcher):
     using the SALESLOFT_API_KEY env var. Each action type maps to a named cadence.
     """
 
-    _ACTION_TO_CADENCE: dict[ActionType, str] = {
+    _ACTION_TO_CADENCE: dict[ActionType, str | None] = {
         ActionType.COOLDOWN: None,  # Never cadence a cooling-down account
         ActionType.DEAL_REVIEW: "deal-review-internal",
         ActionType.EXEC_ESCALATION: "exec-escalation-ae",
@@ -197,6 +197,10 @@ _SLACK_EMOJI: dict[ActionType, str] = {
 }
 
 
+def _format_score(value: float | None, spec: str) -> str:
+    return "unknown" if value is None else format(value, spec)
+
+
 class SlackDispatcher(ActionDispatcher):
     """Stub dispatcher that simulates posting NBA alerts to a Slack channel.
 
@@ -214,9 +218,9 @@ class SlackDispatcher(ActionDispatcher):
 
         message = (
             f"{emoji} *{action.action_type.value}* — `{action.account_domain}` "
-            f"| intent={action.intent_score:.1f} "
-            f"churn={action.churn_probability:.0%} "
-            f"fatigue={action.fatigue_score:.1f}"
+            f"| intent={_format_score(action.intent_score, '.1f')} "
+            f"churn={_format_score(action.churn_probability, '.0%')} "
+            f"fatigue={_format_score(action.fatigue_score, '.1f')}"
         )
 
         logger.info(
