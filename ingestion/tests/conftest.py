@@ -28,7 +28,8 @@ SCHEMAS_DIR = Path(__file__).parent.parent / "schemas"
 
 def _load_avsc(stem: str) -> dict[str, Any]:
     path = SCHEMAS_DIR / f"{stem}.avsc"
-    return fastavro.schema.parse_schema(json.loads(path.read_text()))
+    schema: Any = fastavro.schema.parse_schema(json.loads(path.read_text()))
+    return schema
 
 
 @pytest.fixture(scope="session")

@@ -38,7 +38,8 @@ def _avro_roundtrip(schema: Any, record: dict[str, Any]) -> dict[str, Any]:
     buf = io.BytesIO()
     fastavro.schemaless_writer(buf, schema, record)
     buf.seek(0)
-    return fastavro.schemaless_reader(buf, schema)
+    decoded: Any = fastavro.schemaless_reader(buf, schema)
+    return decoded
 
 
 # ---------------------------------------------------------------------------

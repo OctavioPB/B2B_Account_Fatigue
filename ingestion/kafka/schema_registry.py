@@ -19,7 +19,7 @@ import json
 import logging
 import struct
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import fastavro
 import fastavro.schema
@@ -157,8 +157,8 @@ class SchemaRegistryManager:
         schema_id = struct.unpack(">I", data[1:5])[0]
         schema = self._load_by_id(schema_id)
         buf = io.BytesIO(data[5:])
-        record: dict[str, Any] = fastavro.schemaless_reader(buf, schema)
-        return record
+        # Every harmoni schema is a record, which fastavro reads as a dict
+        return cast("dict[str, Any]", fastavro.schemaless_reader(buf, schema))
 
     # ------------------------------------------------------------------
     # Helpers
@@ -171,7 +171,5 @@ class SchemaRegistryManager:
     def load_schema_file(self, stem: str, schemas_dir: Path = _SCHEMAS_DIR) -> dict[str, Any]:
         """Return the parsed schema dict for a given file stem (no registry call)."""
         path = schemas_dir / f"{stem}.avsc"
-        schema: dict[str, Any] = fastavro.schema.parse_schema(
-            json.loads(path.read_text(encoding="utf-8"))
-        )
-        return schema
+        schema = fastavro.schema.parse_schema(json.loads(path.read_text(encoding="utf-8")))
+        return cast("dict[str, Any]", schema)
