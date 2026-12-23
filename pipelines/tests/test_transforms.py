@@ -27,8 +27,8 @@ def models(tmp_path_factory):
 
     directory = tmp_path_factory.mktemp("models")
     options = {"n_samples": 500, "random_state": 0}
-    intent, _ = train_intent(**options, model_path=str(directory / "intent.joblib"))
-    churn, _ = train_churn(**options, model_path=str(directory / "churn.joblib"))
+    intent, _ = train_intent(**options, model_path=str(directory / "intent.json"))
+    churn, _ = train_churn(**options, model_path=str(directory / "churn.json"))
     return {"intent_model": intent, "churn_model": churn}
 
 

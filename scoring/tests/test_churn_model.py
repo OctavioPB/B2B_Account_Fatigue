@@ -77,7 +77,7 @@ class TestFromTrainingRun:
         assert predictor._pipeline is not None
 
     def test_model_version_constant(self):
-        assert ChurnPredictor.MODEL_VERSION == "1.0.0"
+        assert ChurnPredictor.MODEL_VERSION == "2.0.0"
 
 
 # ---------------------------------------------------------------------------
@@ -205,7 +205,7 @@ class TestSaveLoad:
         original_prob = trained_predictor.predict(fv).churn_probability
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            path = os.path.join(tmpdir, "churn_model.joblib")
+            path = os.path.join(tmpdir, "churn_model.json")
             trained_predictor.save(path)
 
             loaded = ChurnPredictor()
@@ -217,7 +217,7 @@ class TestSaveLoad:
     def test_load_missing_file_raises(self):
         predictor = ChurnPredictor()
         with pytest.raises(FileNotFoundError):
-            predictor.load("/nonexistent/churn_model.joblib")
+            predictor.load("/nonexistent/churn_model.json")
 
 
 # ---------------------------------------------------------------------------

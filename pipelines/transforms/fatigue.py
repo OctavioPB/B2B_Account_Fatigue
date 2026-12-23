@@ -10,6 +10,7 @@ from typing import Any
 from ingestion.writers import MEANINGFUL_TYPES
 from pipelines.transforms.accounts import CoverageError, fetch_active_accounts
 from pipelines.transforms.pauses import record_pause, restore_pauses
+from pipelines.transforms.recovery import pause_seconds, run_recovery
 from scoring.fatigue.cooldown import ActionCooldownEngine
 from scoring.fatigue.engine import FatigueScoreEngine
 from scoring.models import AccountFatigueScore, OutreachDaySummary
@@ -66,7 +67,10 @@ async def fetch_outreach(conn: Any, as_of: datetime) -> dict[str, list[OutreachD
 
 
 async def run_fatigue(
-    db: TenantDatabase, redis_client: Any, as_of: datetime | None = None
+    db: TenantDatabase,
+    redis_client: Any,
+    as_of: datetime | None = None,
+    with_recovery: bool = False,
 ) -> dict[str, int]:
     """Score every active account and start the pauses that the scores require.
 
@@ -74,6 +78,8 @@ async def run_fatigue(
         db: The tenant's database.
         redis_client: Synchronous Redis client for the pause locks.
         as_of: Time of the run. Repeating a run with the same time adds nothing.
+        with_recovery: Also compute the contact load (FEATURE_RECOVERY_MODEL). It changes
+            the length of pauses only if a tenant has an active, accepted model.
 
     Returns:
         Number of accounts scored and pauses started.
@@ -105,11 +111,17 @@ async def run_fatigue(
         )
         if stored < len(accounts):
             raise CoverageError(f"{len(accounts) - stored} active accounts have no fatigue score")
+        forecasts = (
+            await run_recovery(conn, accounts, current.playbook, as_of) if with_recovery else {}
+        )
 
     started = 0
     async with db.transaction() as conn:
         for score in scores:
-            result = cooldowns.apply_fatigue_score(score.account_id, score)
+            ttl = None
+            if score.is_over_threshold and (forecast := forecasts.get(score.account_id)):
+                ttl = pause_seconds(forecast, score.severity, as_of)
+            result = cooldowns.apply_fatigue_score(score.account_id, score, ttl)
             started += result["action"] == "set"
             if result["severity"] is not None:
                 # Also for a lock that already existed, in case an earlier run stopped here

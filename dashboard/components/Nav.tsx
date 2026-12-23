@@ -92,12 +92,15 @@ export function Nav({ title = "harmoni" }: { title?: string }) {
         </span>
       </Link>
 
-      {/* Center-right: app title */}
+      {/* App title. It gives way to the links when there is little room */}
       <span
         style={{
-          position: "absolute",
-          left: "50%",
-          transform: "translateX(-50%)",
+          flex: "1 1 0",
+          minWidth: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          margin: "0 24px",
           fontFamily: "var(--fb)",
           fontSize: "9px",
           letterSpacing: "3px",

@@ -78,3 +78,6 @@ pipelines/dbt/logs/
 airflow.cfg
 airflow_settings.yaml
 standalone_admin_password.txt
+
+# Models are trained when the image is built
+scoring/*/artifacts/

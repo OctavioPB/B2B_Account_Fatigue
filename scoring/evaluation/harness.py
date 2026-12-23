@@ -6,6 +6,9 @@ and a held-out test set, then returns a structured EvaluationResult with:
   - AUC-ROC (primary DoD metric — must be ≥ 0.70)
   - confusion matrix
   - per-threshold operating points
+  - calibration: Brier score, calibration curve and the average gap between the two
+  - results per segment, if segments are given
+  - the source of the data. Results on synthetic data say nothing about real accounts
 
 Usage::
 
@@ -69,6 +72,14 @@ class EvaluationResult:
     # Optional per-threshold operating points [{threshold, precision, recall, f1}]
     threshold_analysis: list[dict[str, float]] = field(default_factory=list)
 
+    # Calibration: does 0.7 happen in 70% of the cases?
+    brier: float = 0.0
+    calibration_error: float = 0.0
+    calibration_curve: list[dict[str, float]] = field(default_factory=list)
+
+    segments: dict[str, dict[str, float | None]] = field(default_factory=dict)
+    data_source: str = "UNKNOWN"
+
     @property
     def passes_auc_threshold(self) -> bool:
         return self.auc_roc >= 0.70
@@ -76,9 +87,11 @@ class EvaluationResult:
     def summary(self) -> str:
         status = "PASS" if self.passes_auc_threshold else "FAIL"
         return (
-            f"{self.model_name} [{status}]\n"
+            f"{self.model_name} [{status}] on {self.data_source} data\n"
             f"  n={self.n_samples} (+={self.n_positive}, -={self.n_negative})\n"
             f"  AUC-ROC:   {self.auc_roc:.4f}  (threshold >= 0.70)\n"
+            f"  Brier:     {self.brier:.4f}  (0 is best)\n"
+            f"  Calibration error: {self.calibration_error:.4f}\n"
             f"  Accuracy:  {self.accuracy:.4f}\n"
             f"  Precision: {self.precision:.4f}\n"
             f"  Recall:    {self.recall:.4f}\n"
@@ -88,6 +101,37 @@ class EvaluationResult:
             f"FN={self.confusion_matrix[1][0]} "
             f"TP={self.confusion_matrix[1][1]}"
         )
+
+
+def calibration(
+    y: np.ndarray, p: np.ndarray, bins: int = 10
+) -> tuple[list[dict[str, float]], float]:
+    """Return the calibration curve and the average gap between predicted and observed."""
+    index = np.minimum((p * bins).astype(int), bins - 1)
+    curve, error = [], 0.0
+    for b in np.unique(index):
+        mine = index == b
+        predicted, observed = float(p[mine].mean()), float(y[mine].mean())
+        curve.append({"predicted": predicted, "observed": observed, "rows": float(mine.sum())})
+        error += mine.mean() * abs(predicted - observed)
+    return curve, float(error)
+
+
+def _per_segment(
+    y: np.ndarray, p: np.ndarray, segments: np.ndarray | None
+) -> dict[str, dict[str, float | None]]:
+    from sklearn.metrics import roc_auc_score
+
+    result: dict[str, dict[str, float | None]] = {}
+    for name in [] if segments is None else np.unique(segments.astype(str)):
+        mine = segments == name
+        has_both = 0 < y[mine].sum() < mine.sum()
+        result[str(name)] = {
+            "rows": float(mine.sum()),
+            "brier": float(np.mean((p[mine] - y[mine]) ** 2)),
+            "auc_roc": float(roc_auc_score(y[mine], p[mine])) if has_both else None,
+        }
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -101,13 +145,16 @@ class EvaluationHarness:
     Args:
         model_name: Human-readable identifier written to EvaluationResult.
         n_threshold_steps: Number of threshold steps for operating-point analysis.
+        data_source: ``SYNTHETIC`` or ``TENANT``. Printed with the result.
     """
 
     def __init__(
         self,
         model_name: str = "unknown",
         n_threshold_steps: int = 10,
+        data_source: str = "UNKNOWN",
     ) -> None:
+        self._data_source = data_source
         self._model_name = model_name
         self._n_steps = n_threshold_steps
 
@@ -116,6 +163,7 @@ class EvaluationHarness:
         model: ScoringModel,
         X_test: np.ndarray,
         y_test: np.ndarray,
+        segments: np.ndarray | None = None,
     ) -> EvaluationResult:
         """Run evaluation and return structured metrics.
 
@@ -123,6 +171,7 @@ class EvaluationHarness:
             model:  Fitted model with predict() and predict_proba() methods.
             X_test: Feature matrix (n_samples, n_features).
             y_test: Binary ground-truth labels (n_samples,).
+            segments: Segment of each row, for separate results.
 
         Returns:
             EvaluationResult with all metrics populated.
@@ -165,13 +214,29 @@ class EvaluationHarness:
             auc_roc=auc_roc,
             confusion_matrix=cm,
             threshold_analysis=threshold_analysis,
+            brier=float(np.mean((y_prob - y_test) ** 2)),
+            segments=_per_segment(y_test, y_prob, segments),
+            data_source=self._data_source,
         )
+        result.calibration_curve, result.calibration_error = calibration(y_test, y_prob)
         logger.info(result.summary())
         return result
 
     def report(self, result: EvaluationResult) -> str:
         """Return a formatted evaluation report string."""
         lines = [result.summary()]
+        if result.calibration_curve:
+            lines.append("  Calibration (predicted, observed, rows):")
+            lines += [
+                f"    {c['predicted']:.2f}  {c['observed']:.2f}  {c['rows']:.0f}"
+                for c in result.calibration_curve
+            ]
+        for name, values in result.segments.items():
+            auc = values["auc_roc"]
+            lines.append(
+                f"  Segment {name}: n={values['rows']:.0f} Brier={values['brier']:.4f} "
+                f"AUC={'too few rows' if auc is None else f'{auc:.3f}'}"
+            )
         if result.threshold_analysis:
             lines.append("  Threshold analysis:")
             for tp in result.threshold_analysis:

@@ -33,6 +33,9 @@ class StorageSettings(BaseSettings):
         "", description="Public URL of the webhook endpoint, exactly as entered in HubSpot"
     )
     dashboard_url: str = Field("http://localhost:3000", description="For links in messages")
+    feature_recovery_model: bool = Field(
+        False, description="Contact load and the date of the next contact (ADR 0011)"
+    )
     smtp_host: str = Field("", description="Mail server with STARTTLS. Empty turns email off")
     smtp_port: int = Field(587, description="Mail server port")
     smtp_username: str = ""

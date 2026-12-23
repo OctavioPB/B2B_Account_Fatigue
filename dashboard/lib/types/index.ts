@@ -33,10 +33,56 @@ export interface AccountFatigueScore {
   computed_at: string; // ISO 8601
 }
 
+export type MissingEvidence = "NO_RECENT_SIGNALS" | "FEW_SIGNALS" | "FEW_ACTIVE_PEOPLE" | "ROLES_UNKNOWN";
+
+/** The range holds about 80% of the probability, in the unit of the score. */
+export interface ScoreEvidence {
+  low: number;
+  high: number;
+  status: "enough" | "borderline" | "insufficient";
+  missing: MissingEvidence[];
+}
+
+export interface RecoveryForecast {
+  level: number;
+  level_low: number;
+  level_high: number;
+  half_life_days: number;
+  ready_at: string;
+  ready_low: string;
+  ready_high: string;
+}
+
+export interface RecoveryPoint {
+  at: string;
+  level: number;
+  low: number;
+  high: number;
+}
+
+export interface Recovery {
+  account_domain: string;
+  model_version: string;
+  is_learned: boolean;
+  sets_pauses: boolean;
+  ready_level: number;
+  current: RecoveryForecast;
+  curve: RecoveryPoint[];
+  without_plan: RecoveryForecast | null;
+  with_plan: RecoveryForecast | null;
+}
+
+export interface PlannedContact {
+  at: string;
+  channel: "EMAIL" | "PHONE" | "LINKEDIN";
+}
+
 export interface IntentScore {
   account_domain: string;
   intent_score: number; // 0–100
   confidence: number;   // 0–1
+  evidence?: ScoreEvidence | null;
+  trained_on?: string | null;
   computed_at: string;
 }
 
@@ -46,6 +92,9 @@ export interface ChurnPrediction {
   risk_level: ChurnRiskLevel;
   is_high_risk: boolean;
   signal_breakdown: Record<string, unknown>;
+  evidence?: ScoreEvidence | null;
+  trained_on?: string | null;
+  time_to_loss?: { within_weeks: Record<string, number>; median_week: number | null } | null;
   computed_at: string;
 }
 

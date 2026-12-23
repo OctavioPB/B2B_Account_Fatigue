@@ -42,6 +42,8 @@ _VELOCITY_MAX: float = 5.0
 
 # Seniority levels that count as "senior" for c_suite_vp_signals_7d
 _SENIOR_SENIORITY: frozenset[str] = frozenset({"C_SUITE", "VP"})
+# A deal needs someone who decides, someone who manages it and someone who uses the product
+_ROLE_GROUPS = (_SENIOR_SENIORITY, frozenset({"DIRECTOR", "MANAGER"}), frozenset({"IC"}))
 
 
 class FeatureEngineer:
@@ -62,6 +64,7 @@ class FeatureEngineer:
         member_signals: list[MemberEngagementRow],
         committee_size: int,
         as_of: datetime | None = None,
+        seniorities: frozenset[str] = frozenset(),
     ) -> AccountFeatureVector:
         """Compute the full feature vector for one account.
 
@@ -72,6 +75,7 @@ class FeatureEngineer:
             member_signals:  Daily per-member engagement rows.
             committee_size:  Total number of known committee members (active).
             as_of:           Reference timestamp (defaults to UTC now).
+            seniorities:     Seniority levels among the known committee members.
 
         Returns:
             Populated AccountFeatureVector.
@@ -169,6 +173,12 @@ class FeatureEngineer:
             velocity_14d=velocity_14d,
             days_since_last_signal=days_since,
             decayed_score_7d=decayed_score_7d,
+            missing_role_groups=sum(not (group & seniorities) for group in _ROLE_GROUPS),
+            single_active_contact=int(unique_members_30d == 1),
+            inactive_sponsor=int(
+                bool(seniorities & _SENIOR_SENIORITY)
+                and not any(m.seniority_level in _SENIOR_SENIORITY for m in m30)
+            ),
         )
 
 

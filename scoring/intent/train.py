@@ -2,7 +2,7 @@
 
 Generates a synthetic labeled dataset, trains a logistic regression pipeline,
 evaluates it on a held-out test set, asserts AUC-ROC ≥ 0.70, and saves the
-artifact to scoring/intent/artifacts/intent_model.joblib.
+artifact to scoring/intent/artifacts/intent_model.json.
 
 Run::
 
@@ -43,7 +43,7 @@ _N_SAMPLES = int(os.getenv("INTENT_N_SAMPLES", "2000"))
 _RANDOM_SEED = int(os.getenv("INTENT_RANDOM_SEED", "42"))
 _MODEL_PATH = os.getenv(
     "INTENT_MODEL_PATH",
-    os.path.join(os.path.dirname(__file__), "artifacts", "intent_model.joblib"),
+    os.path.join(os.path.dirname(__file__), "artifacts", "intent_model.json"),
 )
 _AUC_THRESHOLD = 0.70
 
@@ -97,6 +97,10 @@ def generate_synthetic_data(
     # decayed_score correlated with total_7d
     decayed = total_7d * rng.uniform(0.5, 1.5, n)
 
+    missing_roles = rng.integers(0, 4, size=n).astype(float)
+    single_contact = (unique_m_30d == 1).astype(float)
+    inactive_sponsor = rng.integers(0, 2, size=n).astype(float)
+
     X = np.column_stack(
         [
             total_7d,
@@ -118,6 +122,9 @@ def generate_synthetic_data(
             vel_14d,
             days_since,
             decayed,
+            missing_roles,
+            single_contact,
+            inactive_sponsor,
         ]
     )
 
@@ -144,6 +151,9 @@ def generate_synthetic_data(
             0.04,  # velocity_14d
             -0.05,  # days_since_last_signal
             0.03,  # decayed_score_7d
+            -0.08,  # missing_role_groups
+            -0.06,  # single_active_contact
+            -0.10,  # inactive_sponsor
         ]
     )
 
@@ -177,14 +187,12 @@ def train(
     Raises:
         SystemExit: If AUC-ROC < 0.70 (training failed DoD gate).
     """
-    from sklearn.model_selection import train_test_split
-
     logger.info("Generating %d synthetic samples (seed=%d)…", n_samples, random_state)
     X, y = generate_synthetic_data(n_samples, random_state)
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.20, random_state=random_state, stratify=y
-    )
+    # Synthetic rows have no dates, so their order stands for time
+    cut = int(len(y) * 0.8)
+    X_train, X_test, y_train, y_test = X[:cut], X[cut:], y[:cut], y[cut:]
 
     logger.info(
         "Training set: %d samples (%d positive), Test set: %d samples (%d positive)",
@@ -196,7 +204,9 @@ def train(
 
     model = IntentNetworkModel.from_training_run(X_train, y_train)
 
-    harness = EvaluationHarness(model_name=f"IntentNetworkModel v{model.MODEL_VERSION}")
+    harness = EvaluationHarness(
+        model_name=f"IntentNetworkModel v{model.MODEL_VERSION}", data_source="SYNTHETIC"
+    )
     result = harness.evaluate(model._pipeline, X_test, y_test)
 
     print(harness.report(result))

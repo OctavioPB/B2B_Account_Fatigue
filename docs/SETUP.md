@@ -136,6 +136,7 @@ Full reference in [`.env.example`](../.env.example). Key variables:
 | `ENCRYPTION_KEY` | Encrypts CRM tokens and webhook signing secrets |
 | `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET` | HubSpot app, needed to connect a CRM |
 | `FEATURE_AGENT_WORKFLOWS` | `false`. Agent workflows, see the [runbook](runbooks/agents.md) |
+| `FEATURE_RECOVERY_MODEL` | `false`. Recovery forecasts, see the [runbook](runbooks/models.md) |
 | `FEATURE_RL_ORCHESTRATOR` | Must remain `false` in production (see ADR 0004) |
 | `CLEARBIT_API_KEY` | Optional: account enrichment |
 | `OPENAI_API_KEY` | Optional: auxiliary signal embeddings |

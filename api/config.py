@@ -104,6 +104,7 @@ class Settings(BaseSettings):
     feature_governor: bool = Field(False, description="Enable /v1/governor (ADR 0009)")
     feature_mcp_server: bool = Field(False, description="Let agents connect by MCP (ADR 0013)")
     feature_agent_workflows: bool = Field(False, description="Enable /v1/agents (ADR 0010)")
+    feature_recovery_model: bool = Field(False, description="Show recovery forecasts (ADR 0011)")
 
     # -------------------------------------------------------------------------
     # Observability

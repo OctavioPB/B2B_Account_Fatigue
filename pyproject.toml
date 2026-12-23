@@ -33,6 +33,7 @@ storage = [
 # FastAPI application
 api = [
     "harmoni[storage,ingestion,agents]",
+    "numpy>=1.26",
     "pydantic[email]>=2.7",
     "prometheus-client>=0.20",
     "pyjwt>=2.8",
@@ -66,7 +67,6 @@ scoring = [
     "scikit-learn>=1.5",
     "pandas>=2.2",
     "numpy>=1.26",
-    "joblib>=1.4",
     "openai>=2.37,<3",
 ]
 

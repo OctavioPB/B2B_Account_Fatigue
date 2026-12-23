@@ -27,6 +27,7 @@ class AccountRow:
     domain: str
     segment: str
     committee_size: int
+    seniorities: frozenset[str] = frozenset()
 
 
 async def fetch_active_accounts(conn: Any) -> list[AccountRow]:
@@ -34,7 +35,9 @@ async def fetch_active_accounts(conn: Any) -> list[AccountRow]:
     rows = await conn.fetch(
         """
         SELECT a.id::text AS account_id, a.domain, a.arr_band,
-               COUNT(m.id) FILTER (WHERE m.is_active) AS committee_size
+               COUNT(m.id) FILTER (WHERE m.is_active) AS committee_size,
+               array_agg(DISTINCT m.seniority_level::text) FILTER (WHERE m.is_active)
+                   AS seniorities
         FROM accounts a
         LEFT JOIN committee_members m ON m.account_id = a.id
         WHERE a.is_active
@@ -48,6 +51,7 @@ async def fetch_active_accounts(conn: Any) -> list[AccountRow]:
             domain=r["domain"],
             segment=SEGMENT_BY_ARR_BAND.get(r["arr_band"] or "", "DEFAULT"),
             committee_size=r["committee_size"],
+            seniorities=frozenset(r["seniorities"] or ()),
         )
         for r in rows
     ]

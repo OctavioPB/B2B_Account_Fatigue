@@ -17,7 +17,7 @@ from scoring.intent.model import IntentNetworkModel
     [(intent_train, IntentNetworkModel), (churn_train, ChurnPredictor)],
 )
 def test_train_saves_loadable_model(train_module, model_class, tmp_path: Path, capsys) -> None:
-    path = tmp_path / "model.joblib"
+    path = tmp_path / "model.json"
 
     _, auc = train_module.train(n_samples=500, random_state=0, model_path=str(path))
 

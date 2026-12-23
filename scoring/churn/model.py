@@ -24,18 +24,26 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable
 from typing import Any, ClassVar
 
 import numpy as np
 
-from scoring.models import AccountFeatureVector, ChurnPrediction, ChurnRiskLevel
+from scoring.logistic import LogisticModel
+from scoring.models import (
+    FEATURE_NAMES,
+    AccountFeatureVector,
+    ChurnPrediction,
+    ChurnRiskLevel,
+)
+from scoring.uncertainty import assess
 
 logger = logging.getLogger(__name__)
 
-MODEL_VERSION = "1.0.0"
+MODEL_VERSION = "2.0.0"
 
 _ARTIFACTS_DIR = os.path.join(os.path.dirname(__file__), "artifacts")
-_DEFAULT_MODEL_PATH = os.path.join(_ARTIFACTS_DIR, "churn_model.joblib")
+_DEFAULT_MODEL_PATH = os.path.join(_ARTIFACTS_DIR, "churn_model.json")
 
 # Probability thresholds for risk tier classification
 CHURN_RISK_THRESHOLDS: dict[ChurnRiskLevel, float] = {
@@ -72,7 +80,9 @@ class ChurnPredictor:
     MODEL_VERSION: ClassVar[str] = MODEL_VERSION
 
     def __init__(self) -> None:
-        self._pipeline: Any = None
+        self._pipeline: Any = None  # a LogisticModel once fitted or loaded
+        self.version = MODEL_VERSION
+        self.data_source = "SYNTHETIC"
 
     # ------------------------------------------------------------------
     # Construction
@@ -88,26 +98,29 @@ class ChurnPredictor:
         instance._fit(X, y)
         return instance
 
+    @classmethod
+    def from_model(cls, model: LogisticModel, version: str, data_source: str) -> ChurnPredictor:
+        """Wrap a model from the registry."""
+        instance = cls()
+        instance._pipeline, instance.version, instance.data_source = model, version, data_source
+        return instance
+
     # ------------------------------------------------------------------
     # Persistence
     # ------------------------------------------------------------------
 
     def save(self, path: str = _DEFAULT_MODEL_PATH) -> None:
-        import joblib
-
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        joblib.dump(self._pipeline, path)
+        self._require_fitted()
+        self._pipeline.save(path)
         logger.info("ChurnPredictor saved to %s", path)
 
     def load(self, path: str = _DEFAULT_MODEL_PATH) -> None:
-        import joblib
-
         if not os.path.exists(path):
             raise FileNotFoundError(
                 f"Churn model artifact not found at {path}. "
                 "Run scoring/churn/train.py to generate it."
             )
-        self._pipeline = joblib.load(path)
+        self._pipeline = LogisticModel.load(path, FEATURE_NAMES)
         logger.info("ChurnPredictor loaded from %s", path)
 
     # ------------------------------------------------------------------
@@ -120,35 +133,40 @@ class ChurnPredictor:
         Returns:
             ChurnPrediction with probability ∈ [0, 1] and risk tier.
         """
-        self._require_fitted()
-        X = np.array([fv.to_feature_array()])
-        prob = float(self._pipeline.predict_proba(X)[0, 1])
-        return ChurnPrediction(
-            account_id=fv.account_id,
-            account_domain=fv.account_domain,
-            churn_probability=round(prob, 4),
-            risk_level=_classify_risk(prob),
-            signal_breakdown=_build_churn_breakdown(fv, prob),
-            model_version=MODEL_VERSION,
-        )
+        return self.predict_batch([fv])[0]
 
-    def predict_batch(self, feature_vectors: list[AccountFeatureVector]) -> list[ChurnPrediction]:
-        """Batch prediction; returns predictions in input order."""
+    def predict_batch(
+        self,
+        feature_vectors: list[AccountFeatureVector],
+        risk: Callable[[float], ChurnRiskLevel] = _classify_risk,
+    ) -> list[ChurnPrediction]:
+        """Batch prediction; returns predictions in input order.
+
+        Args:
+            feature_vectors: One per account.
+            risk: Risk level of a probability. A playbook can have other limits.
+        """
         self._require_fitted()
         if not feature_vectors:
             return []
         X = np.array([fv.to_feature_array() for fv in feature_vectors])
         probs = self._pipeline.predict_proba(X)[:, 1]
+        lows, highs = self._pipeline.predict_range(X)
         return [
             ChurnPrediction(
                 account_id=fv.account_id,
                 account_domain=fv.account_domain,
                 churn_probability=round(float(prob), 4),
-                risk_level=_classify_risk(float(prob)),
-                signal_breakdown=_build_churn_breakdown(fv, float(prob)),
-                model_version=MODEL_VERSION,
+                risk_level=risk(float(prob)),
+                signal_breakdown=_build_churn_breakdown(fv, float(prob))
+                | {
+                    "risk_level": risk(float(prob)).value,
+                    "evidence": assess(fv, float(low), float(high), risk),
+                    "trained_on": self.data_source,
+                },
+                model_version=self.version,
             )
-            for fv, prob in zip(feature_vectors, probs, strict=True)
+            for fv, prob, low, high in zip(feature_vectors, probs, lows, highs, strict=True)
         ]
 
     # ------------------------------------------------------------------
@@ -156,25 +174,8 @@ class ChurnPredictor:
     # ------------------------------------------------------------------
 
     def _fit(self, X: np.ndarray, y: np.ndarray) -> None:
-        from sklearn.linear_model import LogisticRegression
-        from sklearn.pipeline import Pipeline
-        from sklearn.preprocessing import StandardScaler
-
-        self._pipeline = Pipeline(
-            [
-                ("scaler", StandardScaler()),
-                (
-                    "clf",
-                    LogisticRegression(
-                        max_iter=1000,
-                        class_weight="balanced",
-                        random_state=42,
-                        C=0.5,  # slightly stronger regularization than intent model
-                    ),
-                ),
-            ]
-        )
-        self._pipeline.fit(X, y)
+        # Rows must be in time order: the last quarter calibrates the probabilities
+        self._pipeline = LogisticModel.train(X, y, C=0.5)
 
     def _require_fitted(self) -> None:
         if self._pipeline is None:
