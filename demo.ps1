@@ -11,7 +11,7 @@
     5.  Starts all Docker Compose services.
     6.  Waits for PostgreSQL, Redis, ClickHouse, Zookeeper, Kafka, and Schema
         Registry to report healthy.
-    7.  Applies SQL migrations in dependency order via docker exec.
+    7.  Applies the database migrations.
     8.  Opens a new PowerShell window for the FastAPI server (port 8000).
     9.  Opens a new PowerShell window for the Next.js dashboard (port 3000).
     10. Waits for the API to respond, then opens the browser.
@@ -186,7 +186,8 @@ Write-Ok "Previous containers removed"
 
 Write-Step "Starting Docker Compose services"
 
-docker compose up -d
+# The API and the dashboard run from source in steps 8 and 9
+docker compose up -d postgres redis clickhouse zookeeper kafka schema-registry kafka-ui airflow-webserver airflow-scheduler
 if ($LASTEXITCODE -ne 0) {
     Exit-Script "docker compose up failed (exit code $LASTEXITCODE)"
 }
@@ -268,47 +269,18 @@ Wait-ContainerRunning -ContainerName 'harmoni-kafka-ui' -TimeoutSec 60
 Write-Ok "All core services ready"
 
 # =============================================================================
-# STEP 7 -- Apply SQL migrations in dependency order
-#
-# Order matters: identity + scoring + orchestrator tables must exist before
-# 002_indexes.sql references them. Re-running is safe -- all DDL uses IF NOT EXISTS.
+# STEP 7 -- Apply migrations
 # =============================================================================
 
-Write-Step "Applying SQL migrations"
+Write-Step "Applying migrations"
 
-$pgUser = if ($env:POSTGRES_USER) { $env:POSTGRES_USER } else { 'harmoni' }
-$pgDb   = if ($env:POSTGRES_DB)   { $env:POSTGRES_DB   } else { 'harmoni' }
-
-$MigrationFiles = @(
-    'api\migrations\001_tenants_webhooks.sql',
-    'identity\migrations\001_initial_accounts.sql',
-    'identity\migrations\002_raw_event_tables.sql',
-    'scoring\migrations\001_account_scores.sql',
-    'scoring\migrations\002_account_fatigue_scores.sql',
-    'orchestrator\migrations\001_nba_actions.sql',
-    'api\migrations\002_indexes.sql',
-    'api\migrations\003_audit_log.sql'
-)
-
-foreach ($relPath in $MigrationFiles) {
-    $fullPath = Join-Path $RepoRoot $relPath
-
-    if (-not (Test-Path $fullPath)) {
-        Write-Warn "Migration not found, skipping: $relPath"
-        continue
-    }
-
-    Write-Host "    Applying $relPath ..." -ForegroundColor DarkGray
-
-    $sqlContent = Get-Content -Path $fullPath -Raw
-    $sqlContent | docker exec -i harmoni-postgres psql -U $pgUser -d $pgDb -v ON_ERROR_STOP=1
-
-    if ($LASTEXITCODE -ne 0) {
-        Exit-Script "Migration failed on $relPath (exit code $LASTEXITCODE)"
-    }
+$env:PYTHONPATH = $RepoRoot
+& $pythonExe -m storage.migrate
+if ($LASTEXITCODE -ne 0) {
+    Exit-Script "Migrations failed (exit code $LASTEXITCODE)"
 }
 
-Write-Ok "$($MigrationFiles.Count) migration file(s) applied"
+Write-Ok "Migrations applied"
 
 # =============================================================================
 # Helper: launch a child PowerShell window via -EncodedCommand

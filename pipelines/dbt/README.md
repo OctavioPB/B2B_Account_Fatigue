@@ -10,35 +10,20 @@ sources (raw PostgreSQL tables)
          └── intermediate/ (int_*) — cross-source joins, signal unification → PostgreSQL incremental
               └── marts/
                    ├── dimensions/ (dim_*) — current-state views over SCD snapshots → PostgreSQL views
-                   └── facts/      (fct_*) — hourly aggregations                   → ClickHouse incremental
+                   └── facts/      (fct_*) — hourly aggregations                   → PostgreSQL incremental
 
 snapshots/ (snap_*)  — SCD Type 2 via dbt snapshot                 → PostgreSQL snapshots schema
 ```
 
 ## Quick Start
 
+The jobs run dbt once per tenant, with the right schema and connection:
+
 ```bash
-# Install dependencies
-pip install dbt-postgres dbt-clickhouse
-
-# Copy and configure profiles
-cp profiles.yml.example ~/.dbt/profiles.yml
-
-# Install dbt packages
-dbt deps
-
-# Run staging + intermediate + snapshot + marts (PostgreSQL target)
-dbt run --target dev
-
-# Run fact models on ClickHouse
-dbt run --target clickhouse --select marts.facts.*
-
-# Run all tests
-dbt test
-
-# Generate and serve docs
-dbt docs generate && dbt docs serve
+python -m pipelines.jobs dbt --tenant acme
 ```
+
+Each tenant's models go to `dbt_<tenant>_<layer>` schemas.
 
 ## Source Systems
 

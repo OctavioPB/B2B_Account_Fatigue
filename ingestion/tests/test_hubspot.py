@@ -116,6 +116,8 @@ class FakeHubSpot:
         if condition["operator"] == "EQ":
             return actual == wanted
         a, b = mapping.to_ms(actual), int(wanted)
+        if a is None:
+            return False
         return {"GT": a > b, "GTE": a >= b, "LTE": a <= b}[condition["operator"]]
 
 

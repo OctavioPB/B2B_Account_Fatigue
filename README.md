@@ -9,7 +9,6 @@
 ![Next.js 14](https://img.shields.io/badge/Next.js%2014-003366?style=flat-square)
 ![Kafka](https://img.shields.io/badge/Kafka-003366?style=flat-square)
 ![dbt](https://img.shields.io/badge/dbt-003366?style=flat-square)
-![ClickHouse](https://img.shields.io/badge/ClickHouse-003366?style=flat-square)
 ![License: Proprietary](https://img.shields.io/badge/license-Proprietary-555555?style=flat-square)
 
 harmoni reads marketing and sales activity across everyone involved in a purchase and turns it into one view per account: how tired they are of being contacted, how interested they are, and what to do next.
@@ -26,8 +25,9 @@ B2B purchases are decided by committees, but most marketing tools treat each per
 | **Intent score** | 0–100: is the buying committee showing real interest? Refreshed every 4 hours |
 | **Churn probability** | How likely the account is to be lost |
 | **Next best action** | One clear recommendation, such as cool down, nurture, talk pricing or escalate to an executive |
-| **Automatic cooldown** | Outreach pauses when fatigue reaches a high level |
-| **Integrations** | Actions reach CRM systems and partners through signed webhooks |
+| **Recommended pause** | 7 or 30 days when fatigue is high or critical. Other systems do not enforce it yet |
+| **HubSpot connection** | Reads 90 days of contact and deal activity, then stays up to date. Reads no message content |
+| **Webhooks** | Signed notifications when a recommendation or a severity changes |
 
 ## How it works
 
@@ -46,7 +46,7 @@ You need Docker, Python 3.11+ and Node.js 20+. On Windows, after completing [Set
 ```powershell
 git clone https://github.com/OctavioPB/B2B_Account_Fatigue.git
 cd B2B_Account_Fatigue
-copy .env.example .env      # set API_SECRET_KEY and WEBHOOK_SIGNING_SECRET
+copy .env.example .env      # set API_SECRET_KEY, HARMONI_ADMIN_TOKEN and ENCRYPTION_KEY
 .\demo.ps1                  # starts the services, applies migrations, opens the dashboard
 ```
 
@@ -54,11 +54,11 @@ On macOS and Linux, follow the step-by-step [Setup](docs/SETUP.md). A built-in g
 
 ## Built with
 
-Python · FastAPI · Next.js · Apache Kafka · Apache Airflow · dbt · PostgreSQL · ClickHouse · Redis · scikit-learn · Terraform
+Python · FastAPI · Next.js · Apache Kafka · Apache Airflow · dbt · PostgreSQL · Redis · scikit-learn · Terraform
 
 ## Status and limits
 
-- Prototype that runs locally with simulated events.
+- Prototype. The HubSpot connection is tested against a simulated HubSpot, not yet a real account.
 - Scores have not been validated against closed deals from a real company.
 - The reinforcement learning recommender is experimental and disabled by default ([decision record](docs/adr/0004-rl-orchestrator-behind-feature-flag.md)).
 

@@ -4,26 +4,28 @@
 
 ## How It Works
 
-```
-CRM events ──┐
-Web signals ──┤  Kafka CEP  ──▶  Account Identity  ──▶  Scoring Engine  ──▶  NBA Orchestrator
-Email data ──┤  (schema-      (domain resolution,      (Fatigue Score,       (rules engine →
-Webinar ──────┘   validated)    committee linking)      Intent Score,          action dispatch)
-                                                        Churn Probability)
-                                                              │
-                                                        ┌─────▼─────┐
-                                                        │  harmoni  │
-                                                        │    API    │──▶ Partner webhooks
-                                                        └─────▲─────┘
-                                                              │
-                                                        RevOps Dashboard
+```mermaid
+flowchart LR
+    H[HubSpot] --> K[Kafka<br/>validated events]
+    A[API signals] --> K
+    K --> C[Consumer<br/>finds the account]
+    C --> P[(PostgreSQL<br/>one schema per tenant)]
+    P --> J[Hourly jobs<br/>scores and actions]
+    J --> P
+    P --> API[API] --> D[Dashboard]
+    P --> W[Webhook worker] --> S[Customer systems]
 ```
 
-**Account Fatigue Score** (0–100, refreshed every 30 min): measures collective outreach frequency, engagement decay, unsubscribe signals, and contact concentration across the committee. A HIGH or CRITICAL score triggers an automatic cooldown.
+- **No lost or repeated events.** The consumer confirms a message to Kafka only after the database write succeeds, and `event_id` is unique.
+- **All channels.** Emails, calls, meetings, webinar invitations and social messages are stored in one contact history with direction and sender type.
+- **HubSpot.** The first import covers 90 days and resumes after an interruption. Notifications from HubSpot start a sync, and the sync reads the data. harmoni reads metadata, not message content.
+- **One tenant's failure does not stop the others.** Jobs run separately for each tenant.
+
+**Account Fatigue Score** (0–100, refreshed every 30 min): measures collective outreach frequency, engagement decay, unsubscribe signals, and contact concentration across the committee. A HIGH or CRITICAL score recommends a pause of 7 or 30 days. Other systems do not enforce it yet.
 
 **Intent Score** (0–100, refreshed every 4 hr): aggregates weak signals from multiple committee members, weighted by role and recency, into a single account-level intent reading using the Intent Network Model.
 
-**Next Best Action**: the system selects one recommended action per account — `COOLDOWN`, `NURTURE`, `RE_ENGAGE`, `ACCELERATE`, `EXEC_ESCALATION`, `PRICING_TRIGGER`, or `DEAL_REVIEW` — based on the intersection of all three scores. Actions are dispatched to CRM systems and partner webhooks in real time.
+**Next Best Action**: the system selects one recommended action per account — `COOLDOWN`, `NURTURE`, `RE_ENGAGE`, `ACCELERATE`, `EXEC_ESCALATION`, `PRICING_TRIGGER`, or `DEAL_REVIEW` — based on the intersection of all three scores. New actions are sent to registered webhooks.
 
 ## Tech Stack
 
@@ -33,7 +35,7 @@ Webinar ──────┘   validated)    committee linking)      Intent Sco
 | Workflow orchestration | Apache Airflow 2.9 |
 | Data transformation | dbt (staging → intermediate → mart, SCD Type 2) |
 | Operational database | PostgreSQL 15 |
-| Analytics store | ClickHouse |
+| Analytics store | PostgreSQL. ClickHouse is provisioned but not used yet |
 | Real-time state | Redis 7 (cooldown locks, rate limiting) |
 | ML / scoring | Python 3.11 + scikit-learn |
 | Backend API | FastAPI + Pydantic v2 (multi-tenant, JWT auth) |
@@ -49,12 +51,16 @@ harmoni/
 ├── api/                    # FastAPI multi-tenant REST API
 │   ├── routers/            # accounts, webhooks, tenants, health
 │   ├── middleware/         # auth, audit, rate limiting, security headers
-│   ├── migrations/         # SQL migration files
+│   ├── db/                 # Read queries
+│   ├── webhooks/           # Outbox and delivery
+│   ├── migrations/         # SQL used by the baseline migration
 │   └── tests/
 ├── ingestion/              # Kafka CEP layer
 │   ├── kafka/              # producers, consumers, schema registry client
+│   ├── hubspot/            # OAuth, import and incremental sync
 │   ├── connectors/         # CRM, web, email, webinar source connectors
 │   └── schemas/            # Avro schemas for all event types
+├── storage/                # Connection pool, tenant schemas, encryption, migrations
 ├── identity/               # Account identity resolution engine
 ├── scoring/
 │   ├── fatigue/            # Account Fatigue Score engine
@@ -65,6 +71,7 @@ harmoni/
 │   ├── actions/            # CRM + webhook action dispatchers
 │   └── rl/                 # RL experiments — isolated, never in prod paths
 ├── pipelines/
+│   ├── jobs.py             # Score, action and dbt jobs, per tenant
 │   ├── dags/               # Airflow DAG definitions
 │   └── dbt/                # dbt project (SCD Type 2 models)
 ├── dashboard/              # Next.js 14 RevOps / CMO dashboard

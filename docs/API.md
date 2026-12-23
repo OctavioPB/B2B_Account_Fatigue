@@ -4,21 +4,31 @@
 
 ## API Overview
 
-All endpoints are under `/v1/`. JWT authentication is required (except `/health`).
+All endpoints are under `/v1/`. JWT authentication is required, except for `/health` and the HubSpot notifications, which carry their own signature.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/health` | Liveness probe with circuit breaker status |
-| `GET` | `/v1/accounts` | Paginated account list with score filters |
-| `GET` | `/v1/accounts/{domain}` | Full account profile: scores, committee, active NBA |
-| `GET` | `/v1/accounts/{domain}/fatigue` | Fatigue score + component breakdown |
-| `GET` | `/v1/accounts/{domain}/intent` | Intent score + signal breakdown |
-| `GET` | `/v1/accounts/{domain}/nba` | Current Next Best Action |
-| `POST` | `/v1/accounts/{domain}/signals` | Ingest an ad-hoc signal |
-| `POST` | `/v1/webhooks` | Register a partner webhook URL |
-| `GET` | `/v1/webhooks` | List registered webhooks |
-| `DELETE` | `/v1/webhooks/{id}` | Deregister a webhook |
-| `POST` | `/v1/tenants` | Provision a new tenant (admin only) |
+| `GET` | `/v1/accounts` | Accounts with their current scores, by page |
+| `GET` | `/v1/accounts/{domain}` | Profile, scores, current action and evidence |
+| `GET` | `/v1/accounts/{domain}/fatigue` | Fatigue score and its components |
+| `GET` | `/v1/accounts/{domain}/intent` | Intent score and its signals |
+| `GET` | `/v1/accounts/{domain}/nba` | Current next best action |
+| `GET` | `/v1/accounts/{domain}/timeline` | Recent contacts and responses, by role |
+| `GET` | `/v1/accounts/{domain}/committee` | Activity per role and channel |
+| `POST` | `/v1/accounts/{domain}/signals` | Send one signal |
+| `POST` | `/v1/webhooks` | Register a webhook. The signing secret is returned only here |
+| `GET` | `/v1/webhooks` | Registered webhooks |
+| `GET` | `/v1/webhooks/deliveries` | Recent deliveries and their results |
+| `DELETE` | `/v1/webhooks/{id}` | Remove a webhook |
+| `GET` | `/v1/connections/hubspot` | Connection state and import progress |
+| `GET` | `/v1/connections/hubspot/authorize` | URL where the customer approves the connection |
+| `POST` | `/v1/connections/hubspot` | Finish the connection |
+| `DELETE` | `/v1/connections/hubspot` | Disconnect and delete the stored tokens |
+| `POST` | `/v1/integrations/hubspot/webhooks` | Change notifications from HubSpot |
+| `POST` | `/v1/tenants` | Create a tenant (admin token) |
+
+A score that has not been computed is `null` in the account profile and a `404` on its own endpoint. `data_as_of` is the time of the latest event, and `signal_coverage` lists connected and missing sources.
 
 **Example — get an account profile:**
 
@@ -40,9 +50,10 @@ curl -X POST https://api.harmoni.io/v1/accounts/acme.com/signals \
   -H "Authorization: Bearer ${PARTNER_JWT}" \
   -H "Content-Type: application/json" \
   -d '{
-    "contact_email": "cto@acme.com",
+    "member_email": "cto@acme.com",
     "signal_type": "pricing_page_view",
     "channel": "web",
+    "occurred_at": "2026-12-22T14:05:00Z",
     "metadata": {"page": "/pricing", "duration_seconds": 142}
   }'
 ```
@@ -61,4 +72,6 @@ curl -X POST https://api.harmoni.io/v1/webhooks \
   }'
 ```
 
-All deliveries are signed with `X-Harmoni-Signature: sha256={hmac}` using your webhook's `signing_secret`. Verify signatures before processing.
+Events: `nba.created`, `nba.superseded`, `cooldown.set`, `cooldown.cleared`, `fatigue.high`, `fatigue.critical`, `churn.high`, `churn.critical`.
+
+Each delivery has an `X-Harmoni-Signature: sha256={hmac}` header, computed over the body with the webhook's signing secret. Verify it before processing. A failed delivery is tried up to 8 times with increasing waits, so the same event can arrive more than once.

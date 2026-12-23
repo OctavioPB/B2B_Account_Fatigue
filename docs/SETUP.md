@@ -18,23 +18,25 @@ git clone https://github.com/OctavioPB/B2B_Account_Fatigue.git
 cd B2B_Account_Fatigue
 
 cp .env.example .env
-# Edit .env — set API_SECRET_KEY and WEBHOOK_SIGNING_SECRET at minimum.
-# Use `openssl rand -hex 32` to generate each secret.
+# Edit .env and set at least:
+#   API_SECRET_KEY, HARMONI_ADMIN_TOKEN   openssl rand -hex 32
+#   ENCRYPTION_KEY                        command in .env.example
 ```
 
-### 2. Start the infrastructure stack
+### 2. Start the services
 
 ```bash
-docker-compose up -d
+docker compose up -d --build
+docker compose ps
 ```
 
-This starts PostgreSQL, ClickHouse, Redis, Kafka, Zookeeper, Schema Registry, and Airflow (webserver + scheduler). Wait ~60 seconds for all health checks to pass:
+This starts the databases, Kafka, Schema Registry, Airflow and the harmoni services: migrations, API, event consumer, webhook worker, CRM sync and dashboard. The API answers on port 8000 and the dashboard on port 3000.
+
+To run the API and dashboard from source instead, start only what they need:
 
 ```bash
-docker-compose ps   # all services should show "healthy"
+docker compose up -d postgres redis kafka schema-registry
 ```
-
-Airflow UI is available at [http://localhost:8080](http://localhost:8080) (user: `airflow`, password: `airflow`).
 
 ### 3. Install Python dependencies
 
@@ -46,28 +48,13 @@ uv pip install -e ".[api,ingestion,scoring,dev]"
 uv pip install -e ".[all,dev]"
 ```
 
-### 4. Run database migrations
+### 4. Apply migrations and create a tenant
 
-`psql` is not required locally — run migrations through the Docker container:
+Compose applies migrations when it starts. From source, or to add a tenant:
 
 ```bash
-# 1. Tenants + webhooks (API layer)
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < api/migrations/001_tenants_webhooks.sql
-
-# 2. Account identity schema (accounts, committee_members, aliases)
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < identity/migrations/001_initial_accounts.sql
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < identity/migrations/002_raw_event_tables.sql
-
-# 3. Scoring tables (account_scores, account_fatigue_scores)
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < scoring/migrations/001_account_scores.sql
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < scoring/migrations/002_account_fatigue_scores.sql
-
-# 4. NBA actions (next_best_actions)
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < orchestrator/migrations/001_nba_actions.sql
-
-# 5. Performance indexes + audit log (depends on all tables above)
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < api/migrations/002_indexes.sql
-docker exec -i harmoni-postgres psql -U harmoni -d harmoni < api/migrations/003_audit_log.sql
+python -m storage.migrate                                   # shared schema and every tenant
+python -m storage.migrate --create-tenant acme --name Acme  # adds a tenant with its own schema
 ```
 
 ### 5. Install dashboard dependencies
@@ -111,6 +98,14 @@ pytest -m integration
 pytest --cov --cov-report=term-missing
 ```
 
+### Refresh the scores
+
+Airflow runs these jobs on a schedule. To run them now:
+
+```bash
+python -m pipelines.jobs all --tenant acme
+```
+
 ### Produce test events
 
 ```bash
@@ -135,7 +130,8 @@ Full reference in [`.env.example`](../.env.example). Key variables:
 | `KAFKA_BOOTSTRAP_SERVERS` | Kafka broker address(es) |
 | `API_SECRET_KEY` | JWT signing key (generate with `openssl rand -hex 32`) |
 | `HARMONI_ADMIN_TOKEN` | Admin-only endpoint token |
-| `WEBHOOK_SIGNING_SECRET` | HMAC key for outbound webhook signatures |
+| `ENCRYPTION_KEY` | Encrypts CRM tokens and webhook signing secrets |
+| `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET` | HubSpot app, needed to connect a CRM |
 | `FEATURE_RL_ORCHESTRATOR` | Must remain `false` in production (see ADR 0004) |
 | `CLEARBIT_API_KEY` | Optional: account enrichment |
 | `OPENAI_API_KEY` | Optional: auxiliary signal embeddings |

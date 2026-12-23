@@ -89,6 +89,8 @@ Or with a shell here-string for multiple files:
 docker exec -i harmoni-postgres psql -U harmoni -d harmoni -f - < api/migrations/001_tenants_webhooks.sql
 ```
 
+**Update**: migrations now run with `python -m storage.migrate`, so `psql` is only needed for inspection.
+
 **Note**: README/setup instructions must use the `docker exec -i` form, not bare `psql`, for portability on Windows developer machines.
 
 ---
