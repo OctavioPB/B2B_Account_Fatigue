@@ -19,7 +19,7 @@ metricQuery:
         - true
   sorts:
   - fieldId: rpt_governor_request_held_back
-    descending: true
+    descending: false
   limit: 500
   tableCalculations: []
   additionalMetrics: []

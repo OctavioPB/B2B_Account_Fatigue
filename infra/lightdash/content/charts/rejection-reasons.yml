@@ -19,7 +19,7 @@ metricQuery:
         - REJECTED
   sorts:
   - fieldId: rpt_recommendation_rejected
-    descending: true
+    descending: false
   limit: 500
   tableCalculations: []
   additionalMetrics: []

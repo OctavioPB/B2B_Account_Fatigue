@@ -28,7 +28,7 @@ chartConfig:
   type: big_number
   config:
     selectedField: rpt_recommendation_acceptance_rate
-    label: Acceptance rate
+    label: Last 30 days
     showBigNumberLabel: true
 tableConfig:
   columnOrder:

@@ -28,7 +28,7 @@ chartConfig:
   type: big_number
   config:
     selectedField: rpt_governor_request_held_back
-    label: Held-back requests
+    label: Last 30 days
     showBigNumberLabel: true
 tableConfig:
   columnOrder:

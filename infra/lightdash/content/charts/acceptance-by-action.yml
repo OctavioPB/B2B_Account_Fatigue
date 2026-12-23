@@ -10,7 +10,7 @@ metricQuery:
   filters: {}
   sorts:
   - fieldId: rpt_recommendation_acceptance_rate
-    descending: true
+    descending: false
   limit: 500
   tableCalculations: []
   additionalMetrics: []

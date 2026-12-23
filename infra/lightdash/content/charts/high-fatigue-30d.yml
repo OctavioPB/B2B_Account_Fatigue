@@ -28,7 +28,7 @@ chartConfig:
   type: big_number
   config:
     selectedField: rpt_fatigue_daily_accounts_high_fatigue
-    label: Accounts with high fatigue
+    label: Last 30 days
     showBigNumberLabel: true
 tableConfig:
   columnOrder:

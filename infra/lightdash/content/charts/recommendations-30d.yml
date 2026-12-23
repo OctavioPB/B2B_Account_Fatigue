@@ -28,7 +28,7 @@ chartConfig:
   type: big_number
   config:
     selectedField: rpt_recommendation_recommendations
-    label: Recommendations
+    label: Last 30 days
     showBigNumberLabel: true
 tableConfig:
   columnOrder:

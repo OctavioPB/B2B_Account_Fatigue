@@ -16,11 +16,13 @@ Only this computer can reach the port, because anyone who opens the page can reg
 
 ```bash
 export DATABASE_URL=postgresql://harmoni:harmoni@localhost:5432/harmoni
+export DBT_PROFILES_DIR=$(mktemp -d)
+cp pipelines/dbt/profiles.yml.example "$DBT_PROFILES_DIR/profiles.yml"
 python -m storage.analytics create --tenant demo   # prints the password once
 python -m pipelines.jobs dbt --tenant demo         # builds the tables, as the hourly run does
 ```
 
-`rotate` changes the password and `remove` deletes the role. After `rotate`, run the deployment again to store the new password. Run `create` with the same database user that runs dbt, because the permission for new tables belongs to that user.
+`rotate` changes the password and `remove` deletes the role. A second `create` also changes the password. After a change, enter the new one in Lightdash (**Settings → Project settings → Connection settings**): a deployment does not update it, and the charts show "password authentication failed" until then. Run `create` with the same database user that runs dbt, because the permission for new tables belongs to that user.
 
 ## Deploy metrics and charts
 
@@ -37,7 +39,7 @@ PROJECT=(--project-dir pipelines/dbt --profiles-dir infra/lightdash --select tag
          --skip-warehouse-catalog --vars '{"tenant_schema": "tenant_demo"}')
 
 lightdash login "$LIGHTDASH_URL" --token "$LIGHTDASH_API_KEY"
-lightdash deploy "${PROJECT[@]}" --create "harmoni demo"      # the first time
+lightdash deploy "${PROJECT[@]}" --create "harmoni demo"      # the first time, and confirm that it can store the login
 lightdash deploy "${PROJECT[@]}"                              # after that
 lightdash upload --force --path infra/lightdash/content
 lightdash validate "${PROJECT[@]}"
@@ -63,7 +65,13 @@ pytest pipelines/tests/test_analytics.py
 python scripts/seed_demo.py --tenant demo
 ```
 
-It creates a new tenant with 48 invented companies and 150 days of history. It refuses a tenant that already has accounts. The behaviour of people is an assumption in the script, so its charts show how harmoni works and not what it achieves.
+It takes a few minutes, and creates a new tenant with 48 invented companies and 150 days of history. It refuses a tenant that already has accounts. The behaviour of people is an assumption in the script, so its charts show how harmoni works and not what it achieves.
+
+This is what the dashboards show with it, on 23 December 2026:
+
+![Contact pressure dashboard with synthetic data](../images/lightdash-contact-pressure.png)
+
+![Recommendations dashboard with synthetic data](../images/lightdash-recommendations.png)
 
 Use a database without customers. The script writes only to its own tenant, but its tenant also appears in the list of tenants and in the hourly jobs.
 

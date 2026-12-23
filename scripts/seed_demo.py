@@ -60,6 +60,8 @@ _AVRO = {
     )
 }
 _JOBS_AT = time(6, tzinfo=UTC)
+# Without any history, every account would get the same recommendation on the first day
+_WARM_UP = timedelta(days=7)
 _NAMESPACE = uuid.UUID("5b0b6a0e-3f0c-4c8e-9d0e-6d656d6f0001")
 
 _FIRST = ("Northgate", "Alder", "Quill", "Harrow", "Tamsin", "Copperfield", "Lumen", "Brackwater",
@@ -184,8 +186,10 @@ class Simulation:
         while (as_of := datetime.combine(day, _JOBS_AT)) <= self._end:
             if day == enforce_from:
                 await _change_mode(self._db, Mode.ENFORCE, as_of)
-            await self._run_jobs(as_of)
-            resting = await self._respond(as_of)
+            resting: set[str] = set()
+            if day >= first + _WARM_UP:
+                await self._run_jobs(as_of)
+                resting = await self._respond(as_of)
             for batch in range(0, len(self._accounts), 8):
                 await asyncio.gather(
                     *(

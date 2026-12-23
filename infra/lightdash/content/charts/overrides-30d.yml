@@ -28,7 +28,7 @@ chartConfig:
   type: big_number
   config:
     selectedField: rpt_governor_request_overrides_per_100_held_back
-    label: Overrides per 100 held-back requests
+    label: Last 30 days
     showBigNumberLabel: true
 tableConfig:
   columnOrder:

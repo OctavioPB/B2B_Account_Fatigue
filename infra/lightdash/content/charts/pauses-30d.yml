@@ -28,7 +28,7 @@ chartConfig:
   type: big_number
   config:
     selectedField: rpt_pause_pauses
-    label: Pauses started
+    label: Last 30 days
     showBigNumberLabel: true
 tableConfig:
   columnOrder:
