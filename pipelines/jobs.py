@@ -24,6 +24,9 @@ import redis
 from governor.experiment import assign_new_accounts
 from governor.reconcile import match_contacts
 from orchestrator.decision_log import record_outcomes
+from orchestrator.experiments.trial import stop_if_harmful
+from pipelines.transforms.analyst import run_analyst
+from pipelines.transforms.effects import run_effects
 from pipelines.transforms.fatigue import run_fatigue
 from pipelines.transforms.intent import run_intent
 from pipelines.transforms.learning import run_learning
@@ -124,18 +127,24 @@ async def _scores(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, 
 
 
 async def _nba(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
-    decided = len(await run_nba(db, cache, as_of))
+    is_enabled = get_storage_settings().feature_exploration
+    decided = len(await run_nba(db, cache, as_of, with_variation=is_enabled))
     async with db.transaction() as conn:
         return {
             "decided": decided,
             "outcomes": await record_outcomes(conn, as_of),
+            "tests_stopped": int(await stop_if_harmful(conn, as_of)),
             "reservations_matched": await match_contacts(conn, as_of),
             "accounts_assigned": await assign_new_accounts(conn),
         }
 
 
 async def _learn(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
-    return await run_learning(db, as_of)
+    return {**await run_learning(db, as_of), "effects": await run_effects(db, as_of)}
+
+
+async def _analyze(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
+    return await run_analyst(db, as_of)
 
 
 async def _dbt(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
@@ -150,7 +159,12 @@ JOBS: dict[str, Callable[[TenantDatabase, Any, datetime], Awaitable[dict[str, in
     "nba": _nba,
     "dbt": _dbt,
     "learn": _learn,
+    "analyze": _analyze,
 }
+
+
+#: Not part of "all"
+_SEPARATE = ("dbt", "learn", "analyze")
 
 
 def run_job(name: str, tenant_slug: str, as_of: datetime | None = None) -> dict[str, int]:
@@ -187,8 +201,8 @@ def main() -> int:
 
     failed = False
     as_of = datetime.now(UTC)
-    # dbt needs its own installation, and learning is weekly, so "all" means the scoring jobs
-    names = [n for n in JOBS if n not in ("dbt", "learn")] if args.job == "all" else [args.job]
+    # dbt needs its own installation, and the last two are weekly and monthly
+    names = [n for n in JOBS if n not in _SEPARATE] if args.job == "all" else [args.job]
     for tenant in [args.tenant] if args.tenant else list_tenants():
         try:
             for name in names:

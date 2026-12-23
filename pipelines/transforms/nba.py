@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from orchestrator.decision_log import decision_inputs, record_decisions, record_expirations
+from orchestrator.decision_log import (
+    decision_inputs,
+    record_decisions,
+    record_expirations,
+    rule_id,
+)
+from orchestrator.experiments import trial
+from orchestrator.experiments.selection import ActionTest, select, to_log
 from orchestrator.models import NextBestAction
 from orchestrator.repository import persist_actions, select_actions_to_insert
 from orchestrator.rules.engine import NBAOrchestrator
@@ -32,7 +40,10 @@ MAX_SCORE_AGE = timedelta(hours=24)
 
 
 async def run_nba(
-    db: TenantDatabase, redis_client: Any, as_of: datetime | None = None
+    db: TenantDatabase,
+    redis_client: Any,
+    as_of: datetime | None = None,
+    with_variation: bool = False,
 ) -> list[NextBestAction]:
     """Decide and store the action of every active account.
 
@@ -41,6 +52,7 @@ async def run_nba(
         redis_client: Synchronous Redis client for the pause locks. A failed read
             stops the job, because "unknown" must not become "no pause".
         as_of: Time of the run.
+        with_variation: Allow the tenant's controlled variation and tests.
 
     Returns:
         The new actions. Accounts that keep their current action are not included.
@@ -72,22 +84,33 @@ async def run_nba(
             r["account_id"]: dict(r)
             for r in await conn.fetch(
                 """
-                SELECT DISTINCT ON (account_id) account_id::text AS account_id,
-                       action_type::text AS action_type, is_active, expires_at
-                FROM next_best_actions
-                WHERE is_active AND expires_at > $1
-                ORDER BY account_id, created_at DESC
+                SELECT DISTINCT ON (n.account_id) n.account_id::text AS account_id,
+                       n.action_type::text AS action_type, n.is_active, n.expires_at,
+                       d.eligible_actions[1] AS rule_choice
+                FROM next_best_actions n LEFT JOIN nba_decisions d ON d.action_id = n.id
+                WHERE n.is_active AND n.expires_at > $1
+                ORDER BY n.account_id, n.created_at DESC
                 """,
                 as_of,
             )
         }
-        selected = select_actions_to_insert([d.to_dict() for d in decisions], existing)
+        test = await trial.current_test(conn) if with_variation else None
+        share = current.playbook.variation_share if with_variation else 0.0
+        proposed = [_with_variation(d, fatigue.get(d.account_id), share, test) for d in decisions]
+        selected = select_actions_to_insert(proposed, existing)
         await persist_actions(conn, selected)
         inputs = {
             key: decision_inputs(fatigue.get(key), intent.get(key), churn.get(key), pause)
             for key, pause in pauses.items()
         }
         await record_decisions(conn, selected, inputs)
+        if test:
+            tested = [
+                s["account_id"]
+                for s in selected
+                if s.get("selection", {}).get("policy") == test.policy
+            ]
+            await trial.record_groups(conn, test, tested)
         await record_expirations(conn, as_of)
         covered = await conn.fetchval(
             """
@@ -106,6 +129,31 @@ async def run_nba(
         len(selected),
     )
     return [NextBestAction.from_dict(s) for s in selected]
+
+
+def _with_variation(
+    decision: NextBestAction,
+    fatigue: AccountFatigueScore | None,
+    share: float,
+    test: ActionTest | None,
+) -> dict[str, Any]:
+    """Return a decision in stored form, after the controlled choice between actions."""
+    selection = select(decision.action_type, decision.account_id, fatigue, share, test)
+    if selection is None:
+        return decision.to_dict()
+    rule, reason = decision.action_type, rule_id(decision)
+    if selection.action != rule:
+        decision = replace(
+            decision,
+            action_type=selection.action,
+            rationale=f"{decision.rationale} The rules suggest {rule.value}. "
+            f"A controlled comparison chose {selection.action.value}, which is acceptable too.",
+        )
+    return {
+        **decision.to_dict(),
+        "rule_choice": rule.value,
+        "selection": to_log(selection, reason),
+    }
 
 
 async def latest_scores(

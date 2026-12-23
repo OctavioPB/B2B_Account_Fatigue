@@ -35,6 +35,9 @@ LIMITS: dict[str, dict[str, float]] = {
     "pause_days.critical": {"min": 14, "max": 90},
     "contact_budget.account_per_week": {"min": 2, "max": 50},
     "contact_budget.person_per_week": {"min": 1, "max": 10},
+    "team.weekly_hours": {"min": 1, "max": 5000},
+    "team.hourly_cost": {"min": 0, "max": 1000},
+    "variation_share": {"min": 0, "max": 0.2},
     "high_intent_score": {"min": 50, "max": 95},
     "fatigue_weights.negative_signal": {"min": MIN_NEGATIVE_SIGNAL_WEIGHT, "max": 1},
     "role_weights": {"min": 0, "max": 1},
@@ -100,6 +103,16 @@ class ContactBudget(_Settings):
 _DEFAULT_BUDGET = ContactBudget(account_per_week=10, person_per_week=3)
 
 
+class Team(_Settings):
+    """Time that the whole team has for recommended actions, and what an hour costs."""
+
+    weekly_hours: float = _limited("team.weekly_hours")
+    hourly_cost: float = _limited("team.hourly_cost")
+
+
+_DEFAULT_TEAM = Team(weekly_hours=40, hourly_cost=75)
+
+
 class Playbook(_Settings):
     """All settings of one version."""
 
@@ -111,6 +124,11 @@ class Playbook(_Settings):
     role_weights: dict[str, float]
     # Versions from before the Governor do not have it
     contact_budget: ContactBudget = _DEFAULT_BUDGET
+    team: Team = _DEFAULT_TEAM
+    #: Part of the decisions that choose another acceptable action (ADR 0012)
+    variation_share: float = Field(
+        0, ge=LIMITS["variation_share"]["min"], le=LIMITS["variation_share"]["max"]
+    )
 
     @model_validator(mode="after")
     def _weights_are_complete(self) -> Self:
@@ -191,6 +209,23 @@ def _built_in() -> Playbook:
 
 
 DEFAULT_PLAYBOOK = _built_in()
+
+
+def with_setting(playbook: Playbook, path: str, value: float) -> Playbook:
+    """Return a copy with one other setting, such as ``fatigue_thresholds.high``.
+
+    Raises:
+        ValueError: If there is no such setting or the value is not allowed.
+    """
+    data = playbook.model_dump()
+    *parents, name = path.split(".")
+    node: Any = data
+    for key in parents:
+        node = node.get(key) if isinstance(node, dict) else None
+    if not isinstance(node, dict) or isinstance(node.get(name, {}), dict):
+        raise ValueError(f"Unknown setting: {path}")
+    node[name] = value
+    return Playbook.model_validate(data)
 
 
 class PlaybookConflictError(RuntimeError):

@@ -46,6 +46,7 @@ from api.routers import (
     health,
     integrations,
     playbook,
+    priority,
     recovery,
     reports,
     tenants,
@@ -171,6 +172,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(recovery.router)
     app.include_router(actions.router)
     app.include_router(reports.router)
+    app.include_router(priority.router)
     app.include_router(governor.router)
     app.include_router(agents.router)
     app.include_router(playbook.router)

@@ -29,6 +29,7 @@
 | `MESSAGE_DRAFT` | A person copies and sends it | 1 |
 | `CONTENT_KIT` | A person copies it | 1 |
 | `DATA_FIX` | The next sync reads the import period again. Needs `admin` | 1 |
+| `PLAYBOOK_CHANGE` | A new version of the playbook, if nobody saved another one since. Needs `revops` | 1 |
 
 ### Levels per tenant and kind
 
@@ -39,6 +40,10 @@
 | 2 | Carried out without asking. Internal and reversible only, so only `CRM_TASK` |
 
 Level 3, external contact without approval, does not exist in the code. It needs its own ADR and a controlled test (Gate D).
+
+### The Playbook Analyst uses no model
+
+Once a month a job runs past decisions again with other settings, one small step at a time. It proposes the change that would have avoided the most rejections, if there are at least 5 and at least 3 for each accepted recommendation that would also be different. All numbers can be computed exactly, so a language model would only add errors. A change that a person rejected is not proposed again for 180 days.
 
 ### An email needs a person and the Governor
 

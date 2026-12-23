@@ -57,6 +57,7 @@ def test_settings(postgres_url: str) -> Settings:
         feature_mcp_server=True,
         feature_agent_workflows=True,
         feature_recovery_model=True,
+        feature_exploration=True,
         metrics_token="metrics-secret",
         log_json=False,
         log_level="WARNING",

@@ -29,6 +29,7 @@ const SOURCES: Record<string, string> = {
   account_scores: "intent and churn scores",
   account_cooldowns: "pause",
   next_best_actions: "recommendation",
+  nba_events: "responses to recommendations",
   raw_web_pageviews: "website visits",
   approved_content: "approved content",
   import_progress: "import",

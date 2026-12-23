@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir "apache-airflow==2.9.3" \
     "asyncpg>=0.29" "cryptography>=41" "numpy>=1.26" "pandas>=2.1" \
     "pydantic-settings>=2.3" "redis>=5.0" "scikit-learn>=1.5"
 
+COPY --chown=airflow:0 agents /opt/harmoni/app/agents
 COPY --chown=airflow:0 identity /opt/harmoni/app/identity
 COPY --chown=airflow:0 governor /opt/harmoni/app/governor
 COPY --chown=airflow:0 ingestion /opt/harmoni/app/ingestion

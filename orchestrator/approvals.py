@@ -18,6 +18,12 @@ from agents.proposals import CONTENT, EDITABLE, MAX_LEVEL, Kind, content_hash
 from governor.rules import Channel, Decision, Purpose
 from governor.service import Caller, ContactRequest, Governor
 from orchestrator.decision_log import REJECTION_REASONS
+from scoring.playbook import (
+    PlaybookConflictError,
+    load_playbook,
+    save_playbook,
+    with_setting,
+)
 from storage.tenancy import TenantDatabase
 
 #: Enough time to open the email program and send
@@ -184,7 +190,7 @@ async def approve(
             proposal = await _open(conn, proposal_id, ("waiting_approval",))
             _same(proposal, expected_hash)
             await _record(conn, proposal, "APPROVED", person.actor, person.user_id)
-            return await _execute(conn, proposal, answer)
+            return await _execute(conn, proposal, answer, person.actor)
     except ApprovalError:
         if answer:
             await Governor(db).release(_caller(person), answer["reservation_id"])
@@ -381,7 +387,7 @@ async def _reserve(db: TenantDatabase, contact: ContactRequest, person: Person) 
 
 
 async def _execute(
-    conn: Any, proposal: dict[str, Any], answer: dict[str, Any] | None
+    conn: Any, proposal: dict[str, Any], answer: dict[str, Any] | None, actor: str = _AUTOMATIC
 ) -> dict[str, Any]:
     """Carry out an approved proposal in the transaction of its approval."""
     kind, content = Kind(proposal["kind"]), proposal["content"]
@@ -408,5 +414,20 @@ async def _execute(
             "DELETE FROM import_progress WHERE source = 'HUBSPOT' AND object_type = ANY($1)",
             content["object_types"],
         )
+    elif kind == Kind.PLAYBOOK_CHANGE:
+        result = {"version": await _change_playbook(conn, content, actor)}
     await _set(conn, proposal["id"], state, result)
     return {"state": state, "decided_at": datetime.now(UTC), **result}
+
+
+async def _change_playbook(conn: Any, content: dict[str, Any], actor: str) -> int:
+    """Save the proposed setting as a new version. Returns its number."""
+    current = await load_playbook(conn)
+    try:
+        playbook = with_setting(current.playbook, content["path"], content["after"])
+        saved = await save_playbook(
+            conn, playbook, content["base_version"], actor, f"Proposal: {content['path']}"
+        )
+    except PlaybookConflictError as exc:
+        raise ApprovalError("The playbook changed after this proposal was made") from exc
+    return saved.version

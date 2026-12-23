@@ -40,8 +40,8 @@ export const demoAgentSettings = (): AgentSettings => ({
   spent_usd: 0,
   completed: 0,
   average_cost_usd: null,
-  levels: { CRM_TASK: 1, COMMITTEE_UPDATE: 1, MESSAGE_DRAFT: 1, CONTENT_KIT: 1, DATA_FIX: 1 },
-  max_levels: { CRM_TASK: 2, COMMITTEE_UPDATE: 1, MESSAGE_DRAFT: 1, CONTENT_KIT: 1, DATA_FIX: 1 },
+  levels: { CRM_TASK: 1, COMMITTEE_UPDATE: 1, MESSAGE_DRAFT: 1, CONTENT_KIT: 1, DATA_FIX: 1, PLAYBOOK_CHANGE: 1 },
+  max_levels: { CRM_TASK: 2, COMMITTEE_UPDATE: 1, MESSAGE_DRAFT: 1, CONTENT_KIT: 1, DATA_FIX: 1, PLAYBOOK_CHANGE: 1 },
   auto_deal_review: false,
   feedback: [],
 });
@@ -155,6 +155,19 @@ export const demoProposals = (history: boolean): Proposal[] => {
       },
       editable: ["body", "subject"],
       evidence: [item("E1", "Meeting held", 80, "fct_outreach_touch")],
+    },
+    {
+      ...open,
+      id: "s4",
+      account_domain: null,
+      workflow: "PLAYBOOK_ANALYST",
+      kind: "PLAYBOOK_CHANGE",
+      content: { base_version: 1, path: "churn_thresholds.high", before: 0.5, after: 0.55, decisions: 64, rejected_avoided: 9, accepted_lost: 1 },
+      editable: [],
+      evidence: [
+        item("E1", "64 recommendations got a response in the last 90 days", 1, "nba_events"),
+        item("E2", "11 times exec escalation was rejected: wrong timing", 1, "nba_events"),
+      ],
     },
   ];
 };

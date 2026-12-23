@@ -59,7 +59,8 @@ def select_actions_to_insert(
     Args:
         decisions: New actions in NextBestAction.to_dict() form.
         existing_by_account: Active, unexpired action per account_id, with
-            action_type, is_active and expires_at.
+            action_type, is_active, expires_at and ``rule_choice``, which is what the
+            rules recommended when it was chosen.
 
     Returns:
         The decisions to store, each with a new ``id``. The id is assigned
@@ -78,19 +79,26 @@ def select_actions_to_insert(
                 is_active=existing_row["is_active"],
                 ends_at=existing_row["expires_at"],
             )
-            if _is_same_action(existing, incoming) or not should_overwrite(existing, incoming):
+            before = ActionType(existing_row.get("rule_choice") or existing_row["action_type"])
+            now = ActionType(decision.get("rule_choice") or decision["action_type"])
+            if _is_same_state(existing, incoming, before, now):
+                continue
+            if not should_overwrite(existing, incoming):
                 continue
         selected.append({**decision, "id": str(uuid.uuid4())})
     return selected
 
 
-def _is_same_action(existing: NextBestAction, incoming: NextBestAction) -> bool:
-    """Return True if the run confirms the current action, which then stays until it expires.
+def _is_same_state(
+    existing: NextBestAction, incoming: NextBestAction, before: ActionType, now: ActionType
+) -> bool:
+    """Return True if the rules still recommend the same. The action then stays until it expires.
 
     A new row for every run would separate people's responses from their action and
-    notify webhooks every hour.
+    notify webhooks every hour. With controlled variation, a new choice every hour would
+    also make the recorded probability wrong, so what the rules recommend is compared.
     """
-    if not existing.is_active or existing.action_type != incoming.action_type:
+    if not existing.is_active or before != now:
         return False
     return (
         incoming.action_type != ActionType.COOLDOWN

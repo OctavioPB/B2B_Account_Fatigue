@@ -24,6 +24,7 @@ class Kind(str, Enum):
     MESSAGE_DRAFT = "MESSAGE_DRAFT"
     CONTENT_KIT = "CONTENT_KIT"
     DATA_FIX = "DATA_FIX"
+    PLAYBOOK_CHANGE = "PLAYBOOK_CHANGE"
 
 
 #: Level 2 only for a task in the CRM: it is internal and can be deleted.
@@ -90,12 +91,26 @@ class FixContent(_Content):
     object_types: list[str] = Field(min_length=1)
 
 
+class PlaybookContent(_Content):
+    """One setting of the playbook, and what it would have changed in past decisions."""
+
+    base_version: int
+    path: str
+    before: float
+    after: float
+    decisions: int
+    rejected_avoided: int
+    accepted_lost: int
+    evidence: list[str]
+
+
 CONTENT: dict[Kind, type[_Content]] = {
     Kind.CRM_TASK: TaskContent,
     Kind.COMMITTEE_UPDATE: CommitteeContent,
     Kind.MESSAGE_DRAFT: MessageContent,
     Kind.CONTENT_KIT: KitContent,
     Kind.DATA_FIX: FixContent,
+    Kind.PLAYBOOK_CHANGE: PlaybookContent,
 }
 #: What a person can change before the approval. Never who or what it is about
 EDITABLE: dict[Kind, frozenset[str]] = {
@@ -104,6 +119,7 @@ EDITABLE: dict[Kind, frozenset[str]] = {
     Kind.MESSAGE_DRAFT: frozenset({"subject", "body"}),
     Kind.CONTENT_KIT: frozenset({"summary", "pieces"}),
     Kind.DATA_FIX: frozenset(),
+    Kind.PLAYBOOK_CHANGE: frozenset(),
 }
 
 

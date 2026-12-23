@@ -10,7 +10,7 @@ import { Badge, Button, Card, Field, Notice, Select, errorText } from "@/compone
 import { approveProposal, closeMessage, editProposal, rejectProposal } from "@/lib/api/agents";
 import { useSession } from "@/lib/hooks/useLive";
 import { allows } from "@/lib/roles";
-import type { KitPiece, Proposal, ProposalKind, RejectionReason } from "@/lib/types";
+import type { KitPiece, Proposal, ProposalKind, RejectionReason, Role } from "@/lib/types";
 
 export const KINDS: Record<ProposalKind, string> = {
   CRM_TASK: "CRM task",
@@ -18,7 +18,19 @@ export const KINDS: Record<ProposalKind, string> = {
   MESSAGE_DRAFT: "Email draft",
   CONTENT_KIT: "Consensus kit",
   DATA_FIX: "Data correction",
+  PLAYBOOK_CHANGE: "Playbook change",
 };
+
+/** What a higher value means for accounts. A lower value means the opposite. */
+const SETTINGS: Record<string, { name: string; up: string; down: string }> = {
+  "fatigue_thresholds.medium": { name: "Medium fatigue starts at", up: "More accounts can be contacted without caution.", down: "Fewer accounts can be contacted without caution." },
+  "fatigue_thresholds.high": { name: "High fatigue starts at", up: "Pauses start later, so protection is weaker.", down: "Pauses start earlier." },
+  "churn_thresholds.medium": { name: "Medium churn risk starts at", up: "Fewer accounts are contacted again because of churn risk.", down: "More accounts are contacted again because of churn risk." },
+  "churn_thresholds.high": { name: "High churn risk starts at", up: "Executives are asked later.", down: "Executives are asked earlier." },
+  high_intent_score: { name: "High intent starts at", up: "Fewer accounts count as ready to buy.", down: "More accounts count as ready to buy." },
+};
+
+const NEEDS: Partial<Record<ProposalKind, Role>> = { DATA_FIX: "admin", PLAYBOOK_CHANGE: "revops" };
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 const area: React.CSSProperties = { ...text, width: "100%", boxSizing: "border-box", border: "1px solid var(--primary-10)", borderRadius: 6, padding: "10px 12px", backgroundColor: "#ffffff" };
@@ -26,6 +38,7 @@ const area: React.CSSProperties = { ...text, width: "100%", boxSizing: "border-b
 function approveLabel(p: Proposal): string {
   if (p.kind === "CRM_TASK") return "Approve and create the task";
   if (p.kind === "MESSAGE_DRAFT") return "Approve to send";
+  if (p.kind === "PLAYBOOK_CHANGE") return "Approve and save a new version";
   if (p.kind === "DATA_FIX") return "Approve and import again";
   if (p.kind === "COMMITTEE_UPDATE") return p.content.change === "DEACTIVATE" ? "Approve and mark as unreachable" : "Approve and mark as reachable";
   return "Approve";
@@ -66,6 +79,20 @@ export function ProposalText({ proposal: p, scope }: { proposal: Proposal; scope
           {p.content.pieces.map((piece) => <Claims key={piece.role} title={`For: ${piece.role}`} claims={piece.points} scope={scope} />)}
         </>
       );
+    case "PLAYBOOK_CHANGE": {
+      const c = p.content;
+      const setting = SETTINGS[c.path];
+      return (
+        <>
+          <p style={{ ...text, margin: "0 0 10px" }}>
+            {setting?.name ?? c.path} <strong style={{ fontWeight: 600 }}>{c.after}</strong> instead of {c.before}. {c.after > c.before ? setting?.up : setting?.down}
+          </p>
+          <p style={{ ...text, margin: "0 0 18px" }}>
+            Of {c.decisions} answered recommendations, {c.rejected_avoided} that people rejected and {c.accepted_lost} that they accepted would have been different. This does not show what would have happened next.
+          </p>
+        </>
+      );
+    }
     case "DATA_FIX":
       return <p style={{ ...text, margin: "0 0 18px" }}>Read these again from HubSpot: {p.content.object_types.map((t) => t.replace(/_/g, " ")).join(", ")}. Activity that is already stored is not counted twice.</p>;
   }
@@ -132,7 +159,7 @@ export function ProposalCard({ proposal: p, onChange }: { proposal: Proposal; on
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const scope = `p${p.id}`;
-  const canDecide = allows(role, p.kind === "DATA_FIX" ? "admin" : "seller");
+  const canDecide = allows(role, NEEDS[p.kind] ?? "seller");
   const copy = plainText(p);
 
   async function act(work: () => Promise<unknown>) {

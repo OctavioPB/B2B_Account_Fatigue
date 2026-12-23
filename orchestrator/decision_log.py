@@ -104,6 +104,7 @@ async def record_decisions(
             "policy": "rules",
             "eligible": [a.value for a in eligible_actions(action.action_type)],
             "probability": 1.0,
+            "rule_id": rule_id(action),
         }
         rows.append(
             (
@@ -112,7 +113,7 @@ async def record_decisions(
                 action.account_domain,
                 action.created_at,
                 selection["policy"],
-                rule_id(action),
+                selection["rule_id"],
                 action.playbook_version,
                 json.dumps(inputs[action.account_id]),
                 selection["eligible"],

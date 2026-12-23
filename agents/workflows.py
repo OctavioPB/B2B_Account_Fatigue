@@ -9,7 +9,8 @@ from typing import Any
 
 from agents import brief, consensus, coverage, data_quality, deal_review, draft
 from agents.proposals import Kind
-from agents.runs import Run, RunError, load_settings, request_run
+from agents.records import load_settings
+from agents.runs import Run, RunError, request_run
 from storage.tenancy import TenantDatabase
 
 

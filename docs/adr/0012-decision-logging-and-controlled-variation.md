@@ -25,7 +25,16 @@ To learn which actions help, harmoni must know what it knew at the time, what el
 - It chooses only among actions that the rules already consider acceptable for that state, and records the real probability.
 - `COOLDOWN`, `DEAL_REVIEW` and `EXEC_ESCALATION` never vary.
 
-Until then, every probability is 1.
+- Each tenant sets the share in its playbook, from 0 (the default) to 20%.
+- `NURTURE` becomes `RE_ENGAGE` only when the fatigue score is known and low, because that adds contact.
+- A chosen action stays until it expires. Drawing again each hour would make the recorded probability wrong.
+- The first eligible action is always the choice of the rules. Replays compare with it.
+
+**A test of one action** gives half of the accounts the alternative. An account keeps its group. The measure, the smallest difference that matters and the number of accounts are fixed before the start. Results use a confidence sequence, which stays valid no matter how often someone looks. The job ends a test when the alternative is clearly worse or causes more opt-outs.
+
+**Effects** come only from decisions made at random. There is no estimate below 50 accounts per action or 10 events, or when the groups differ by more than 0.25 standard deviations.
+
+Without variation or a test, every probability is 1.
 
 ## Consequences
 

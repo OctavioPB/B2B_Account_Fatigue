@@ -36,6 +36,9 @@ class StorageSettings(BaseSettings):
     feature_recovery_model: bool = Field(
         False, description="Contact load and the date of the next contact (ADR 0011)"
     )
+    feature_exploration: bool = Field(
+        False, description="Vary between acceptable actions, and test them (ADR 0012)"
+    )
     smtp_host: str = Field("", description="Mail server with STARTTLS. Empty turns email off")
     smtp_port: int = Field(587, description="Mail server port")
     smtp_username: str = ""

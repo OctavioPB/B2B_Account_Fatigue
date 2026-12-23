@@ -20,6 +20,7 @@ const ABOUT: Record<ProposalKind, string> = {
   MESSAGE_DRAFT: "A person approves and sends every email.",
   CONTENT_KIT: "Uses only your approved content.",
   DATA_FIX: "Reads failed imports again. Only admins approve this.",
+  PLAYBOOK_CHANGE: "Once a month, at most one new value for a setting. It is computed from rejected recommendations, without a model.",
 };
 const FINDINGS: Record<string, string> = {
   IMPORT_FAILED: "An import failed",

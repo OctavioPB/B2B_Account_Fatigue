@@ -1,6 +1,6 @@
 # 0004: RL Orchestrator Isolated Behind Feature Flag
 **Status**: Accepted
-**Date**: 2026-05-17
+**Date**: 2026-05-17, promotion criteria updated 2026-12-23
 
 ## Context
 
@@ -36,11 +36,27 @@ if os.getenv("FEATURE_RL_ORCHESTRATOR", "false").lower() != "true":
     )
 ```
 
-Promotion criteria for RL to production:
-1. Offline evaluation AUC-ROC ≥ 0.80 on held-out deal-outcome dataset (min 500 deals)
-2. Shadow mode A/B test: RL recommendations vs. rules engine recommendations, no statistically significant increase in account fatigue scores
-3. Explicit sign-off from product owner + RevOps lead
-4. New ADR documenting the promotion decision
+### Promotion criteria (updated 2026-12-23)
+
+The first criteria used AUC-ROC on deal outcomes. That measures a prediction, not whether another choice would have been better, so they are replaced. All of these are needed:
+
+| Step | Criterion |
+|---|---|
+| 1. Data | Decisions with a known probability, from controlled variation ([ADR 0012](0012-decision-logging-and-controlled-variation.md)) |
+| 2. Offline | A doubly robust estimate on logged decisions. The lower limit of its 95% interval is no worse than the rules |
+| 3. Support | The estimate covers at least 90% of the decisions where more than one action was acceptable |
+| 4. Safety | No choice against a fatigue limit or a pause, in any replayed decision |
+| 5. Shadow | The policy ran beside the rules, and each choice used only data known before it |
+| 6. Test | A controlled test by account with a measure fixed in advance |
+| 7. Approval | A new ADR and the approval of the product owner |
+
+`python -m orchestrator.rl.shadow report` checks steps 2 to 4. It cannot promote anything.
+
+### What runs in shadow
+
+A linear contextual bandit with Thompson sampling. It chooses once per state and has no model of long sequences, which would need far more data than one customer has. The reward is +1 for a reply or a meeting and −3 for an opt-out, within 30 days. It chooses only among actions that the rules accept in that state.
+
+**Staying with the rules engine is an acceptable result.**
 
 ## Consequences
 

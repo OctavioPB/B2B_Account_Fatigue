@@ -182,6 +182,7 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "senders": {"name": "a", "kind": "AGENT", "channels": ["EMAIL"], "purposes": ["DEAL"]},
         "{sender_id}": {"is_active": False},
         "comparison": {"name": "Pilot"},
+        "experiments": {"name": "Wait", "rule_action": "RE_ENGAGE", "alternative": "NURTURE"},
         "settings": {"summary_user_ids": [ids["user_id"]]},
         "authorization": {"request": "x", "approve": True},
         "/v1/agents/settings": {"is_enabled": True, "monthly_budget_usd": 1},

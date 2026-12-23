@@ -59,6 +59,8 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `GET`, `POST` | `/v1/governor/senders` | Registered agents and tools. Adding one needs `admin` |
 | `PATCH` | `/v1/governor/senders/{id}` | Revoke or restore a sender (`admin`) |
 | `POST` | `/v1/governor/senders/{id}/credential` | Replace a credential (`admin`) |
+| `GET` | `/v1/priority` | Accounts by net value within the weekly hours, accounts to leave alone, and each part of the formula |
+| `GET`, `POST`, `DELETE` | `/v1/experiments` | Test of one action. Changes need `admin`. `503` if `FEATURE_EXPLORATION` is off |
 | `GET` | `/v1/playbook` | Current thresholds, weights and pause lengths, with their limits |
 | `GET` | `/v1/playbook/versions` | Every version |
 | `POST` | `/v1/playbook/preview` | Accounts that a change would affect |

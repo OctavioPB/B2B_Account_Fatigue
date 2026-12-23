@@ -494,6 +494,99 @@ class ExperimentResponse(_BaseResponse):
     control: int
 
 
+class ActionTestRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    rule_action: ActionType
+    alternative: ActionType
+    measure: Literal["RESPONDED", "MET"] = "RESPONDED"
+    effect: float = Field(0.1, ge=0.02, le=0.5)
+    horizon: Literal[7, 30] = 30
+
+
+class MeasureResult(_BaseResponse):
+    alternative: float | None
+    rules: float | None
+    difference: float | None
+    low: float | None
+    high: float | None
+
+
+class ActionTestResult(_BaseResponse):
+    status: str
+    accounts: int
+    accounts_with_result: int
+    outcome: MeasureResult
+    opted_out: MeasureResult
+    ended_because: str | None = None
+
+
+class ActionTestResponse(_BaseResponse):
+    id: UUID
+    name: str
+    rule_action: ActionType
+    alternative: ActionType
+    measure: str
+    horizon: int
+    effect: float
+    accounts_needed: int
+    created_by: str
+    started_at: datetime
+    ended_at: datetime | None
+    result: ActionTestResult
+
+
+class PriorityItem(_BaseResponse):
+    account_domain: str
+    account_name: str | None
+    action_type: ActionType
+    status: str
+    reason: str | None
+    amount: float | None
+    fatigue_score: float | None
+    #: Whether the churn risk rests on enough data
+    evidence: str | None
+    until: datetime
+    net_value: float | None
+    risk_before: float | None = None
+    risk_after: float | None = None
+    is_measured: bool | None = None
+    hours: float | None = None
+    gain: float | None = None
+    time_cost: float | None = None
+    fatigue_cost: float | None = None
+
+
+class ActionEffect(_BaseResponse):
+    action: str
+    reference: str
+    outcome: str
+    horizon_days: int
+    computed_at: datetime
+    decisions: int
+    accounts: int
+    estimate: float | None
+    low: float | None
+    high: float | None
+    problem: str | None
+
+
+class ActionAssumption(_BaseResponse):
+    action_type: ActionType
+    hours: float
+    risk_reduction: float
+
+
+class PriorityResponse(_BaseResponse):
+    computed_at: datetime
+    weekly_hours: float
+    hourly_cost: float
+    hours_used: float
+    contact_harm: float
+    items: list[PriorityItem]
+    effects: list[ActionEffect]
+    assumptions: list[ActionAssumption]
+
+
 class AssociationGroup(_BaseResponse):
     recommendations: int
     replied: int

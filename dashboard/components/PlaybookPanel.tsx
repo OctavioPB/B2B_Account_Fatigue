@@ -37,6 +37,17 @@ const GROUPS: { title: string; fields: { path: string; label: string; step?: num
     ],
   },
   {
+    title: "Team time for the priority list",
+    fields: [
+      { path: "team.weekly_hours", label: "Hours per week" },
+      { path: "team.hourly_cost", label: "Cost of an hour, US dollars" },
+    ],
+  },
+  {
+    title: "Learning which action helps",
+    fields: [{ path: "variation_share", label: "Share chosen at random between acceptable actions", step: 0.01 }],
+  },
+  {
     title: "Churn probability that starts each level",
     fields: [
       { path: "churn_thresholds.medium", label: "Medium", step: 0.01 },
