@@ -31,6 +31,10 @@ Then:
 
 HubSpot data that arrived after the backup is read again by the next sync.
 
+## "out of shared memory"
+
+A backup locks every table of every tenant at the same time. Increase `max_locks_per_transaction` and restart PostgreSQL. Compose and Terraform set it to 1024.
+
 ## Practice
 
 `storage/tests/test_backup.py` runs a full restore in CI. Practice with a production backup every quarter and write down how long it took.

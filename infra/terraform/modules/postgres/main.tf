@@ -57,6 +57,18 @@ resource "aws_security_group" "rds" {
   tags = { Name = "harmoni-${var.environment}-rds-sg" }
 }
 
+# A backup locks every table of every tenant. A change needs a restart
+resource "aws_db_parameter_group" "main" {
+  name   = "harmoni-${var.environment}-postgres15"
+  family = "postgres15"
+
+  parameter {
+    name         = "max_locks_per_transaction"
+    value        = "1024"
+    apply_method = "pending-reboot"
+  }
+}
+
 resource "aws_db_instance" "main" {
   identifier        = "harmoni-${var.environment}"
   engine            = "postgres"
@@ -70,6 +82,7 @@ resource "aws_db_instance" "main" {
   username = var.db_username
   password = random_password.postgres.result
 
+  parameter_group_name   = aws_db_parameter_group.main.name
   db_subnet_group_name   = aws_db_subnet_group.main.name
   vpc_security_group_ids = [aws_security_group.rds.id]
 
