@@ -14,6 +14,8 @@ flowchart LR
     J --> P
     P --> API[API] --> D[Dashboard]
     P --> W[Webhook worker] --> S[Customer systems]
+    P --> X[Action worker] --> Y[HubSpot, Slack, email]
+    Z[Agents] --> M[MCP server] --> P
 ```
 
 - **No lost or repeated events.** The consumer confirms a message to Kafka only after the database write succeeds, and `event_id` is unique.
@@ -22,7 +24,7 @@ flowchart LR
 - **Settings per customer.** Thresholds, weights and pause lengths are a versioned playbook. Every score and action records its version.
 - **One tenant's failure does not stop the others.** Jobs run separately for each tenant.
 
-**Account Fatigue Score** (0–100, refreshed every 30 min): measures collective outreach frequency, engagement decay, unsubscribe signals, and contact concentration across the committee. A HIGH or CRITICAL score recommends a pause of 7 or 30 days. Other systems do not enforce it yet.
+**Account Fatigue Score** (0–100, refreshed every 30 min): measures collective outreach frequency, engagement decay, unsubscribe signals, and contact concentration across the committee. A HIGH or CRITICAL score recommends a pause of 7 or 30 days. The Outreach Governor applies it to senders that ask, and HubSpot workflows can read it from the company.
 
 **Intent Score** (0–100, refreshed every 4 hr): aggregates weak signals from multiple committee members, weighted by role and recency, into a single account-level intent reading using the Intent Network Model.
 
@@ -71,15 +73,17 @@ harmoni/
 ├── orchestrator/
 │   ├── rules/              # Deterministic NBA rules engine (production)
 │   ├── decision_log.py     # Decisions, responses and outcomes
-│   ├── actions/            # CRM + webhook action dispatchers
+│   ├── actions/            # HubSpot, Slack and email messages, and their worker
 │   └── rl/                 # RL experiments — isolated, never in prod paths
+├── mcp_server/             # The Governor as tools for agents
 ├── pipelines/
 │   ├── jobs.py             # Score, action and dbt jobs, per tenant
-│   ├── reports/            # Coordination Gap Report
+│   ├── reports/            # Coordination Gap Report, Value Ledger, weekly summary
 │   ├── replay.py           # Past decisions under another playbook
 │   ├── dags/               # Airflow DAG definitions
 │   └── dbt/                # dbt project (SCD Type 2 models)
 ├── dashboard/              # Next.js 14 RevOps / CMO dashboard
+├── integrations/hubspot/   # Card for HubSpot companies
 ├── infra/
 │   ├── terraform/          # Cloud infrastructure (VPC, Kafka, PostgreSQL)
 │   ├── docker/             # PgBouncer config, Postgres init SQL
@@ -103,3 +107,4 @@ harmoni/
 | [0008](adr/0008-tenant-isolation.md) | One schema and database role per tenant |
 | [0009](adr/0009-outreach-governor.md) | Every sender asks the Outreach Governor, and PostgreSQL decides |
 | [0012](adr/0012-decision-logging-and-controlled-variation.md) | Every action, response and outcome is recorded |
+| [0013](adr/0013-integrations-agents-and-comparison.md) | Messages leave through one queue, agents use MCP, and pilots compare accounts at random |

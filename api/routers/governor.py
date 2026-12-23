@@ -11,6 +11,7 @@ For people only:
   POST /v1/governor/overrides                    — contact against a limit, with a reason
   GET  /v1/governor/overview                     — budgets, conflicts, overrides, bypasses
   PUT  /v1/governor/mode                         — observe, warn or enforce
+  GET, POST, DELETE /v1/governor/comparison      — controlled comparison of a pilot
   GET, POST /v1/governor/senders                 — register of agents and tools
   PATCH /v1/governor/senders/{id}                — revoke or restore
   POST /v1/governor/senders/{id}/credential      — replace the credential
@@ -37,6 +38,8 @@ from api.middleware.auth import (
     require_role,
 )
 from api.models.schemas import (
+    ExperimentRequest,
+    ExperimentResponse,
     GovernorAccountResponse,
     GovernorAnswer,
     GovernorCheckRequest,
@@ -49,7 +52,7 @@ from api.models.schemas import (
     SenderResponse,
     SenderUpdate,
 )
-from governor import senders
+from governor import experiment, senders
 from governor.overview import overview
 from governor.service import (
     Caller,
@@ -211,6 +214,31 @@ async def put_mode(body: GovernorModeRequest, db: _Db, tenant: _Admin) -> None:
     async with db.transaction() as conn:
         await set_mode(conn, body.mode, tenant.actor)
     logger.info("Governor mode: tenant=%s mode=%s", tenant.tenant_slug, body.mode.value)
+
+
+@router.get("/comparison", response_model=ExperimentResponse | None)
+async def get_comparison(db: _Db) -> dict[str, Any] | None:
+    """Return the running comparison and the size of its groups."""
+    async with db.acquire() as conn:
+        return await experiment.running(conn)
+
+
+@router.post("/comparison", status_code=status.HTTP_204_NO_CONTENT)
+async def start_comparison(body: ExperimentRequest, db: _Db, tenant: _Admin) -> None:
+    """Divide the accounts at random. Must happen before limits are enforced."""
+    try:
+        async with db.transaction() as conn:
+            await experiment.start(conn, body.name, body.control_share, tenant.actor)
+    except GovernorError as exc:
+        raise _http_error(exc) from exc
+
+
+@router.delete("/comparison", status_code=status.HTTP_204_NO_CONTENT)
+async def end_comparison(db: _Db, _: _Admin) -> None:
+    """End the comparison. The limits then apply to every account."""
+    async with db.transaction() as conn:
+        if not await experiment.end(conn):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No comparison is running")
 
 
 @router.get("/senders", response_model=list[SenderResponse])

@@ -74,6 +74,28 @@ class ConnectionStore:
         )
         return dict(row) if row else None
 
+    async def active(self, tenant_id: str) -> dict[str, Any] | None:
+        """Return the id and the granted scopes of a working connection."""
+        row = await self._pool.fetchrow(
+            """
+            SELECT id, scopes FROM public.crm_connections
+            WHERE tenant_id = $1::uuid AND provider = 'HUBSPOT' AND status = 'ACTIVE'
+            """,
+            tenant_id,
+        )
+        return dict(row) if row else None
+
+    async def tenant_of(self, hub_id: str) -> str | None:
+        """Return the tenant that connected a HubSpot account."""
+        found: str | None = await self._pool.fetchval(
+            """
+            SELECT tenant_id::text FROM public.crm_connections
+            WHERE external_id = $1 AND provider = 'HUBSPOT' AND status = 'ACTIVE'
+            """,
+            hub_id,
+        )
+        return found
+
     async def disconnect(self, tenant_id: str) -> bool:
         """Stop syncing and delete the tokens. Imported data is kept."""
         found = await self._pool.fetchval(

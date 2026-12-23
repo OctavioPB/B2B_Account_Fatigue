@@ -93,6 +93,16 @@ class UserRepository:
         )
         return User(**dict(row)) if row else None
 
+    async def by_email(self, tenant_id: str, email: str) -> User | None:
+        """Return an active user of a tenant."""
+        row = await self._pool.fetchrow(
+            f"SELECT {self._COLUMNS} FROM public.users "  # noqa: S608
+            "WHERE tenant_id = $1::uuid AND email = $2 AND is_active",
+            tenant_id,
+            email.lower(),
+        )
+        return User(**dict(row)) if row else None
+
     async def list(self, tenant_id: str) -> list[User]:
         """Return the users of a tenant."""
         rows = await self._pool.fetch(

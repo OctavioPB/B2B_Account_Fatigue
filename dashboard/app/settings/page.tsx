@@ -3,6 +3,7 @@
 // BRAND.md: body sections, "Data States and Evidence".
 
 import { HubSpotPanel } from "@/components/HubSpotPanel";
+import { MessagesPanel } from "@/components/MessagesPanel";
 import { PeoplePanel } from "@/components/PeoplePanel";
 import { PlaybookPanel } from "@/components/PlaybookPanel";
 import { WebhookPanel } from "@/components/WebhookPanel";
@@ -18,6 +19,11 @@ export default function SettingsPage() {
       <Section eyebrow="Data sources" title="CRM" accent="connection" description="Contacts with your accounts, from every team that uses the CRM.">
         <HubSpotPanel />
       </Section>
+      {allows(role, "admin") && (
+        <Section eyebrow="Messages" title="What harmoni" accent="sends" description="Everything is off until you turn it on.">
+          <MessagesPanel />
+        </Section>
+      )}
       <Section eyebrow="Playbook" title="Scores and" accent="pauses" description="Thresholds, weights and pause lengths. Changes apply from the next hourly run, and every score records the version it used.">
         <PlaybookPanel />
       </Section>

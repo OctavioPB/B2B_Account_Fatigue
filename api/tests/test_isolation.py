@@ -26,12 +26,15 @@ from storage.tenancy import TenantDatabase, create_pool
 MARKER = "bravo-only"
 DOMAIN = f"{MARKER}.com"
 
-# These have no tenant: health, sign-in, HubSpot's signed notifications and provisioning
+# These have no tenant token: health, sign-in, signed requests and provisioning.
+# test_integrations.py checks which tenant a signed request reaches
 PUBLIC = {
     ("get", "/health"),
     ("post", "/v1/auth/token"),
     ("post", "/v1/auth/password"),
     ("post", "/v1/integrations/hubspot/webhooks"),
+    ("get", "/v1/integrations/hubspot/card"),
+    ("post", "/v1/integrations/slack/interactions"),
     ("post", "/v1/tenants"),
 }
 
@@ -113,7 +116,14 @@ def _snapshot(url: str, schema: str, tenant_id: str) -> dict[str, str]:
     with conn, conn.cursor() as cursor:
         cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = %s", (schema,))
         queries = {t: f'SELECT * FROM "{schema}"."{t}"' for (t,) in cursor.fetchall()}
-        for table in ("users", "webhook_registrations", "crm_connections", "webhook_delivery_log"):
+        for table in (
+            "users",
+            "webhook_registrations",
+            "crm_connections",
+            "webhook_delivery_log",
+            "slack_connections",
+            "oauth_grants",
+        ):
             queries[f"public.{table}"] = (
                 f"SELECT * FROM public.{table} WHERE tenant_id = '{tenant_id}'"
             )
@@ -151,8 +161,11 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "mode": {"mode": "enforce"},
         "senders": {"name": "a", "kind": "AGENT", "channels": ["EMAIL"], "purposes": ["DEAL"]},
         "{sender_id}": {"is_active": False},
+        "comparison": {"name": "Pilot"},
+        "settings": {"summary_user_ids": [ids["user_id"]]},
+        "authorization": {"request": "x", "approve": True},
     }
-    values = {**ids, "domain": DOMAIN}
+    values = {**ids, "domain": DOMAIN, "month": "2026-12", "figure": "contacts"}
     reached = []
     with caplog.at_level(logging.INFO):
         for method, template in _routes(app):
@@ -163,7 +176,8 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
             response = real_client.request(method, path, json=body, headers=headers)
             reached.append(template)
             assert response.status_code != 500, (method, template)
-            if "{" in template and not template.endswith("/signals"):
+            names_b = "{" in template and "{month}" not in template
+            if names_b and not template.endswith("/signals"):
                 # Something of B, named by A, does not exist
                 assert response.status_code in (404, 422), (method, template)
             # A domain in the request can be repeated in the answer

@@ -4,6 +4,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ComparisonPanel } from "@/components/ComparisonPanel";
 import { SenderPanel, words } from "@/components/SenderPanel";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Button, LoadError, Notice, Page, Section, Select, Table, errorText, type Tone } from "@/components/ui";
@@ -210,6 +211,10 @@ export default function GovernorPage() {
             />
           </div>
         )}
+      </Section>
+
+      <Section eyebrow="Pilot" title="Controlled" accent="comparison" description="Shows whether limits change results. Part of the accounts, chosen at random, continues without them.">
+        <ComparisonPanel mode={data.mode} />
       </Section>
 
       <Section eyebrow="Access" title="Agents and" accent="tools" description="Only registered senders can ask. Revoking one takes effect on its next request.">

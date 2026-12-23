@@ -23,6 +23,7 @@ AUTHORIZE_URL = "https://app.hubspot.com/oauth/authorize"
 _OAUTH = "/oauth/2026-03/token"
 _CRM = "/crm/objects/2026-09"
 _ASSOCIATIONS = "/crm/associations/2026-09"
+_PROPERTIES = "/crm/v3/properties"
 
 SCOPES = (
     "oauth",
@@ -31,8 +32,12 @@ SCOPES = (
     "crm.objects.deals.read",
     "sales-email-read",
 )
-# Marketing email events. Accounts without Marketing Hub cannot grant it
-OPTIONAL_SCOPES = ("content",)
+# "content" is for marketing email events. Accounts without Marketing Hub cannot grant it.
+# The write scopes are used only if the customer turns on tasks or account status
+WRITE_STATE_SCOPES = ("crm.objects.companies.write", "crm.schemas.companies.write")
+# HubSpot's reference lists this scope for creating tasks
+WRITE_TASK_SCOPES = ("crm.objects.contacts.write",)
+OPTIONAL_SCOPES = ("content", *WRITE_STATE_SCOPES, *WRITE_TASK_SCOPES)
 
 PAGE_SIZE = 200
 _BATCH = 100
@@ -112,7 +117,7 @@ class HubSpotOAuth:
 
 
 class HubSpotClient:
-    """Reads one HubSpot account.
+    """Reads and updates one HubSpot account.
 
     Args:
         http: Shared HTTP client.
@@ -191,10 +196,65 @@ class HubSpotClient:
         body = await self._request("GET", "/email/public/v1/events", params=params)
         return list(body.get("events", [])), body.get("offset") if body.get("hasMore") else None
 
-    async def _request(self, method: str, path: str, **options: Any) -> dict[str, Any]:
+    async def create(
+        self,
+        object_type: str,
+        properties: dict[str, Any],
+        associations: list[dict[str, Any]],
+    ) -> str:
+        """Create an object and return its id.
+
+        Not repeated after a failure, because HubSpot may have created it anyway.
+        The caller must look for it before trying again.
+        """
+        body = await self._request(
+            "POST",
+            f"{_CRM}/{object_type}",
+            attempts=1,
+            json={"properties": properties, "associations": associations},
+        )
+        return str(body["id"])
+
+    async def update(self, object_type: str, changes: dict[str, dict[str, Any]]) -> set[str]:
+        """Update objects by id. Returns the ids that HubSpot confirmed."""
+        done: set[str] = set()
+        for chunk in _chunks(changes):
+            body = await self._request(
+                "POST",
+                f"{_CRM}/{object_type}/batch/update",
+                json={"inputs": [{"id": i, "properties": changes[i]} for i in chunk]},
+            )
+            done |= {str(item["id"]) for item in body.get("results", [])}
+        return done
+
+    async def ensure_properties(
+        self, object_type: str, group: dict[str, Any], definitions: list[dict[str, Any]]
+    ) -> None:
+        """Create a property group and its properties if they do not exist."""
+        base = f"{_PROPERTIES}/{object_type}"
+        for path, body in [
+            (f"{base}/groups", group),
+            *((base, {**d, "groupName": group["name"]}) for d in definitions),
+        ]:
+            try:
+                await self._request("GET", f"{path}/{body['name']}")
+            except HubSpotError as exc:
+                if exc.status != 404:
+                    raise
+                try:
+                    await self._request("POST", path, json=body)
+                except HubSpotError as conflict:
+                    if conflict.status != 409:  # created by another worker
+                        raise
+
+    async def _request(
+        self, method: str, path: str, attempts: int = _ATTEMPTS, **options: Any
+    ) -> dict[str, Any]:
         renew = False
         status: int | None = None
-        for attempt in range(_ATTEMPTS):
+        for attempt in range(attempts + 1):  # one more, for a renewed token
+            if attempt == attempts and not renew:
+                break
             headers = {"Authorization": f"Bearer {await self._token(renew)}"}
             try:
                 response = await self._http.request(
@@ -205,7 +265,7 @@ class HubSpotClient:
                 await asyncio.sleep(2**attempt)
                 continue
             status = response.status_code
-            if status in (200, 207):  # 207: some of the requested objects do not exist
+            if status in (200, 201, 207):  # 207: some of the objects do not exist
                 body: dict[str, Any] = response.json()
                 return body
             if status == 401 and not renew:
@@ -231,13 +291,18 @@ def _chunks(ids: Iterable[str]) -> Iterable[list[str]]:
 
 
 def is_valid_signature(
-    secret: str, url: str, body: bytes, timestamp: str | None, signature: str | None
+    secret: str,
+    url: str,
+    body: bytes,
+    timestamp: str | None,
+    signature: str | None,
+    method: str = "POST",
 ) -> bool:
-    """Check a version 3 webhook signature and that the request is under 5 minutes old."""
+    """Check a version 3 signature and that the request is under 5 minutes old."""
     if not secret or not timestamp or not signature or not timestamp.isdigit():
         return False
     if abs(time.time() * 1000 - int(timestamp)) > _SIGNATURE_MAX_AGE_MS:
         return False
-    source = b"POST" + unquote(url).encode() + body + timestamp.encode()
+    source = method.encode() + unquote(url).encode() + body + timestamp.encode()
     expected = base64.b64encode(hmac.new(secret.encode(), source, hashlib.sha256).digest())
     return hmac.compare_digest(expected, signature.encode())

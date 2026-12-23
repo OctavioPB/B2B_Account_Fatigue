@@ -271,13 +271,24 @@ class Governor:
                 """,
                 subject.account_id,
             )
+            is_control = await conn.fetchval(
+                """
+                SELECT EXISTS (SELECT 1 FROM experiment_assignments x
+                               JOIN experiments e ON e.id = x.experiment_id
+                               WHERE x.account_id = $1::uuid AND x.arm = 'CONTROL'
+                                 AND e.kind = 'GOVERNOR' AND e.ended_at IS NULL)
+                """,
+                subject.account_id,
+            )
+        # Showing a limit to people or agents would change how they treat the comparison group
+        available = is_control or result.decision == Decision.ALLOW
         return {
             "account_domain": subject.domain,
             "mode": mode,
-            "available": result.decision == Decision.ALLOW,
-            "rule_id": result.rule_id,
-            "reason": result.reason,
-            "next_available_at": result.retry_at,
+            "available": available,
+            "rule_id": "comparison_group" if is_control else result.rule_id,
+            "reason": "In the comparison group, without limits" if is_control else result.reason,
+            "next_available_at": None if is_control else result.retry_at,
             "units_used": result.usage["account_used"],
             "units_limit": result.usage["account_limit"],
             "fatigue_score": score and float(score["score"]),
@@ -427,7 +438,13 @@ async def _load_state(
     row = await conn.fetchrow(
         """
         SELECT
-            (SELECT mode FROM governor_mode_changes ORDER BY created_at DESC LIMIT 1) AS mode,
+            -- The comparison group of a pilot is only observed (ADR 0013)
+            CASE WHEN EXISTS (SELECT 1 FROM experiment_assignments x
+                              JOIN experiments e ON e.id = x.experiment_id
+                              WHERE x.account_id = $1::uuid AND x.arm = 'CONTROL'
+                                AND e.kind = 'GOVERNOR' AND e.ended_at IS NULL) THEN 'observe'
+                 ELSE (SELECT mode FROM governor_mode_changes ORDER BY created_at DESC LIMIT 1)
+            END AS mode,
             p.*,
             (SELECT severity::text FROM account_fatigue_scores
              WHERE account_id = $1::uuid AND computed_at > $3::timestamptz - INTERVAL '1 day'

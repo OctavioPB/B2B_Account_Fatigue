@@ -38,6 +38,7 @@ This document captures all work intentionally deferred from the beta launch (Spr
 ---
 
 ### S11-04: HubSpot Native Embedded App
+**Status**: Built in Sprint 16 (`integrations/hubspot/`), not yet tried in a HubSpot account.  
 **What**: Build a HubSpot CRM Card that surfaces harmoni fatigue score, NBA recommendation, and cooldown status directly on the HubSpot contact/company record — without requiring the partner to switch to the harmoni dashboard.  
 **Why**: The #1 design-partner friction point is context switching. Native embedding removes the workflow gap.  
 **Effort**: M (2 weeks)  
@@ -57,12 +58,13 @@ This document captures all work intentionally deferred from the beta launch (Spr
 ---
 
 ### S12-02: Slack / Microsoft Teams Native Integration
+**Status**: Slack done in Sprint 16. Teams is open.  
 **What**: Push NBA recommendations and CRITICAL fatigue alerts directly into partner Slack channels or Teams threads — not just outbound webhooks.  
 **Why**: Webhooks require partner engineering effort to consume. Native messaging integrations work out of the box for non-technical RevOps users.  
 **Implementation notes**:  
   - Slack: OAuth 2.0 bot token flow, `chat.postMessage` with Block Kit layout  
   - Teams: Incoming Webhook connector + Adaptive Cards  
-  - Both integrations must go through `circuit_breakers.py` (breakers already exist for `slack`)  
+  - Both integrations must go through `orchestrator/actions/circuit_breakers.py` (breakers already exist for `slack`)  
 **Effort**: M (2 weeks per channel)  
 **Owner**: Platform team
 
@@ -77,6 +79,7 @@ This document captures all work intentionally deferred from the beta launch (Spr
 ---
 
 ### S12-04: Webhook Delivery Dashboard
+**Status**: Done.  
 **What**: Surface webhook health (delivery success rate, recent failures, retry queue depth) in the Settings page for each partner tenant.  
 **Why**: Partners currently have no visibility into whether their webhooks are failing. Reduces support tickets.  
 **Effort**: S (3–5 days — API already has `webhook_delivery_log`, just needs a frontend panel)  

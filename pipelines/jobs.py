@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import redis
 
+from governor.experiment import assign_new_accounts
 from governor.reconcile import match_contacts
 from orchestrator.decision_log import record_outcomes
 from pipelines.transforms.fatigue import run_fatigue
@@ -127,6 +128,7 @@ async def _nba(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int
             "decided": decided,
             "outcomes": await record_outcomes(conn, as_of),
             "reservations_matched": await match_contacts(conn, as_of),
+            "accounts_assigned": await assign_new_accounts(conn),
         }
 
 

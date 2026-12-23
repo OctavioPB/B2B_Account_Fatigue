@@ -779,7 +779,7 @@ function EngineeringView() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16, marginTop: 24 }}>
           {[
             { label: "Security headers",  detail: "HSTS max-age=31536000, X-Content-Type-Options nosniff, X-Frame-Options DENY, CSP default-src 'none' (API) / relaxed (docs), Referrer-Policy strict-origin, Permissions-Policy. Server and X-Powered-By headers removed." },
-            { label: "Circuit breakers",  detail: "CLOSED → OPEN → HALF_OPEN per integration (HubSpot, Salesloft, Slack, Clearbit, OpenAI). asyncio.Lock for state safety. Recovery timeout and success_threshold per breaker. GET /health surfaces state." },
+            { label: "Circuit breakers",  detail: "CLOSED → OPEN → HALF_OPEN per integration (HubSpot, Slack, Clearbit, OpenAI). asyncio.Lock for state safety. Recovery timeout and success_threshold per breaker. GET /health surfaces state." },
             { label: "Audit trail",       detail: "Append-only audit_log table. PostgreSQL triggers prevent UPDATE or DELETE. Body sanitisation redacts keys matching (secret|password|token|key|credential). Max 8 KB body stored." },
             { label: "Load gates",        detail: "Locust load test: 500 concurrent users, p99 < 200ms, zero 5xx. Kafka load test: 10,000 events/min sustained, zero message loss. Both run as CI gates before any production deploy." },
           ].map(({ label, detail }) => (
