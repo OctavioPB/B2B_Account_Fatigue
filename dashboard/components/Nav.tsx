@@ -12,6 +12,7 @@ import { useAuthStore } from "@/lib/store/auth";
 const NAV_LINKS: { href: Route; label: string }[] = [
   { href: "/dashboard", label: "Portfolio" },
   { href: "/accounts", label: "Accounts" },
+  { href: "/priority", label: "Priority" },
   { href: "/approvals", label: "Approvals" },
   { href: "/governor", label: "Governor" },
   { href: "/report", label: "Report" },

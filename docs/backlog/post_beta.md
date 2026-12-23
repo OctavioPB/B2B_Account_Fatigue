@@ -10,6 +10,8 @@ This document captures all work intentionally deferred from the beta launch (Spr
 ## Tier 1 — High Value, Next Sprint
 
 ### S11-01: RL-Based NBA Orchestrator (Production Promotion)
+> **Replaced** by the criteria in [ADR 0004](../adr/0004-rl-orchestrator-behind-feature-flag.md). A bandit runs in shadow mode since Sprint 20.
+
 **What**: Graduate the RLlib policy in `orchestrator/rl/` from research to a shadow-mode A/B test against the deterministic rules engine.  
 **Why**: Deterministic rules cannot learn from feedback; RL closes the loop on which NBAs actually prevent churn.  
 **Gate**: Offline evaluation benchmark must show ≥ 5% improvement in simulated churn-prevention rate vs. rules engine before any live traffic is split.  

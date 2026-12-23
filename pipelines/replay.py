@@ -72,7 +72,8 @@ async def replay(db: TenantDatabase, version: PlaybookVersion, since: datetime) 
     async with db.acquire() as conn:
         rows = await conn.fetch(
             """
-            SELECT d.account_id, d.account_domain, d.decided_at, d.chosen_action,
+            SELECT d.account_id, d.account_domain, d.decided_at,
+                   d.eligible_actions[1] AS rule_choice,
                    d.rule_id, d.inputs::text AS inputs,
                    o.replied OR o.met AS responded, o.opted_out, o.lost
             FROM nba_decisions d
@@ -87,9 +88,9 @@ async def replay(db: TenantDatabase, version: PlaybookVersion, since: datetime) 
     for row in rows:
         data = {**dict(row), "inputs": json.loads(row["inputs"])}
         action = replay_decision(data, version, rules)
-        is_changed = action != row["chosen_action"]
+        is_changed = action != row["rule_choice"]
         if is_changed:
-            changes[f"{row['chosen_action']} → {action}"] += 1
+            changes[f"{row['rule_choice']} → {action}"] += 1
         if row["responded"] is not None:
             group = groups["changed" if is_changed else "unchanged"]
             group["with_outcome"] += 1

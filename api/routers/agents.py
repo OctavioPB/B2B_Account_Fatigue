@@ -24,7 +24,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from agents import brief, data_quality, runs
+from agents import brief, data_quality, records, runs
 from agents.proposals import MAX_LEVEL, Kind
 from agents.workflows import WORKFLOWS, start
 from api.config import Settings, get_settings
@@ -85,7 +85,7 @@ async def get_agent_settings(db: _Db, _: _Tenant) -> dict[str, Any]:
     """Return the switch, the levels, the budget and what was spent this month."""
     async with db.acquire() as conn:
         return {
-            **await runs.load_settings(conn),
+            **await records.load_settings(conn),
             "feedback": await runs.feedback_summary(conn),
             "max_levels": {k.value: v for k, v in MAX_LEVEL.items()},
         }
@@ -127,7 +127,7 @@ async def _latest(
 ) -> dict[str, Any]:
     """Return the latest finished run, and the state of the latest request."""
     async with db.acquire() as conn:
-        settings = await runs.load_settings(conn)
+        settings = await records.load_settings(conn)
         latest = await conn.fetchrow(
             "SELECT state, error_code FROM agent_runs WHERE workflow = $2 "
             "AND account_id IS NOT DISTINCT FROM $1::uuid ORDER BY created_at DESC LIMIT 1",
@@ -317,6 +317,8 @@ async def approve_proposal(
         kind = await conn.fetchval("SELECT kind FROM agent_proposals WHERE id = $1", proposal_id)
     if kind == Kind.DATA_FIX.value and not role_allows(tenant.role, "admin"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This needs the admin role")
+    if kind == Kind.PLAYBOOK_CHANGE.value and not role_allows(tenant.role, "revops"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This needs the RevOps role")
     if kind == Kind.MESSAGE_DRAFT.value and not settings.feature_governor:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Emails need the Outreach Governor, which is not enabled"

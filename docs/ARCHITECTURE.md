@@ -77,14 +77,15 @@ harmoni/
 ├── orchestrator/
 │   ├── rules/              # Deterministic NBA rules engine (production)
 │   ├── decision_log.py     # Decisions, responses and outcomes
+│   ├── experiments/        # Controlled variation, tests by account, estimates of effects
 │   ├── actions/            # HubSpot, Slack and email messages, and their worker
-│   └── rl/                 # RL experiments — isolated, never in prod paths
+│   └── rl/                 # Bandit in shadow mode — isolated, never in prod paths
 ├── agents/                 # Workflows that prepare work: evidence, model providers, runs, evaluation
 ├── mcp_server/             # The Governor as tools for agents
 ├── pipelines/
 │   ├── jobs.py             # Score, action and dbt jobs, per tenant
 │   ├── models.py           # Command to activate or roll back a model
-│   ├── reports/            # Coordination Gap Report, Value Ledger, weekly summary
+│   ├── reports/            # Coordination Gap Report, Value Ledger, priority list, weekly summary
 │   ├── replay.py           # Past decisions under another playbook
 │   ├── dags/               # Airflow DAG definitions
 │   └── dbt/                # dbt project (SCD Type 2 models)

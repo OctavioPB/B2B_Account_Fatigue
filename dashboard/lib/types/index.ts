@@ -309,6 +309,9 @@ export interface PlaybookSettings {
   high_intent_score: number;
   role_weights: Record<string, number>;
   contact_budget: { account_per_week: number; person_per_week: number };
+  team: { weekly_hours: number; hourly_cost: number };
+  /** Part of the recommendations that may differ from the rules, to learn what helps. */
+  variation_share: number;
 }
 
 export interface PlaybookVersion {
@@ -704,7 +707,7 @@ export interface DataCheck extends AgentRun {
   } | null;
 }
 
-export type ProposalKind = "CRM_TASK" | "COMMITTEE_UPDATE" | "MESSAGE_DRAFT" | "CONTENT_KIT" | "DATA_FIX";
+export type ProposalKind = "CRM_TASK" | "COMMITTEE_UPDATE" | "MESSAGE_DRAFT" | "CONTENT_KIT" | "DATA_FIX" | "PLAYBOOK_CHANGE";
 
 export interface KitPiece {
   role: string;
@@ -716,7 +719,11 @@ type ProposalContent =
   | { kind: "COMMITTEE_UPDATE"; content: { member_id: string; role: string; change: "DEACTIVATE" | "REACTIVATE"; reason: "BOUNCED" | "REPLIED" } }
   | { kind: "MESSAGE_DRAFT"; content: { member_id: string; role: string; subject: string; body: string } }
   | { kind: "CONTENT_KIT"; content: { summary: BriefClaim[]; pieces: KitPiece[] } }
-  | { kind: "DATA_FIX"; content: { fix: "IMPORT_AGAIN"; object_types: string[] } };
+  | { kind: "DATA_FIX"; content: { fix: "IMPORT_AGAIN"; object_types: string[] } }
+  | {
+      kind: "PLAYBOOK_CHANGE";
+      content: { base_version: number; path: string; before: number; after: number; decisions: number; rejected_avoided: number; accepted_lost: number };
+    };
 
 export type Proposal = ProposalContent & {
   id: string;
@@ -751,3 +758,85 @@ export interface ApprovedContent {
 }
 
 export type BriefProblem = "WRONG" | "NOTHING_NEW" | "MISSING" | "UNCLEAR";
+
+// ---------------------------------------------------------------------------
+// Priority and tests
+// ---------------------------------------------------------------------------
+
+export interface PriorityItem {
+  account_domain: string;
+  account_name: string | null;
+  action_type: NBAActionType;
+  status: "THIS_WEEK" | "LATER" | "ACCEPTED" | "LEAVE" | "PAUSED" | "UNKNOWN";
+  reason: "NO_EFFECT" | "FATIGUE" | "COST" | "NO_AMOUNT" | "NO_RISK" | null;
+  amount: number | null;
+  fatigue_score: number | null;
+  evidence: string | null;
+  until: string;
+  net_value: number | null;
+  risk_before: number | null;
+  risk_after: number | null;
+  is_measured: boolean | null;
+  hours: number | null;
+  gain: number | null;
+  time_cost: number | null;
+  fatigue_cost: number | null;
+}
+
+export interface ActionEffect {
+  action: NBAActionType;
+  reference: NBAActionType;
+  outcome: "responded" | "opted_out" | "lost";
+  horizon_days: number;
+  computed_at: string;
+  decisions: number;
+  accounts: number;
+  estimate: number | null;
+  low: number | null;
+  high: number | null;
+  problem: "TOO_FEW_ACCOUNTS" | "TOO_FEW_EVENTS" | "GROUPS_NOT_COMPARABLE" | null;
+}
+
+export interface Priority {
+  computed_at: string;
+  weekly_hours: number;
+  hourly_cost: number;
+  hours_used: number;
+  contact_harm: number;
+  items: PriorityItem[];
+  effects: ActionEffect[];
+  assumptions: { action_type: NBAActionType; hours: number; risk_reduction: number }[];
+}
+
+export interface NewActionTest {
+  name: string;
+  rule_action: NBAActionType;
+  alternative: NBAActionType;
+  measure: "RESPONDED" | "MET";
+  effect: number;
+}
+
+interface MeasureResult {
+  alternative: number | null;
+  rules: number | null;
+  difference: number | null;
+  low: number | null;
+  high: number | null;
+}
+
+export interface ActionTest extends NewActionTest {
+  id: string;
+  horizon: number;
+  accounts_needed: number;
+  created_by: string;
+  started_at: string;
+  ended_at: string | null;
+  result: {
+    status: "TOO_EARLY" | "RUNNING" | "NO_CLEAR_DIFFERENCE" | "BETTER" | "WORSE" | "MORE_OPT_OUTS";
+    accounts: number;
+    accounts_with_result: number;
+    outcome: MeasureResult;
+    opted_out: MeasureResult;
+    ended_because: string | null;
+  };
+}

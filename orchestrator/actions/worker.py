@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from agents.runs import load_settings as load_agent_settings
+from agents.records import load_settings as load_agent_settings
 from ingestion.hubspot.client import HubSpotClient, HubSpotError, HubSpotOAuth
 from ingestion.hubspot.connections import ConnectionStore, ReconnectRequiredError
 from orchestrator import approvals
