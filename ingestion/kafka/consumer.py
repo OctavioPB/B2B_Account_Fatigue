@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from confluent_kafka import Consumer, KafkaError, KafkaException, Message
 
@@ -48,6 +48,21 @@ class ConsumedMessage:
     key: str | None
     value: dict[str, Any]
     raw_message: Message  # original confluent-kafka Message for commit
+
+
+def _to_consumed_message(msg: Message, value: dict[str, Any]) -> ConsumedMessage:
+    """Combine a received message and its deserialized value."""
+    key_bytes = msg.key()
+    key = key_bytes.decode("utf-8") if isinstance(key_bytes, bytes) else key_bytes
+    # The client types these as optional, but every received message has them.
+    return ConsumedMessage(
+        topic=cast(str, msg.topic()),
+        partition=cast(int, msg.partition()),
+        offset=cast(int, msg.offset()),
+        key=key or None,
+        value=value,
+        raw_message=msg,
+    )
 
 
 class HarmoniConsumer:
@@ -78,7 +93,7 @@ class HarmoniConsumer:
         cls,
         group_id: str,
         topics: list[TopicConfig],
-    ) -> "HarmoniConsumer":
+    ) -> HarmoniConsumer:
         """Create a consumer with settings loaded from environment variables."""
         cfg = KafkaConfig()
         schema_mgr = SchemaRegistryManager(cfg.schema_registry_url)
@@ -106,8 +121,8 @@ class HarmoniConsumer:
         if msg is None:
             return None
 
-        if msg.error():
-            err = msg.error()
+        err = msg.error()
+        if err is not None:
             if err.code() == KafkaError._PARTITION_EOF:
                 return None
             if err.fatal():
@@ -130,17 +145,7 @@ class HarmoniConsumer:
             )
             return None
 
-        key_bytes = msg.key()
-        key = key_bytes.decode("utf-8") if key_bytes else None
-
-        return ConsumedMessage(
-            topic=msg.topic(),
-            partition=msg.partition(),
-            offset=msg.offset(),
-            key=key,
-            value=value,
-            raw_message=msg,
-        )
+        return _to_consumed_message(msg, value)
 
     def batch_poll(
         self,
@@ -155,28 +160,21 @@ class HarmoniConsumer:
         results: list[ConsumedMessage] = []
 
         for msg in messages:
-            if msg.error():
-                err = msg.error()
+            err = msg.error()
+            if err is not None:
                 if err.code() != KafkaError._PARTITION_EOF:
                     logger.warning("Kafka error in batch: %s", err)
                 continue
+            raw_bytes = msg.value()
+            if raw_bytes is None:
+                continue
             try:
-                value = self._schema.deserialize(msg.value())
+                value = self._schema.deserialize(raw_bytes)
             except Exception as exc:  # noqa: BLE001
                 logger.error("Deserialization error in batch: %s", exc)
                 continue
 
-            key_bytes = msg.key()
-            results.append(
-                ConsumedMessage(
-                    topic=msg.topic(),
-                    partition=msg.partition(),
-                    offset=msg.offset(),
-                    key=key_bytes.decode("utf-8") if key_bytes else None,
-                    value=value,
-                    raw_message=msg,
-                )
-            )
+            results.append(_to_consumed_message(msg, value))
 
         return results
 
@@ -207,7 +205,7 @@ class HarmoniConsumer:
         """Close the consumer and release resources. Commits pending offsets."""
         self._consumer.close()
 
-    def __enter__(self) -> "HarmoniConsumer":
+    def __enter__(self) -> HarmoniConsumer:
         return self
 
     def __exit__(self, *_: object) -> None:

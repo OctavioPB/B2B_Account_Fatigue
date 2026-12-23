@@ -6,11 +6,9 @@ domain validation, and signal ingestion.
 
 from __future__ import annotations
 
-import pytest
 from fastapi.testclient import TestClient
 
-from api.tests.conftest import JWT_SECRET, JWT_ALGORITHM, MOCK_ADMIN_TOKEN, _make_token
-
+from api.tests.conftest import _make_token
 
 # ===========================================================================
 # GET /health (sanity — no auth)
@@ -49,7 +47,6 @@ def test_list_accounts_pagination_fields(client):
 
 def test_list_accounts_no_auth_returns_403_or_401(app):
     """Without dependency override, missing auth returns 401/403."""
-    from fastapi.testclient import TestClient
     app.dependency_overrides.clear()
     with TestClient(app, raise_server_exceptions=False) as c:
         r = c.get("/v1/accounts")
@@ -195,8 +192,6 @@ def test_ingest_signal_invalid_domain(client):
 
 def test_expired_token_returns_401(app, test_settings):
     """Real JWT decode path — expired token must return 401."""
-    from fastapi.testclient import TestClient
-    from api.middleware.auth import get_current_tenant
     from api.config import get_settings
 
     # Clear overrides to hit real JWT decode
@@ -212,7 +207,6 @@ def test_expired_token_returns_401(app, test_settings):
 
 
 def test_invalid_token_returns_401(app, test_settings):
-    from fastapi.testclient import TestClient
     from api.config import get_settings
 
     app.dependency_overrides.clear()

@@ -97,7 +97,6 @@ export default function AccountDetailPage() {
         <div style={{ maxWidth: 1300, margin: "0 auto" }}>
           <p
             style={{
-              fontFamily: "var(--fb)",
               fontSize: 11,
               letterSpacing: "3px",
               textTransform: "uppercase",

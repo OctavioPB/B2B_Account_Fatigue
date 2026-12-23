@@ -28,7 +28,6 @@ from typing import Any
 
 # Guard: importing this module is only safe if __init__.py already passed.
 # The __init__.py guard runs first; this comment is for human readers.
-
 from orchestrator.models import ActionType
 
 logger = logging.getLogger(__name__)
@@ -53,7 +52,7 @@ class RLPolicy:
         checkpoint_path: str | None = None,
         seed: int | None = None,
     ) -> None:
-        self._rng = random.Random(seed)
+        self._rng = random.Random(seed)  # noqa: S311 - reproducible exploration
         if checkpoint_path is not None:
             logger.warning(
                 "RLPolicy: checkpoint_path=%s provided but stub ignores it. "
@@ -77,7 +76,9 @@ class RLPolicy:
         """
         # Stub: ignore state_vector, return random action
         chosen = self._rng.choice(_ALL_ACTIONS)
-        logger.debug("RLPolicy.act: state_dim=%d → %s (stub/random)", len(state_vector), chosen.value)
+        logger.debug(
+            "RLPolicy.act: state_dim=%d → %s (stub/random)", len(state_vector), chosen.value
+        )
         return chosen
 
     def evaluate(self, episodes: list[dict[str, Any]]) -> dict[str, float]:
@@ -87,7 +88,7 @@ class RLPolicy:
         """
         return {
             "simulated_win_rate": 0.0,
-            "cooldown_recall":    0.0,
-            "action_coverage":    len(_ALL_ACTIONS) / len(_ALL_ACTIONS),
-            "note":               "stub — no real evaluation performed",
+            "cooldown_recall": 0.0,
+            "action_coverage": len(_ALL_ACTIONS) / len(_ALL_ACTIONS),
+            "note": "stub — no real evaluation performed",
         }

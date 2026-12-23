@@ -21,12 +21,12 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from identity.enrichment.base import BaseEnricher, BaseIPEnricher
-    from identity.repository import AccountRepository, CommitteeMemberRepository
+    from identity.enrichment.base import BaseEnricher
     from identity.quarantine import QuarantineQueue
+    from identity.repository import AccountRepository, CommitteeMemberRepository
 
 from identity.models import ResolutionInput
-from identity.resolver import AsyncAccountResolver, ResolutionConfidence, ResolutionResult
+from identity.resolver import AsyncAccountResolver, ResolutionResult
 
 logger = logging.getLogger(__name__)
 
@@ -86,10 +86,10 @@ class ResolutionPipeline:
     def __init__(
         self,
         resolver: AsyncAccountResolver,
-        account_repo: "AccountRepository",
-        member_repo: "CommitteeMemberRepository",
-        quarantine: "QuarantineQueue",
-        firmographic: "BaseEnricher | None" = None,
+        account_repo: AccountRepository,
+        member_repo: CommitteeMemberRepository,
+        quarantine: QuarantineQueue,
+        firmographic: BaseEnricher | None = None,
     ) -> None:
         self._resolver = resolver
         self._account_repo = account_repo
@@ -192,7 +192,8 @@ class ResolutionPipeline:
 
     async def _enrich_firmographic(self, domain: str) -> None:
         """Fire firmographic enrichment and persist the result."""
-        assert self._firmographic is not None
+        if self._firmographic is None:
+            return
         try:
             firm_data = await self._firmographic.enrich(domain)
             if firm_data is not None:
@@ -222,6 +223,8 @@ class ResolutionPipeline:
         except Exception as exc:  # noqa: BLE001
             logger.warning(
                 "CommitteeMember upsert failed for email=%s account=%s: %s",
-                email, account_id, exc,
+                email,
+                account_id,
+                exc,
             )
             return None

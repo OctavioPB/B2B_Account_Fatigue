@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from airflow.decorators import dag, task
@@ -104,7 +104,7 @@ def intent_score_refresh_dag() -> None:
         import joblib
 
         intent_path = os.path.normpath(_INTENT_MODEL_PATH)
-        churn_path  = os.path.normpath(_CHURN_MODEL_PATH)
+        churn_path = os.path.normpath(_CHURN_MODEL_PATH)
 
         for label, path in [("intent", intent_path), ("churn", churn_path)]:
             if not os.path.exists(path):
@@ -130,6 +130,7 @@ def intent_score_refresh_dag() -> None:
         committee_size is used by FeatureEngineer to compute coverage %.
         """
         import asyncio
+
         import asyncpg
 
         query = """
@@ -176,13 +177,14 @@ def intent_score_refresh_dag() -> None:
           }
         """
         import asyncio
+
         import asyncpg
 
         if not accounts:
             return {"signals": {}, "member_signals": {}}
 
         domains = [a["account_domain"] for a in accounts]
-        cutoff  = datetime.now(timezone.utc) - timedelta(days=_SIGNAL_LOOKBACK_DAYS)
+        cutoff = datetime.now(UTC) - timedelta(days=_SIGNAL_LOOKBACK_DAYS)
 
         signal_query = """
             SELECT
@@ -244,7 +246,9 @@ def intent_score_refresh_dag() -> None:
 
         logger.info(
             "Fetched signal data: %d signal rows, %d member rows across %d domains",
-            len(raw_signals), len(raw_members), len(domains),
+            len(raw_signals),
+            len(raw_members),
+            len(domains),
         )
         return {"signals": signals_by_domain, "member_signals": members_by_domain}
 
@@ -265,9 +269,9 @@ def intent_score_refresh_dag() -> None:
         from scoring.models import MemberEngagementRow, SignalRow
 
         fe = FeatureEngineer()
-        as_of = datetime.now(timezone.utc)
-        signals_by_domain  = signal_data["signals"]
-        members_by_domain  = signal_data["member_signals"]
+        as_of = datetime.now(UTC)
+        signals_by_domain = signal_data["signals"]
+        members_by_domain = signal_data["member_signals"]
 
         feature_vectors = []
         for acct in accounts:
@@ -276,8 +280,9 @@ def intent_score_refresh_dag() -> None:
             raw_signals = signals_by_domain.get(domain, [])
             signal_rows = [
                 SignalRow(
-                    signal_date=row["signal_date"] if isinstance(row["signal_date"], datetime)
-                                else datetime.fromisoformat(str(row["signal_date"])).replace(tzinfo=timezone.utc),
+                    signal_date=row["signal_date"]
+                    if isinstance(row["signal_date"], datetime)
+                    else datetime.fromisoformat(str(row["signal_date"])).replace(tzinfo=UTC),
                     source_system=row["source_system"],
                     signal_count=int(row.get("signal_count", 0)),
                     strong_signal_count=int(row.get("strong_signal_count", 0)),
@@ -292,8 +297,9 @@ def intent_score_refresh_dag() -> None:
             raw_members = members_by_domain.get(domain, [])
             member_rows = [
                 MemberEngagementRow(
-                    signal_date=row["signal_date"] if isinstance(row["signal_date"], datetime)
-                                else datetime.fromisoformat(str(row["signal_date"])).replace(tzinfo=timezone.utc),
+                    signal_date=row["signal_date"]
+                    if isinstance(row["signal_date"], datetime)
+                    else datetime.fromisoformat(str(row["signal_date"])).replace(tzinfo=UTC),
                     member_id=row["member_id"],
                     seniority_level=row.get("seniority_level", "IC"),
                     role_weight=float(row.get("role_weight", 0.2)),
@@ -339,13 +345,13 @@ def intent_score_refresh_dag() -> None:
 
         serialised = [
             {
-                "account_id":     r.account_id,
+                "account_id": r.account_id,
                 "account_domain": r.account_domain,
-                "score_type":     "INTENT",
-                "score":          r.score,
-                "confidence":     r.confidence,
+                "score_type": "INTENT",
+                "score": r.score,
+                "confidence": r.confidence,
                 "signal_breakdown": r.signal_breakdown,
-                "model_version":  r.model_version,
+                "model_version": r.model_version,
             }
             for r in results
         ]
@@ -377,13 +383,13 @@ def intent_score_refresh_dag() -> None:
 
         serialised = [
             {
-                "account_id":       r.account_id,
-                "account_domain":   r.account_domain,
-                "score_type":       "CHURN",
+                "account_id": r.account_id,
+                "account_domain": r.account_domain,
+                "score_type": "CHURN",
                 "churn_probability": r.churn_probability,
-                "risk_level":       r.risk_level.value,
+                "risk_level": r.risk_level.value,
                 "signal_breakdown": r.signal_breakdown,
-                "model_version":    r.model_version,
+                "model_version": r.model_version,
             }
             for r in results
         ]
@@ -412,6 +418,7 @@ def intent_score_refresh_dag() -> None:
         """
         import asyncio
         import json
+
         import asyncpg
 
         fv_by_account_id = {d["account_id"]: d for d in feature_vectors}
@@ -438,8 +445,11 @@ def intent_score_refresh_dag() -> None:
         def _intent_row(s: dict) -> tuple:
             fv = fv_by_account_id.get(s["account_id"], {})
             return (
-                s["account_id"], "INTENT",
-                s["score"], None, None,
+                s["account_id"],
+                "INTENT",
+                s["score"],
+                None,
+                None,
                 s["confidence"],
                 json.dumps(s["signal_breakdown"]),
                 json.dumps(fv),
@@ -449,8 +459,11 @@ def intent_score_refresh_dag() -> None:
         def _churn_row(s: dict) -> tuple:
             fv = fv_by_account_id.get(s["account_id"], {})
             return (
-                s["account_id"], "CHURN",
-                None, s["churn_probability"], s["risk_level"],
+                s["account_id"],
+                "CHURN",
+                None,
+                s["churn_probability"],
+                s["risk_level"],
                 None,
                 json.dumps(s["signal_breakdown"]),
                 json.dumps(fv),
@@ -489,9 +502,9 @@ def intent_score_refresh_dag() -> None:
         Raises AirflowFailException (Sev-1) if any active account is missing
         a score for this run.
         """
-        n_active  = len(accounts)
-        n_intent  = persist_result["intent_upserted"]
-        n_churn   = persist_result["churn_upserted"]
+        n_active = len(accounts)
+        n_intent = persist_result["intent_upserted"]
+        n_churn = persist_result["churn_upserted"]
 
         errors = []
         if n_intent < n_active:
@@ -504,28 +517,27 @@ def intent_score_refresh_dag() -> None:
             )
 
         if errors:
-            raise AirflowFailException(
-                "[SEV-1] Scoring coverage failure:\n" + "\n".join(errors)
-            )
+            raise AirflowFailException("[SEV-1] Scoring coverage failure:\n" + "\n".join(errors))
 
         logger.info(
             "Coverage validation PASSED — %d/%d accounts scored for intent and churn",
-            n_active, n_active,
+            n_active,
+            n_active,
         )
 
     # ------------------------------------------------------------------
     # Wire up task dependencies
     # ------------------------------------------------------------------
 
-    model_paths     = load_models()
+    model_paths = load_models()
     active_accounts = fetch_active_accounts()
-    signal_data     = fetch_signal_data(active_accounts)
-    feature_vecs    = compute_features(active_accounts, signal_data)
+    signal_data = fetch_signal_data(active_accounts)
+    feature_vecs = compute_features(active_accounts, signal_data)
 
-    intent_results  = score_intent(feature_vecs, model_paths)
-    churn_results   = score_churn(feature_vecs, model_paths)
+    intent_results = score_intent(feature_vecs, model_paths)
+    churn_results = score_churn(feature_vecs, model_paths)
 
-    persist_result  = persist_scores(intent_results, churn_results, feature_vecs)
+    persist_result = persist_scores(intent_results, churn_results, feature_vecs)
     validate_coverage(active_accounts, persist_result)
 
 
@@ -539,13 +551,13 @@ def _deserialize_fv(d: dict[str, Any]) -> dict[str, Any]:
 
     Restores the as_of datetime from ISO string produced by .to_dict().
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     out = dict(d)
     if isinstance(out.get("as_of"), str):
         out["as_of"] = datetime.fromisoformat(out["as_of"])
         if out["as_of"].tzinfo is None:
-            out["as_of"] = out["as_of"].replace(tzinfo=timezone.utc)
+            out["as_of"] = out["as_of"].replace(tzinfo=UTC)
     return out
 
 

@@ -6,16 +6,14 @@ No live Kafka or Schema Registry required.
 
 from __future__ import annotations
 
-import struct
 from typing import Any
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from ingestion.kafka import topics
 from ingestion.kafka.producer import HarmoniProducer, _now_ms, _safe_json_bytes
 from ingestion.tests.conftest import make_mock_schema_manager
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -73,8 +71,15 @@ def test_produce_key_is_utf8_encoded_domain(
     producer: HarmoniProducer,
     mock_confluent_producer: MagicMock,
 ) -> None:
-    event = {"event_id": "x", "account_domain": "acme.com", "page_url": "/", "session_id": "s",
-             "page_category": "OTHER", "occurred_at": _now_ms(), "ingested_at": _now_ms()}
+    event = {
+        "event_id": "x",
+        "account_domain": "acme.com",
+        "page_url": "/",
+        "session_id": "s",
+        "page_category": "OTHER",
+        "occurred_at": _now_ms(),
+        "ingested_at": _now_ms(),
+    }
     producer.produce(topics.WEB_PAGEVIEW, event, account_domain="acme.com")
     key_arg = mock_confluent_producer.produce.call_args[1]["key"]
     assert key_arg == b"acme.com"
@@ -150,6 +155,7 @@ def test_dlq_produce_failure_logs_but_does_not_raise(
         p = HarmoniProducer(mock_kafka_config, mgr)
 
     import logging
+
     with caplog.at_level(logging.ERROR, logger="ingestion.kafka.producer"):
         p.produce(topics.WEB_PAGEVIEW, {}, account_domain="acme.com")  # must not raise
 
@@ -178,9 +184,12 @@ def test_context_manager_flushes_on_exit(
     mock_confluent_producer: MagicMock,
 ) -> None:
     mgr = make_mock_schema_manager()
-    with patch("ingestion.kafka.producer.Producer", return_value=mock_confluent_producer):
-        with HarmoniProducer(mock_kafka_config, mgr):
-            pass
+    mock_confluent_producer.flush.return_value = 0
+    with (
+        patch("ingestion.kafka.producer.Producer", return_value=mock_confluent_producer),
+        HarmoniProducer(mock_kafka_config, mgr),
+    ):
+        pass
     mock_confluent_producer.flush.assert_called()
 
 

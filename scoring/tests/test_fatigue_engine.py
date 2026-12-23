@@ -2,24 +2,24 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+import random
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from scoring.fatigue.engine import (
-    FatigueScoreEngine,
-    _classify_severity,
     _DEFAULT_WEIGHTS,
     _SEGMENT_WEIGHTS,
+    FatigueScoreEngine,
+    _classify_severity,
 )
 from scoring.models import (
     AccountFatigueScore,
-    FatigueComponent,
     FatigueSeverity,
     OutreachDaySummary,
 )
 
-_NOW = datetime(2024, 6, 15, 12, 0, 0, tzinfo=timezone.utc)
+_NOW = datetime(2024, 6, 15, 12, 0, 0, tzinfo=UTC)
 
 
 # ---------------------------------------------------------------------------
@@ -57,7 +57,9 @@ def _make_high_fatigue_rows() -> list[OutreachDaySummary]:
     """Rows representing an over-contacted, disengaged account."""
     rows = []
     for i in range(30):
-        rows.append(_row(i, sent=4, opened=0, unsubscribed=1 if i == 5 else 0, spam=1 if i == 10 else 0))
+        rows.append(
+            _row(i, sent=4, opened=0, unsubscribed=1 if i == 5 else 0, spam=1 if i == 10 else 0)
+        )
     return rows
 
 
@@ -65,7 +67,11 @@ def _make_healthy_rows() -> list[OutreachDaySummary]:
     """Rows representing a well-engaged, normally-contacted account."""
     rows = []
     for i in range(14):
-        rows.append(_row(i, sent=1, opened=1, replied=1 if i == 2 else 0, meaningful_reply=1 if i == 2 else 0))
+        rows.append(
+            _row(
+                i, sent=1, opened=1, replied=1 if i == 2 else 0, meaningful_reply=1 if i == 2 else 0
+            )
+        )
     return rows
 
 
@@ -75,16 +81,19 @@ def _make_healthy_rows() -> list[OutreachDaySummary]:
 
 
 class TestClassifySeverity:
-    @pytest.mark.parametrize("score,expected", [
-        (0.0,  FatigueSeverity.LOW),
-        (29.9, FatigueSeverity.LOW),
-        (30.0, FatigueSeverity.MEDIUM),
-        (59.9, FatigueSeverity.MEDIUM),
-        (60.0, FatigueSeverity.HIGH),
-        (79.9, FatigueSeverity.HIGH),
-        (80.0, FatigueSeverity.CRITICAL),
-        (100.0, FatigueSeverity.CRITICAL),
-    ])
+    @pytest.mark.parametrize(
+        "score,expected",
+        [
+            (0.0, FatigueSeverity.LOW),
+            (29.9, FatigueSeverity.LOW),
+            (30.0, FatigueSeverity.MEDIUM),
+            (59.9, FatigueSeverity.MEDIUM),
+            (60.0, FatigueSeverity.HIGH),
+            (79.9, FatigueSeverity.HIGH),
+            (80.0, FatigueSeverity.CRITICAL),
+            (100.0, FatigueSeverity.CRITICAL),
+        ],
+    )
     def test_severity_thresholds(self, score, expected):
         assert _classify_severity(score) == expected
 
@@ -188,13 +197,15 @@ class TestCompositeScore:
 
     def test_score_clamped_to_100(self):
         # Even pathological input cannot push score above 100
-        engine = FatigueScoreEngine(weights_override={
-            "outreach_frequency": 1.0,
-            "negative_signal": 1.0,
-            "engagement_decay": 1.0,
-            "contact_concentration": 1.0,
-            "recency": 1.0,
-        })
+        engine = FatigueScoreEngine(
+            weights_override={
+                "outreach_frequency": 1.0,
+                "negative_signal": 1.0,
+                "engagement_decay": 1.0,
+                "contact_concentration": 1.0,
+                "recency": 1.0,
+            }
+        )
         rows = _make_high_fatigue_rows()
         result = engine.compute("a", "b.com", rows, as_of=_NOW)
         assert result.score <= 100.0
@@ -202,6 +213,70 @@ class TestCompositeScore:
     def test_score_clamped_to_zero(self):
         result = self.engine.compute("a", "b.com", [], as_of=_NOW)
         assert result.score >= 0.0
+
+
+# ===========================================================================
+# FatigueScoreEngine — recovery while outreach is paused
+# ===========================================================================
+
+
+def _random_history(rng: random.Random) -> list[OutreachDaySummary]:
+    """Build a random 60-day outreach history that ends at _NOW."""
+    rows = []
+    for _ in range(rng.randint(1, 60)):
+        sent = rng.randint(0, 5)
+        rows.append(
+            _row(
+                rng.uniform(0, 60),
+                member_id=f"m{rng.randint(1, 5)}",
+                sent=sent,
+                opened=rng.randint(0, sent),
+                replied=rng.randint(0, 1),
+                meaningful_reply=rng.randint(0, 1),
+                bounced=int(rng.random() < 0.1),
+                unsubscribed=int(rng.random() < 0.1),
+                spam=int(rng.random() < 0.05),
+            )
+        )
+    return rows
+
+
+class TestRecoveryDuringPause:
+    def test_paused_account_recovers(self):
+        # Three contacts emailed daily, opens lost in the last week, two opt-outs
+        rows = [
+            _row(
+                d,
+                member_id=m,
+                opened=int(d > 7 or d == 3),
+                unsubscribed=int(m == "a" and d in (2, 12)),
+            )
+            for d in range(1, 31)
+            for m in "abc"
+        ]
+        scores = [
+            FatigueScoreEngine().compute("a", "b.com", rows, as_of=_NOW + timedelta(days=d)).score
+            for d in range(32)
+        ]
+        assert scores == sorted(scores, reverse=True)
+        assert scores[0] >= 60.0
+        assert scores[-1] == 0.0
+
+    @pytest.mark.parametrize("seed", range(150))
+    def test_no_component_rises_without_new_events(self, seed):
+        rng = random.Random(seed)  # noqa: S311 - reproducible test data
+        rows = _random_history(rng)
+        size = rng.choice([None, 1, 3, 8])
+        engine = FatigueScoreEngine()
+        previous = None
+        for half_days in range(0, 130):
+            as_of = _NOW + timedelta(days=half_days / 2)
+            current = engine.compute("a", "b.com", rows, as_of=as_of, committee_size=size)
+            if previous is not None:
+                assert current.score <= previous.score + 0.01
+                for before, after in zip(previous.components, current.components, strict=True):
+                    assert after.score <= before.score + 0.01, after.name
+            previous = current
 
 
 # ===========================================================================
@@ -216,28 +291,20 @@ class TestSegmentWeights:
         )
         ent_weights = _SEGMENT_WEIGHTS["ENTERPRISE"]
         for component in result.components:
-            assert component.weight == pytest.approx(
-                ent_weights[component.name], abs=0.001
-            )
+            assert component.weight == pytest.approx(ent_weights[component.name], abs=0.001)
 
     def test_smb_weights_applied(self):
-        result = FatigueScoreEngine().compute(
-            "a", "b.com", [], account_segment="SMB", as_of=_NOW
-        )
+        result = FatigueScoreEngine().compute("a", "b.com", [], account_segment="SMB", as_of=_NOW)
         smb_weights = _SEGMENT_WEIGHTS["SMB"]
         for component in result.components:
-            assert component.weight == pytest.approx(
-                smb_weights[component.name], abs=0.001
-            )
+            assert component.weight == pytest.approx(smb_weights[component.name], abs=0.001)
 
     def test_unknown_segment_falls_back_to_default(self):
         result = FatigueScoreEngine().compute(
             "a", "b.com", [], account_segment="STARTUP", as_of=_NOW
         )
         for component in result.components:
-            assert component.weight == pytest.approx(
-                _DEFAULT_WEIGHTS[component.name], abs=0.001
-            )
+            assert component.weight == pytest.approx(_DEFAULT_WEIGHTS[component.name], abs=0.001)
 
     def test_weights_override_ignores_segment(self):
         custom = {
@@ -255,8 +322,11 @@ class TestSegmentWeights:
 
     def test_enterprise_more_sensitive_to_frequency_than_smb(self):
         # Same outreach volume should produce higher fatigue for Enterprise
-        rows = [_row(i, sent=5) for i in range(7)]
-        ent = FatigueScoreEngine().compute("a", "b.com", rows, account_segment="ENTERPRISE", as_of=_NOW)
+        # One send per day keeps SMB below the saturation point
+        rows = [_row(i, sent=1) for i in range(7)]
+        ent = FatigueScoreEngine().compute(
+            "a", "b.com", rows, account_segment="ENTERPRISE", as_of=_NOW
+        )
         smb = FatigueScoreEngine().compute("a", "b.com", rows, account_segment="SMB", as_of=_NOW)
         # Enterprise has lower baseline frequency, so same sends = higher frequency ratio
         ent_freq = ent.component_by_name("outreach_frequency")
@@ -273,6 +343,7 @@ class TestSegmentWeights:
 class TestAccountFatigueScoreHelpers:
     def _make(self, score: float) -> AccountFatigueScore:
         from scoring.fatigue.engine import _classify_severity
+
         return AccountFatigueScore(
             account_id="a",
             account_domain="b.com",
@@ -295,8 +366,10 @@ class TestAccountFatigueScoreHelpers:
     def test_invalid_score_raises(self):
         with pytest.raises(ValueError):
             AccountFatigueScore(
-                account_id="a", account_domain="b.com",
-                score=101.0, severity=FatigueSeverity.CRITICAL,
+                account_id="a",
+                account_domain="b.com",
+                score=101.0,
+                severity=FatigueSeverity.CRITICAL,
             )
 
     def test_to_dict_roundtrip(self):

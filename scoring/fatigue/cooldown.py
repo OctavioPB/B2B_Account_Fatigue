@@ -14,6 +14,11 @@ TTL is set at write time and drives the key expiry:
   HIGH       7 days    (604 800 s)
   CRITICAL  30 days    (2 592 000 s)
 
+A lock runs for its full duration. A falling score does not end it early,
+because fatigue drops as soon as outreach stops and the account would otherwise
+be contacted again within days. A more severe score replaces a weaker lock.
+The NBA orchestrator reads the same lock, so the COOLDOWN action ends with it.
+
 Redis failure policy:
   - Writes (set/clear): raise — a silent write failure would allow over-contact,
     which is a product safety violation.
@@ -36,10 +41,10 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 COOLDOWN_TTL_SECONDS: dict[FatigueSeverity, int] = {
-    FatigueSeverity.LOW:      86_400,       # 24 h
-    FatigueSeverity.MEDIUM:   259_200,      # 72 h
-    FatigueSeverity.HIGH:     604_800,      # 7 d
-    FatigueSeverity.CRITICAL: 2_592_000,    # 30 d
+    FatigueSeverity.LOW: 86_400,  # 24 h
+    FatigueSeverity.MEDIUM: 259_200,  # 72 h
+    FatigueSeverity.HIGH: 604_800,  # 7 d
+    FatigueSeverity.CRITICAL: 2_592_000,  # 30 d
 }
 
 # ---------------------------------------------------------------------------
@@ -47,7 +52,7 @@ COOLDOWN_TTL_SECONDS: dict[FatigueSeverity, int] = {
 # ---------------------------------------------------------------------------
 
 _PREFIX_ACCOUNT = "cooldown:account:"
-_PREFIX_MEMBER  = "cooldown:member:"
+_PREFIX_MEMBER = "cooldown:member:"
 
 
 def _account_key(account_id: str) -> str:
@@ -100,7 +105,9 @@ class ActionCooldownEngine:
         self._redis.set(key, severity.value, ex=ttl)
         logger.info(
             "Account cooldown SET account=%s severity=%s ttl=%ds",
-            account_id, severity.value, ttl,
+            account_id,
+            severity.value,
+            ttl,
         )
         return ttl
 
@@ -136,6 +143,26 @@ class ActionCooldownEngine:
             )
             return True
 
+    def read_account_cooldown(self, account_id: str) -> CooldownEntry | None:
+        """Return the active lock, or None if the account is not on cooldown.
+
+        Raises:
+            Exception: Propagated from Redis, so that callers which decide on
+                outreach never mistake a failed read for "no cooldown".
+        """
+        key = _account_key(account_id)
+        value = self._redis.get(key)
+        if value is None:
+            return None
+        ttl = self._redis.ttl(key)
+        severity_str = value.decode() if isinstance(value, bytes) else value
+        return CooldownEntry(
+            entity_type="account",
+            entity_id=account_id,
+            severity=FatigueSeverity(severity_str),
+            ttl_seconds=max(0, ttl),
+        )
+
     def get_account_cooldown_info(self, account_id: str) -> CooldownEntry | None:
         """Return CooldownEntry if the account is on cooldown, else None.
 
@@ -143,18 +170,7 @@ class ActionCooldownEngine:
         as if cooldown is unknown and err on the side of caution).
         """
         try:
-            key = _account_key(account_id)
-            value = self._redis.get(key)
-            if value is None:
-                return None
-            ttl = self._redis.ttl(key)
-            severity_str = value.decode() if isinstance(value, bytes) else value
-            return CooldownEntry(
-                entity_type="account",
-                entity_id=account_id,
-                severity=FatigueSeverity(severity_str),
-                ttl_seconds=max(0, ttl),
-            )
+            return self.read_account_cooldown(account_id)
         except Exception:
             logger.error(
                 "Redis read error for account cooldown info account=%s",
@@ -185,7 +201,9 @@ class ActionCooldownEngine:
         self._redis.set(key, severity.value, ex=ttl)
         logger.info(
             "Member cooldown SET member=%s severity=%s ttl=%ds",
-            member_id, severity.value, ttl,
+            member_id,
+            severity.value,
+            ttl,
         )
         return ttl
 
@@ -213,8 +231,7 @@ class ActionCooldownEngine:
             return self._redis.get(_member_key(member_id)) is not None
         except Exception:
             logger.error(
-                "Redis read error for member cooldown check member=%s — "
-                "defaulting to True",
+                "Redis read error for member cooldown check member=%s — defaulting to True",
                 member_id,
                 exc_info=True,
             )
@@ -250,29 +267,35 @@ class ActionCooldownEngine:
     def apply_fatigue_score(
         self,
         account_id: str,
-        fatigue_score: "Any",
+        fatigue_score: Any,
     ) -> dict[str, Any]:
-        """Apply or clear account cooldown based on a freshly computed fatigue score.
+        """Start an account cooldown if a freshly computed fatigue score requires it.
 
-        Sets a cooldown if severity is HIGH or CRITICAL.
-        Clears any existing cooldown if severity dropped to LOW or MEDIUM.
+        HIGH and CRITICAL scores start a lock, or replace a less severe one. An
+        existing lock is never extended by a repeated score of the same severity
+        and never cleared by a lower one: it ends when its duration ends.
 
         Returns:
-            Dict with keys: {"action": "set" | "cleared" | "no_change", "ttl": int | None}
+            Dict with keys action ("set" | "active" | "no_change"), ttl (seconds
+            remaining, or None) and severity (of the lock, or None).
+
+        Raises:
+            TypeError: If fatigue_score is not an AccountFatigueScore.
+            Exception: Propagated from Redis.
         """
         from scoring.models import AccountFatigueScore
 
         if not isinstance(fatigue_score, AccountFatigueScore):
             raise TypeError(f"Expected AccountFatigueScore, got {type(fatigue_score)}")
 
-        was_on_cooldown = self.is_account_on_cooldown(account_id)
-        should_be_on    = fatigue_score.is_over_threshold
+        lock = self.read_account_cooldown(account_id)
+        severity = fatigue_score.severity
 
-        if should_be_on:
-            ttl = self.set_account_cooldown(account_id, fatigue_score.severity)
-            return {"action": "set", "ttl": ttl, "severity": fatigue_score.severity.value}
-        elif was_on_cooldown:
-            self.clear_account_cooldown(account_id)
-            return {"action": "cleared", "ttl": None, "severity": None}
-        else:
-            return {"action": "no_change", "ttl": None, "severity": None}
+        if fatigue_score.is_over_threshold and (
+            lock is None or COOLDOWN_TTL_SECONDS[severity] > COOLDOWN_TTL_SECONDS[lock.severity]
+        ):
+            ttl = self.set_account_cooldown(account_id, severity)
+            return {"action": "set", "ttl": ttl, "severity": severity.value}
+        if lock is not None:
+            return {"action": "active", "ttl": lock.ttl_seconds, "severity": lock.severity.value}
+        return {"action": "no_change", "ttl": None, "severity": None}

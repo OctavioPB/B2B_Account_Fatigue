@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
-import numpy as np
 import pytest
 
 from scoring.intent.model import IntentNetworkModel
 from scoring.intent.train import generate_synthetic_data
-from scoring.models import AccountFeatureVector, FEATURE_NAMES, IntentScore
+from scoring.models import AccountFeatureVector, IntentScore
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -22,15 +22,16 @@ from scoring.models import AccountFeatureVector, FEATURE_NAMES, IntentScore
 def trained_model() -> IntentNetworkModel:
     X, y = generate_synthetic_data(n_samples=500, random_state=0)
     from sklearn.model_selection import train_test_split
+
     X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
     return IntentNetworkModel.from_training_run(X_train, y_train)
 
 
 def _make_fv(**kwargs) -> AccountFeatureVector:
-    defaults = {
+    defaults: dict[str, Any] = {
         "account_id": "test-acct",
         "account_domain": "example.com",
-        "as_of": datetime(2024, 6, 1, tzinfo=timezone.utc),
+        "as_of": datetime(2024, 6, 1, tzinfo=UTC),
     }
     defaults.update(kwargs)
     return AccountFeatureVector(**defaults)
@@ -113,6 +114,7 @@ class TestPredict:
             c_suite_vp_signals_7d=5,
             negative_signals_7d=0,
             velocity_7d=2.0,
+            days_since_last_signal=0.5,  # the default (999) means "no signals ever"
         )
         low = _make_fv(
             total_signals_7d=2,
@@ -162,7 +164,7 @@ class TestPredictBatch:
         ]
         batch_results = trained_model.predict_batch(fvs)
         single_results = [trained_model.predict(fv) for fv in fvs]
-        for br, sr in zip(batch_results, single_results):
+        for br, sr in zip(batch_results, single_results, strict=True):
             assert br.score == pytest.approx(sr.score, abs=0.001)
 
     def test_batch_preserves_order(self, trained_model):

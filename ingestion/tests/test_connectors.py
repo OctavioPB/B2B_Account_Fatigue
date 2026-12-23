@@ -38,7 +38,8 @@ def _avro_roundtrip(schema: Any, record: dict[str, Any]) -> dict[str, Any]:
     buf = io.BytesIO()
     fastavro.schemaless_writer(buf, schema, record)
     buf.seek(0)
-    return fastavro.schemaless_reader(buf, schema)
+    decoded: Any = fastavro.schemaless_reader(buf, schema)
+    return decoded
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +117,7 @@ class TestWebAnalyticsConnector:
     ) -> None:
         raw = {"contact_email": "cfo@acme.com", "page_location": "/pricing"}
         connector.ingest(raw)
-        domain_arg = mock_producer.produce.call_args[1]["account_domain"]
+        domain_arg = mock_producer.produced_messages[0]["account_domain"]
         assert domain_arg == "acme.com"
 
 
@@ -196,9 +197,7 @@ class TestCRMActivityConnector:
         return _parse_schema("crm_contact_activity")
 
     @pytest.mark.unit
-    def test_normalize_maps_hubspot_meeting_creation(
-        self, connector: CRMActivityConnector
-    ) -> None:
+    def test_normalize_maps_hubspot_meeting_creation(self, connector: CRMActivityConnector) -> None:
         raw = {
             "subscriptionType": "meeting.creation",
             "objectId": 12345,
@@ -209,17 +208,13 @@ class TestCRMActivityConnector:
         assert normalized["activity_type"] == "MEETING_BOOKED"
 
     @pytest.mark.unit
-    def test_normalize_falls_back_to_company_domain(
-        self, connector: CRMActivityConnector
-    ) -> None:
+    def test_normalize_falls_back_to_company_domain(self, connector: CRMActivityConnector) -> None:
         raw = {"company_domain": "hooli.com", "subscriptionType": "deal.creation"}
         domain, normalized = connector.normalize(raw)
         assert domain == "hooli.com"
 
     @pytest.mark.unit
-    def test_normalize_quarantines_missing_domain(
-        self, connector: CRMActivityConnector
-    ) -> None:
+    def test_normalize_quarantines_missing_domain(self, connector: CRMActivityConnector) -> None:
         raw = {"subscriptionType": "contact.creation"}
         domain, _ = connector.normalize(raw)
         assert domain is None
@@ -296,9 +291,7 @@ class TestWebinarAttendanceConnector:
         assert normalized["webinar_topic"] == "THOUGHT_LEADERSHIP"
 
     @pytest.mark.unit
-    def test_normalize_quarantines_free_email(
-        self, connector: WebinarAttendanceConnector
-    ) -> None:
+    def test_normalize_quarantines_free_email(self, connector: WebinarAttendanceConnector) -> None:
         raw = {"contact_email": "user@gmail.com", "webinar_id": "wb-x", "event_type": "attendance"}
         domain, _ = connector.normalize(raw)
         assert domain is None

@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-import pytest_asyncio
 
 from identity.enrichment.cache import (
+    _NULL_SENTINEL,
     CachedEnricher,
     CachedIPEnricher,
-    _NULL_SENTINEL,
     _deserialize_firm,
     _deserialize_ip,
     _serialize_firm,
@@ -20,7 +18,6 @@ from identity.enrichment.cache import (
 from identity.enrichment.clearbit import ClearbitEnricher, _classify_arr_band
 from identity.enrichment.kickfire import KickfireIPEnricher
 from identity.models import ArrBand, FirmographicData, IPResolutionData
-
 
 # ---------------------------------------------------------------------------
 # Helpers

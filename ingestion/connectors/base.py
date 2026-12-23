@@ -15,10 +15,10 @@ from __future__ import annotations
 import logging
 import uuid
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from identity.resolver import normalize_domain, is_free_email_domain
+from identity.resolver import is_free_email_domain, is_valid_domain, normalize_domain
 from ingestion.kafka.producer import HarmoniProducer
 from ingestion.kafka.topics import TopicConfig
 
@@ -62,9 +62,7 @@ class BaseConnector(ABC):
         self._producer.produce(self.topic, normalized, account_domain)
 
     @abstractmethod
-    def normalize(
-        self, raw_event: dict[str, Any]
-    ) -> tuple[str | None, dict[str, Any]]:
+    def normalize(self, raw_event: dict[str, Any]) -> tuple[str | None, dict[str, Any]]:
         """Normalize a raw source event to the canonical Avro schema.
 
         Returns:
@@ -90,13 +88,13 @@ class BaseConnector(ABC):
 
     @staticmethod
     def _now_ms() -> int:
-        return int(datetime.now(timezone.utc).timestamp() * 1000)
+        return int(datetime.now(UTC).timestamp() * 1000)
 
     @staticmethod
     def _resolve_domain(email: str) -> str | None:
         """Return normalized domain or None if free-email / invalid."""
         domain = normalize_domain(email)
-        if is_free_email_domain(domain):
+        if not is_valid_domain(domain) or is_free_email_domain(domain):
             return None
         return domain
 

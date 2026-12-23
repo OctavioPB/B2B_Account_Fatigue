@@ -7,7 +7,7 @@ ActionCooldown locks in Redis.
 Pipeline steps (TaskFlow API):
   1. fetch_active_accounts    — query dim_account for all active accounts with
                                 segment classification (ENTERPRISE/MID_MARKET/SMB)
-  2. fetch_outreach_data      — load 30-day outreach history from raw_email_engagements
+  2. fetch_outreach_data      — load 60-day outreach history from raw_email_engagements
                                 grouped by (account_domain, member_id, channel, sent_date)
   3. compute_fatigue_scores   — FatigueScoreEngine.compute() for every account
   4. persist_fatigue_scores   — bulk-insert into account_fatigue_scores (append-only)
@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from airflow.decorators import dag, task
@@ -39,18 +39,20 @@ from airflow.utils.dates import days_ago
 logger = logging.getLogger(__name__)
 
 _DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://harmoni:harmoni@localhost:5432/harmoni")
-_REDIS_URL     = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+_REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
-_OUTREACH_LOOKBACK_DAYS = 30
+# Ratio components compare the 30 days before the last send, and that send can
+# itself be up to 30 days old.
+_OUTREACH_LOOKBACK_DAYS = 60
 
 # ARR band → segment mapping for weight selection in FatigueScoreEngine
 _ARR_TO_SEGMENT: dict[str, str] = {
-    "<$1M":    "SMB",
+    "<$1M": "SMB",
     "$1M-$5M": "SMB",
     "$5M-$10M": "MID_MARKET",
     "$10M-$50M": "ENTERPRISE",
-    "$50M+":   "ENTERPRISE",
-    "$100M+":  "ENTERPRISE",
+    "$50M+": "ENTERPRISE",
+    "$100M+": "ENTERPRISE",
 }
 
 _DEFAULT_ARGS: dict[str, Any] = {
@@ -87,16 +89,23 @@ def fatigue_score_refresh_dag() -> None:
         """Query dim_account for active accounts with segment classification.
 
         Returns list of dicts:
-            {account_id, account_domain, arr_band, account_segment}
+            {account_id, account_domain, arr_band, committee_size, account_segment}
         """
         import asyncio
+
         import asyncpg
 
         query = """
             SELECT
                 id              AS account_id,
                 domain          AS account_domain,
-                arr_band
+                arr_band,
+                (
+                    SELECT COUNT(*)
+                    FROM dim_committee_member m
+                    WHERE m.account_domain = dim_account.domain
+                      AND m.is_active
+                )               AS committee_size
             FROM dim_account
             WHERE dbt_valid_to IS NULL   -- current SCD row
               AND is_active     = TRUE
@@ -127,18 +136,19 @@ def fatigue_score_refresh_dag() -> None:
 
     @task()
     def fetch_outreach_data(accounts: list[dict[str, Any]]) -> dict[str, list[dict]]:
-        """Load 30-day outreach history from raw_email_engagements.
+        """Load 60-day outreach history from raw_email_engagements.
 
         Returns dict keyed by account_domain with list of daily outreach summary dicts.
         """
         import asyncio
+
         import asyncpg
 
         if not accounts:
             return {}
 
         domains = [a["account_domain"] for a in accounts]
-        cutoff  = datetime.now(timezone.utc) - timedelta(days=_OUTREACH_LOOKBACK_DAYS)
+        cutoff = datetime.now(UTC) - timedelta(days=_OUTREACH_LOOKBACK_DAYS)
 
         query = """
             SELECT
@@ -151,7 +161,7 @@ def fatigue_score_refresh_dag() -> None:
                 SUM(CASE WHEN e.event_type = 'CLICK'       THEN 1 ELSE 0 END) AS clicked_count,
                 SUM(CASE WHEN e.event_type = 'REPLY'       THEN 1 ELSE 0 END) AS replied_count,
                 SUM(CASE WHEN e.event_type = 'REPLY' AND e.is_meaningful THEN 1 ELSE 0 END)
-                                                                               AS meaningful_reply_count,
+                    AS meaningful_reply_count,
                 SUM(CASE WHEN e.event_type = 'BOUNCE'      THEN 1 ELSE 0 END) AS bounced_count,
                 SUM(CASE WHEN e.event_type = 'UNSUBSCRIBE' THEN 1 ELSE 0 END) AS unsubscribed_count,
                 SUM(CASE WHEN e.event_type = 'SPAM_REPORT' THEN 1 ELSE 0 END) AS spam_reported_count
@@ -179,7 +189,8 @@ def fatigue_score_refresh_dag() -> None:
 
         logger.info(
             "Fetched %d outreach rows across %d domains",
-            len(raw_rows), len(by_domain),
+            len(raw_rows),
+            len(by_domain),
         )
         return by_domain
 
@@ -200,17 +211,18 @@ def fatigue_score_refresh_dag() -> None:
         from scoring.models import OutreachDaySummary
 
         engine = FatigueScoreEngine()
-        as_of  = datetime.now(timezone.utc)
+        as_of = datetime.now(UTC)
         results = []
 
         for acct in accounts:
-            domain   = acct["account_domain"]
+            domain = acct["account_domain"]
             raw_rows = outreach_by_domain.get(domain, [])
 
             outreach_rows = [
                 OutreachDaySummary(
-                    sent_date=row["sent_date"] if isinstance(row["sent_date"], datetime)
-                              else datetime.fromisoformat(str(row["sent_date"])).replace(tzinfo=timezone.utc),
+                    sent_date=row["sent_date"]
+                    if isinstance(row["sent_date"], datetime)
+                    else datetime.fromisoformat(str(row["sent_date"])).replace(tzinfo=UTC),
                     member_id=row["member_id"],
                     channel=row.get("channel", "EMAIL"),
                     sent_count=int(row.get("sent_count", 0)),
@@ -231,14 +243,17 @@ def fatigue_score_refresh_dag() -> None:
                 outreach_rows=outreach_rows,
                 account_segment=acct.get("account_segment", "DEFAULT"),
                 as_of=as_of,
+                committee_size=acct.get("committee_size"),
             )
             results.append(score.to_dict())
 
         n_critical = sum(1 for r in results if r["severity"] == "CRITICAL")
-        n_high     = sum(1 for r in results if r["severity"] == "HIGH")
+        n_high = sum(1 for r in results if r["severity"] == "HIGH")
         logger.info(
             "Fatigue scores computed: %d accounts (CRITICAL=%d, HIGH=%d, avg=%.1f)",
-            len(results), n_critical, n_high,
+            len(results),
+            n_critical,
+            n_high,
             sum(r["score"] for r in results) / max(len(results), 1),
         )
         return results
@@ -260,6 +275,7 @@ def fatigue_score_refresh_dag() -> None:
         """
         import asyncio
         import json
+
         import asyncpg
 
         account_id_by_domain = {a["account_domain"]: a["account_id"] for a in accounts}
@@ -277,18 +293,26 @@ def fatigue_score_refresh_dag() -> None:
             account_id = account_id_by_domain.get(domain)
 
             # Extract summary stats from component breakdowns
-            freq_comp = next((c for c in s["components"] if c["name"] == "outreach_frequency"), None)
-            neg_comp  = next((c for c in s["components"] if c["name"] == "negative_signal"), None)
-            rec_comp  = next((c for c in s["components"] if c["name"] == "recency"), None)
+            freq_comp = next(
+                (c for c in s["components"] if c["name"] == "outreach_frequency"), None
+            )
+            neg_comp = next((c for c in s["components"] if c["name"] == "negative_signal"), None)
+            rec_comp = next((c for c in s["components"] if c["name"] == "recency"), None)
 
-            outreach_7d  = int(freq_comp["breakdown"].get("sent_7d", 0)) if freq_comp else 0
+            outreach_7d = int(freq_comp["breakdown"].get("sent_7d", 0)) if freq_comp else 0
             outreach_30d = int(freq_comp["breakdown"].get("sent_14d", 0)) if freq_comp else 0
-            neg_signals  = int(
-                (neg_comp["breakdown"].get("unsubscribed_30d", 0) or 0)
-                + (neg_comp["breakdown"].get("spam_reported_30d", 0) or 0)
-                + (neg_comp["breakdown"].get("bounced_30d", 0) or 0)
-            ) if neg_comp else 0
-            days_since_reply = rec_comp["breakdown"].get("days_since_meaningful_reply") if rec_comp else None
+            neg_signals = (
+                int(
+                    (neg_comp["breakdown"].get("unsubscribed_30d", 0) or 0)
+                    + (neg_comp["breakdown"].get("spam_reported_30d", 0) or 0)
+                    + (neg_comp["breakdown"].get("bounced_30d", 0) or 0)
+                )
+                if neg_comp
+                else 0
+            )
+            days_since_reply = (
+                rec_comp["breakdown"].get("days_since_meaningful_reply") if rec_comp else None
+            )
 
             return (
                 account_id,
@@ -326,19 +350,19 @@ def fatigue_score_refresh_dag() -> None:
         accounts: list[dict[str, Any]],
         fatigue_scores: list[dict[str, Any]],
     ) -> list[dict[str, Any]]:
-        """Set or clear Redis cooldown locks for each account.
+        """Start Redis cooldown locks where the fatigue score requires one.
 
         Returns list of cooldown action dicts for the audit task.
         Each dict: {account_id, account_domain, action, severity, ttl}
         """
         import redis as redis_lib
+
         from scoring.fatigue.cooldown import ActionCooldownEngine
         from scoring.models import AccountFatigueScore, FatigueSeverity
 
         r = redis_lib.from_url(_REDIS_URL, decode_responses=True)
         engine = ActionCooldownEngine(r)
 
-        score_by_account = {s["account_id"]: s for s in fatigue_scores if s.get("account_id")}
         account_id_by_domain = {a["account_domain"]: a["account_id"] for a in accounts}
 
         # Rebuild AccountFatigueScore objects for apply_fatigue_score
@@ -363,19 +387,23 @@ def fatigue_score_refresh_dag() -> None:
                 continue
 
             action_result = engine.apply_fatigue_score(acct_id, score_obj)
-            cooldown_actions.append({
-                "account_id":     acct_id,
-                "account_domain": acct["account_domain"],
-                "action":         action_result["action"],
-                "severity":       action_result.get("severity"),
-                "ttl":            action_result.get("ttl"),
-            })
+            cooldown_actions.append(
+                {
+                    "account_id": acct_id,
+                    "account_domain": acct["account_domain"],
+                    "action": action_result["action"],
+                    "severity": action_result.get("severity"),
+                    "ttl": action_result.get("ttl"),
+                }
+            )
 
-        n_set     = sum(1 for a in cooldown_actions if a["action"] == "set")
-        n_cleared = sum(1 for a in cooldown_actions if a["action"] == "cleared")
+        n_set = sum(1 for a in cooldown_actions if a["action"] == "set")
+        n_active = sum(1 for a in cooldown_actions if a["action"] == "active")
         logger.info(
-            "Cooldown sync complete: %d set, %d cleared, %d no_change",
-            n_set, n_cleared, len(cooldown_actions) - n_set - n_cleared,
+            "Cooldown sync complete: %d set, %d already active, %d none",
+            n_set,
+            n_active,
+            len(cooldown_actions) - n_set - n_active,
         )
         return cooldown_actions
 
@@ -390,17 +418,17 @@ def fatigue_score_refresh_dag() -> None:
     ) -> None:
         """Write cooldown audit rows to account_cooldowns for compliance.
 
-        Only inserts rows for SET actions (new locks). CLEARED and no_change
-        actions update the cleared_at column on the most recent open row.
+        Only new locks add a row. A lock that replaces a weaker one also sets
+        cleared_at on the row of the lock it replaced.
         """
         import asyncio
-        import asyncpg
         from datetime import timedelta
+
+        import asyncpg
 
         score_by_domain = {s["account_domain"]: s for s in fatigue_scores}
 
-        set_actions     = [a for a in cooldown_actions if a["action"] == "set"]
-        cleared_actions = [a for a in cooldown_actions if a["action"] == "cleared"]
+        set_actions = [a for a in cooldown_actions if a["action"] == "set"]
 
         insert_sql = """
             INSERT INTO account_cooldowns (
@@ -422,36 +450,37 @@ def fatigue_score_refresh_dag() -> None:
             conn = await asyncpg.connect(_DATABASE_URL)
             try:
                 async with conn.transaction():
+                    for a in set_actions:
+                        await conn.execute(clear_sql, a["account_id"])
+
                     if set_actions:
-                        now = datetime.now(timezone.utc)
+                        now = datetime.now(UTC)
                         from scoring.fatigue.cooldown import COOLDOWN_TTL_SECONDS
                         from scoring.models import FatigueSeverity
 
                         insert_rows = []
                         for a in set_actions:
                             severity = FatigueSeverity(a["severity"])
-                            ttl      = COOLDOWN_TTL_SECONDS[severity]
-                            trigger_score = float(score_by_domain.get(a["account_domain"], {}).get("score", 0))
-                            insert_rows.append((
-                                "account",
-                                a["account_id"],
-                                a["account_domain"],
-                                a["severity"],
-                                trigger_score,
-                                now + timedelta(seconds=ttl),
-                            ))
+                            ttl = COOLDOWN_TTL_SECONDS[severity]
+                            trigger_score = float(
+                                score_by_domain.get(a["account_domain"], {}).get("score", 0)
+                            )
+                            insert_rows.append(
+                                (
+                                    "account",
+                                    a["account_id"],
+                                    a["account_domain"],
+                                    a["severity"],
+                                    trigger_score,
+                                    now + timedelta(seconds=ttl),
+                                )
+                            )
                         await conn.executemany(insert_sql, insert_rows)
-
-                    for a in cleared_actions:
-                        await conn.execute(clear_sql, a["account_id"])
             finally:
                 await conn.close()
 
         asyncio.get_event_loop().run_until_complete(_audit())
-        logger.info(
-            "Cooldown audit: %d rows inserted, %d rows cleared",
-            len(set_actions), len(cleared_actions),
-        )
+        logger.info("Cooldown audit: %d rows inserted", len(set_actions))
 
     # ------------------------------------------------------------------
     # Task 7: Validate coverage
@@ -475,7 +504,8 @@ def fatigue_score_refresh_dag() -> None:
             )
         logger.info(
             "Coverage validation PASSED — %d/%d accounts scored",
-            n_active, n_active,
+            n_active,
+            n_active,
         )
 
     # ------------------------------------------------------------------
@@ -490,12 +520,13 @@ def fatigue_score_refresh_dag() -> None:
         the NBA orchestrator to emit EXEC_ESCALATION or DEAL_REVIEW actions.
         """
         critical = [s for s in fatigue_scores if s["severity"] == "CRITICAL"]
-        high     = [s for s in fatigue_scores if s["severity"] == "HIGH"]
+        high = [s for s in fatigue_scores if s["severity"] == "HIGH"]
 
         for s in critical:
             logger.warning(
                 "[CRITICAL-FATIGUE] account=%s score=%.1f — immediate human review required",
-                s["account_domain"], s["score"],
+                s["account_domain"],
+                s["score"],
             )
 
         if critical or high:
@@ -513,11 +544,11 @@ def fatigue_score_refresh_dag() -> None:
     # Wire up task dependencies
     # ------------------------------------------------------------------
 
-    active_accounts    = fetch_active_accounts()
-    outreach_data      = fetch_outreach_data(active_accounts)
-    scores             = compute_fatigue_scores(active_accounts, outreach_data)
-    n_persisted        = persist_fatigue_scores(active_accounts, scores)
-    cooldown_actions   = apply_cooldowns(active_accounts, scores)
+    active_accounts = fetch_active_accounts()
+    outreach_data = fetch_outreach_data(active_accounts)
+    scores = compute_fatigue_scores(active_accounts, outreach_data)
+    n_persisted = persist_fatigue_scores(active_accounts, scores)
+    cooldown_actions = apply_cooldowns(active_accounts, scores)
 
     audit_cooldowns(cooldown_actions, scores)
     validate_coverage(active_accounts, n_persisted)

@@ -17,9 +17,9 @@ import asyncio
 import json
 import logging
 import re
-from typing import Callable
+from typing import Any
 
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -30,7 +30,7 @@ _SECRET_PATTERN = re.compile(r"(secret|password|token|key|credential)", re.IGNOR
 _MAX_BODY_BYTES = 8_192  # do not store bodies larger than 8 KB
 
 
-def _sanitise_body(raw: bytes) -> dict | None:
+def _sanitise_body(raw: bytes) -> dict[str, Any] | None:
     """Parse JSON body and strip sensitive keys; return None on parse failure."""
     if not raw:
         return None
@@ -38,10 +38,7 @@ def _sanitise_body(raw: bytes) -> dict | None:
         parsed = json.loads(raw.decode("utf-8", errors="replace"))
         if not isinstance(parsed, dict):
             return None
-        return {
-            k: "***REDACTED***" if _SECRET_PATTERN.search(k) else v
-            for k, v in parsed.items()
-        }
+        return {k: "***REDACTED***" if _SECRET_PATTERN.search(k) else v for k, v in parsed.items()}
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None
 
@@ -50,24 +47,22 @@ def _resource_info(path: str) -> tuple[str | None, str | None]:
     """Extract resource_type and resource_id from a /v1/{type}/{id} path."""
     parts = [p for p in path.split("/") if p and p != "v1"]
     resource_type = parts[0] if parts else None
-    resource_id   = parts[1] if len(parts) > 1 else None
+    resource_id = parts[1] if len(parts) > 1 else None
     return resource_type, resource_id
 
 
-async def _write_audit_row(row: dict) -> None:
+async def _write_audit_row(row: dict[str, Any]) -> None:
     """Persist an audit row — best effort, never raises."""
     # In production: INSERT into audit_log via asyncpg connection pool.
     # For now: emit as a structured log so the audit trail is captured by
     # the log aggregator (Datadog / Loki) until the DB pool is wired in.
-    logger.info(
-        json.dumps({"event": "audit_write", **row}, default=str)
-    )
+    logger.info(json.dumps({"event": "audit_write", **row}, default=str))
 
 
 class AuditLogMiddleware(BaseHTTPMiddleware):
     """Appends one audit row per write request, fire-and-forget."""
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if request.method not in _WRITE_METHODS:
             return await call_next(request)
 
@@ -80,8 +75,8 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
 
         response: Response = await call_next(request)
 
-        request_id  = getattr(request.state, "request_id", None)
-        tenant_id   = getattr(request.state, "tenant_id", "anonymous")
+        request_id = getattr(request.state, "request_id", None)
+        tenant_id = getattr(request.state, "tenant_id", "anonymous")
         duration_ms = getattr(request.state, "duration_ms", None)
 
         # JWT sub — best-effort extraction from state set by auth middleware
@@ -90,18 +85,18 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         resource_type, resource_id = _resource_info(request.url.path)
 
         row = {
-            "tenant_id":     tenant_id,
-            "request_id":    request_id,
+            "tenant_id": tenant_id,
+            "request_id": request_id,
             "actor_jwt_sub": actor,
-            "http_method":   request.method,
-            "path":          request.url.path,
+            "http_method": request.method,
+            "path": request.url.path,
             "resource_type": resource_type,
-            "resource_id":   resource_id,
-            "request_body":  sanitised,
+            "resource_id": resource_id,
+            "request_body": sanitised,
             "response_status": response.status_code,
-            "client_ip":     _get_client_ip(request),
-            "user_agent":    request.headers.get("User-Agent"),
-            "duration_ms":   duration_ms,
+            "client_ip": _get_client_ip(request),
+            "user_agent": request.headers.get("User-Agent"),
+            "duration_ms": duration_ms,
         }
 
         asyncio.create_task(_write_audit_row(row))

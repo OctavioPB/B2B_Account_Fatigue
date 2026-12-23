@@ -6,25 +6,19 @@ fan-out, and failure isolation.
 
 from __future__ import annotations
 
-import asyncio
-import hashlib
-import hmac
 import json
-from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 import respx
-import httpx
 
 from api.webhooks.dispatcher import (
-    DeliveryResult,
     WebhookTarget,
-    _sign_payload,
     _build_payload,
+    _sign_payload,
     dispatch_event,
     fan_out,
 )
-
 
 # ===========================================================================
 # POST /v1/webhooks
@@ -131,15 +125,12 @@ class TestDeleteWebhook:
 
     def test_delete_wrong_tenant_returns_404(self, client, app, test_settings, mock_tenant):
         """A webhook owned by tenant A is not visible to tenant B."""
-        from api.middleware.auth import TenantContext, get_current_tenant
         from api.config import get_settings
+        from api.middleware.auth import TenantContext, get_current_tenant
 
         # Register as original tenant
         app.dependency_overrides[get_current_tenant] = lambda: mock_tenant
         app.dependency_overrides[get_settings] = lambda: test_settings
-        with httpx.Client(app=app, base_url="http://test") as c:
-            pass  # just confirm setup is OK
-
         reg = client.post(
             "/v1/webhooks",
             json={"target_url": "https://tenant-a.example.com/h", "event_types": ["nba.created"]},
@@ -155,8 +146,7 @@ class TestDeleteWebhook:
             rate_limit_rpm=60,
         )
         app.dependency_overrides[get_current_tenant] = lambda: other
-        with httpx.Client(app=app, base_url="http://test") as c2:
-            r2 = c2.delete(f"/v1/webhooks/{webhook_id}")
+        r2 = client.delete(f"/v1/webhooks/{webhook_id}")
         assert r2.status_code == 404
 
 
@@ -318,6 +308,7 @@ class TestFanOut:
     async def test_delivery_within_timeout_budget(self):
         """All successful deliveries must complete within 5 seconds (DoD requirement)."""
         import time
+
         targets = [
             WebhookTarget(f"wh-{i}", f"https://fast{i}.example.com/h", "s", ["nba.created"])
             for i in range(3)

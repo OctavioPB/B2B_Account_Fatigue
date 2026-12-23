@@ -18,7 +18,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -71,8 +71,14 @@ _KNOWN_DOMAINS: dict[str, dict[str, Any]] = {
 }
 
 _INDUSTRIES = [
-    "Technology", "FinTech", "Healthcare IT", "Manufacturing", "Retail",
-    "Professional Services", "Education", "Media & Entertainment",
+    "Technology",
+    "FinTech",
+    "Healthcare IT",
+    "Manufacturing",
+    "Retail",
+    "Professional Services",
+    "Education",
+    "Media & Entertainment",
 ]
 
 _ARR_BANDS = [
@@ -146,9 +152,7 @@ class ClearbitEnricher(BaseEnricher):
 
     def _parse_response(self, domain: str, raw: dict[str, Any]) -> FirmographicData:
         metrics = raw.get("metrics", {})
-        employee_count: int | None = (
-            metrics.get("employees") or metrics.get("employeesRange")
-        )
+        employee_count: int | None = metrics.get("employees") or metrics.get("employeesRange")
         if isinstance(employee_count, str):
             # employeesRange is a string like "1-10"
             try:
@@ -166,7 +170,7 @@ class ClearbitEnricher(BaseEnricher):
             arr_band=arr_band,
             country=raw.get("geo", {}).get("country"),
             source=self.source_name,
-            enriched_at=datetime.now(timezone.utc),
+            enriched_at=datetime.now(UTC),
             raw=raw,
         )
 
@@ -180,7 +184,7 @@ class ClearbitEnricher(BaseEnricher):
             arr_band=data["arr_band"],
             country=data["country"],
             source=f"{self.source_name}_stub",
-            enriched_at=datetime.now(timezone.utc),
+            enriched_at=datetime.now(UTC),
             raw=data,
         )
 

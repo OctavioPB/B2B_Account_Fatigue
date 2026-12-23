@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Callable
 
 import redis.asyncio as aioredis
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+from starlette.types import ASGIApp
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +30,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     Unauthenticated requests (e.g. /health) are exempt.
     """
 
-    def __init__(self, app, redis_client: aioredis.Redis, default_rpm: int = 60) -> None:
+    def __init__(self, app: ASGIApp, redis_client: aioredis.Redis, default_rpm: int = 60) -> None:
         super().__init__(app)
         self._redis = redis_client
         self._default_rpm = default_rpm
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         # Health check and other exempt paths pass through
         if _is_exempt(request.url.path):
             return await call_next(request)
@@ -110,4 +110,5 @@ def _extract_tenant_id(request: Request) -> str | None:
 def _window_key() -> str:
     """Current 60-second window bucket (unix timestamp // 60)."""
     import time
+
     return str(int(time.time()) // _WINDOW_SECONDS)

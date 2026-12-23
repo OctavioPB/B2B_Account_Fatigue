@@ -4,11 +4,12 @@
 // OPB monogram uses inline styles per BRAND.md spec.
 // Nav links use navLink / navLinkActive inline spread pattern.
 
+import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/auth";
 
-const NAV_LINKS: { href: string; label: string }[] = [
+const NAV_LINKS: { href: Route; label: string }[] = [
   { href: "/dashboard", label: "Portfolio" },
   { href: "/accounts", label: "Accounts" },
   { href: "/settings", label: "Settings" },

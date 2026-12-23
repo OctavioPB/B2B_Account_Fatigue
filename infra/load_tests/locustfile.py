@@ -24,8 +24,7 @@ import random
 
 from locust import HttpUser, between, task
 
-
-_TOKEN   = os.getenv("HARMONI_LOAD_TOKEN", "load-test-jwt-placeholder")
+_TOKEN = os.getenv("HARMONI_LOAD_TOKEN", "load-test-jwt-placeholder")
 _DOMAINS = os.getenv("HARMONI_LOAD_DOMAINS", "acme.com,globex.com,initech.com").split(",")
 _HEADERS = {"Authorization": f"Bearer {_TOKEN}", "Content-Type": "application/json"}
 

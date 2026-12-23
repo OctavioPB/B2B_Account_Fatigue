@@ -31,7 +31,7 @@ class QuarantineQueue:
         repo: Injected repository — swap for in-memory stub in tests.
     """
 
-    def __init__(self, repo: "QuarantineRepository") -> None:
+    def __init__(self, repo: QuarantineRepository) -> None:
         self._repo = repo
 
     async def enqueue_result(

@@ -6,12 +6,12 @@ import pytest
 
 from ingestion.kafka.topics import (
     ALL_TOPICS,
-    DLQ,
     CRM_CONTACT_ACTIVITY,
+    DLQ,
     EMAIL_ENGAGEMENT,
-    WEBINAR_ATTENDANCE,
-    WEB_PAGEVIEW,
     TOPIC_BY_NAME,
+    WEB_PAGEVIEW,
+    WEBINAR_ATTENDANCE,
     get_topic,
 )
 
@@ -79,6 +79,7 @@ def test_confluent_config_includes_retention_ms() -> None:
 @pytest.mark.unit
 def test_infinite_retention_topic_excludes_retention_ms_key() -> None:
     from ingestion.kafka.topics import TopicConfig
+
     infinite = TopicConfig(
         name="harmoni.test",
         partitions=1,

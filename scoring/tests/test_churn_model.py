@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
@@ -21,15 +22,16 @@ from scoring.models import AccountFeatureVector, ChurnPrediction, ChurnRiskLevel
 def trained_predictor() -> ChurnPredictor:
     X, y = generate_synthetic_churn_data(n_samples=500, random_state=0)
     from sklearn.model_selection import train_test_split
+
     X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
     return ChurnPredictor.from_training_run(X_train, y_train)
 
 
 def _make_fv(**kwargs) -> AccountFeatureVector:
-    defaults = {
+    defaults: dict[str, Any] = {
         "account_id": "test-acct",
         "account_domain": "example.com",
-        "as_of": datetime(2024, 6, 1, tzinfo=timezone.utc),
+        "as_of": datetime(2024, 6, 1, tzinfo=UTC),
     }
     defaults.update(kwargs)
     return AccountFeatureVector(**defaults)
@@ -41,16 +43,19 @@ def _make_fv(**kwargs) -> AccountFeatureVector:
 
 
 class TestClassifyRisk:
-    @pytest.mark.parametrize("prob,expected", [
-        (0.00, ChurnRiskLevel.LOW),
-        (0.19, ChurnRiskLevel.LOW),
-        (0.20, ChurnRiskLevel.MEDIUM),
-        (0.49, ChurnRiskLevel.MEDIUM),
-        (0.50, ChurnRiskLevel.HIGH),
-        (0.74, ChurnRiskLevel.HIGH),
-        (0.75, ChurnRiskLevel.CRITICAL),
-        (1.00, ChurnRiskLevel.CRITICAL),
-    ])
+    @pytest.mark.parametrize(
+        "prob,expected",
+        [
+            (0.00, ChurnRiskLevel.LOW),
+            (0.19, ChurnRiskLevel.LOW),
+            (0.20, ChurnRiskLevel.MEDIUM),
+            (0.49, ChurnRiskLevel.MEDIUM),
+            (0.50, ChurnRiskLevel.HIGH),
+            (0.74, ChurnRiskLevel.HIGH),
+            (0.75, ChurnRiskLevel.CRITICAL),
+            (1.00, ChurnRiskLevel.CRITICAL),
+        ],
+    )
     def test_risk_tier(self, prob, expected):
         assert _classify_risk(prob) == expected
 
@@ -179,7 +184,7 @@ class TestPredictBatch:
         ]
         batch = trained_predictor.predict_batch(fvs)
         singles = [trained_predictor.predict(fv) for fv in fvs]
-        for br, sr in zip(batch, singles):
+        for br, sr in zip(batch, singles, strict=True):
             assert br.churn_probability == pytest.approx(sr.churn_probability, abs=0.001)
 
     def test_batch_preserves_order(self, trained_predictor):

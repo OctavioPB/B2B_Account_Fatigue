@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
 from orchestrator.actions.dispatcher import (
     ActionDispatcher,
     CompositeDispatcher,
-    DispatchResult,
     HubSpotDispatcher,
     SalesloftDispatcher,
     SlackDispatcher,
 )
-from orchestrator.models import ActionType, DispatchResult as ModelDispatchResult, NextBestAction
+from orchestrator.models import ActionType, DispatchResult, NextBestAction
 
-_NOW = datetime(2024, 7, 1, tzinfo=timezone.utc)
+_NOW = datetime(2024, 7, 1, tzinfo=UTC)
 
 
 # ---------------------------------------------------------------------------
@@ -25,16 +25,16 @@ _NOW = datetime(2024, 7, 1, tzinfo=timezone.utc)
 
 
 def _make_action(action_type: ActionType = ActionType.NURTURE, **kwargs) -> NextBestAction:
-    defaults = dict(
-        account_id="test-account-uuid",
-        account_domain="acme.com",
-        action_type=action_type,
-        rationale="Unit test action",
-        fatigue_score=30.0,
-        intent_score=55.0,
-        churn_probability=0.15,
-        created_at=_NOW,
-    )
+    defaults: dict[str, Any] = {
+        "account_id": "test-account-uuid",
+        "account_domain": "acme.com",
+        "action_type": action_type,
+        "rationale": "Unit test action",
+        "fatigue_score": 30.0,
+        "intent_score": 55.0,
+        "churn_probability": 0.15,
+        "created_at": _NOW,
+    }
     defaults.update(kwargs)
     return NextBestAction(**defaults)
 
@@ -117,14 +117,17 @@ class TestSalesloftDispatcher:
         assert result.external_id is None
         assert "skipped" in result.message.lower() or "cooldown" in result.message.lower()
 
-    @pytest.mark.parametrize("action_type", [
-        ActionType.DEAL_REVIEW,
-        ActionType.EXEC_ESCALATION,
-        ActionType.PRICING_TRIGGER,
-        ActionType.ACCELERATE,
-        ActionType.RE_ENGAGE,
-        ActionType.NURTURE,
-    ])
+    @pytest.mark.parametrize(
+        "action_type",
+        [
+            ActionType.DEAL_REVIEW,
+            ActionType.EXEC_ESCALATION,
+            ActionType.PRICING_TRIGGER,
+            ActionType.ACCELERATE,
+            ActionType.RE_ENGAGE,
+            ActionType.NURTURE,
+        ],
+    )
     def test_non_cooldown_returns_enrollment_id(self, action_type):
         result = self.d.dispatch(_make_action(action_type))
         assert result.success is True
@@ -147,6 +150,10 @@ class TestSalesloftDispatcher:
 class TestSlackDispatcher:
     def setup_method(self):
         self.d = SlackDispatcher()
+
+    def test_dispatch_with_unknown_scores(self):
+        action = _make_action(fatigue_score=None, intent_score=None, churn_probability=None)
+        assert self.d.dispatch(action).success is True
 
     def test_platform_name(self):
         assert self.d.platform_name == "slack"
@@ -176,11 +183,13 @@ class TestSlackDispatcher:
 
 class TestCompositeDispatcher:
     def setup_method(self):
-        self.composite = CompositeDispatcher([
-            HubSpotDispatcher(),
-            SalesloftDispatcher(),
-            SlackDispatcher(),
-        ])
+        self.composite = CompositeDispatcher(
+            [
+                HubSpotDispatcher(),
+                SalesloftDispatcher(),
+                SlackDispatcher(),
+            ]
+        )
 
     def test_dispatch_all_returns_three_results(self):
         results = self.composite.dispatch_all(_make_action())
@@ -200,19 +209,23 @@ class TestCompositeDispatcher:
             @property
             def platform_name(self):
                 return "failing"
+
             def dispatch(self, action):
                 raise RuntimeError("Simulated failure")
+
             def cancel(self, action_id):
                 return False
 
-        composite = CompositeDispatcher([
-            FailingDispatcher(),
-            SlackDispatcher(),
-        ])
+        composite = CompositeDispatcher(
+            [
+                FailingDispatcher(),
+                SlackDispatcher(),
+            ]
+        )
         results = composite.dispatch_all(_make_action())
         assert len(results) == 2
         failing_result = next(r for r in results if r.platform == "failing")
-        slack_result   = next(r for r in results if r.platform == "slack")
+        slack_result = next(r for r in results if r.platform == "slack")
         assert failing_result.success is False
         assert slack_result.success is True
 
@@ -229,9 +242,9 @@ class TestCompositeDispatcher:
         results = self.composite.dispatch_all(_make_action(ActionType.COOLDOWN))
         assert len(results) == 3
         # HubSpot creates a task, Salesloft skips, Slack posts
-        hs     = next(r for r in results if r.platform == "hubspot")
-        sl     = next(r for r in results if r.platform == "salesloft")
-        slack  = next(r for r in results if r.platform == "slack")
+        hs = next(r for r in results if r.platform == "hubspot")
+        sl = next(r for r in results if r.platform == "salesloft")
+        slack = next(r for r in results if r.platform == "slack")
         assert hs.success and sl.success and slack.success
         assert sl.external_id is None  # Salesloft skips COOLDOWN
         assert hs.external_id is not None

@@ -19,7 +19,7 @@ import json
 import logging
 import struct
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import fastavro
 import fastavro.schema
@@ -32,13 +32,20 @@ _SCHEMAS_DIR = Path(__file__).parent.parent / "schemas"
 
 # subject → schema file stem mapping (TopicNameStrategy)
 _SUBJECT_TO_FILE: dict[str, str] = {
-    "harmoni.dlq-value":                   "dlq_envelope",
-    "harmoni.web.pageview-value":           "web_pageview",
-    "harmoni.email.engagement-value":       "email_engagement",
-    "harmoni.crm.contact_activity-value":   "crm_contact_activity",
-    "harmoni.webinar.attendance-value":     "webinar_attendance",
-    "harmoni.intent_signal-value":          "intent_signal",
+    "harmoni.dlq-value": "dlq_envelope",
+    "harmoni.web.pageview-value": "web_pageview",
+    "harmoni.email.engagement-value": "email_engagement",
+    "harmoni.crm.contact_activity-value": "crm_contact_activity",
+    "harmoni.webinar.attendance-value": "webinar_attendance",
+    "harmoni.intent_signal-value": "intent_signal",
 }
+
+
+def _parse_registry_schema(schema: Schema | None) -> Any:
+    """Parse a schema returned by the registry."""
+    if schema is None or schema.schema_str is None:
+        raise ValueError("Schema Registry returned an empty schema")
+    return fastavro.schema.parse_schema(json.loads(schema.schema_str))
 
 
 class SchemaRegistryManager:
@@ -73,7 +80,7 @@ class SchemaRegistryManager:
         dlq_subject = "harmoni.dlq-value"
         results[dlq_subject] = self._register_subject(dlq_subject, schemas_dir)
 
-        for subject, stem in _SUBJECT_TO_FILE.items():
+        for subject in _SUBJECT_TO_FILE:
             if subject == dlq_subject:
                 continue
             results[subject] = self._register_subject(subject, schemas_dir)
@@ -103,16 +110,16 @@ class SchemaRegistryManager:
             return self._cache[subject]
 
         registered = self._client.get_latest_version(subject)
-        parsed = fastavro.schema.parse_schema(
-            json.loads(registered.schema.schema_str)
-        )
-        self._cache[subject] = (parsed, registered.schema_id)
+        schema_id = registered.schema_id
+        if schema_id is None:
+            raise ValueError(f"Schema Registry returned no schema id for {subject!r}")
+        parsed = _parse_registry_schema(registered.schema)
+        self._cache[subject] = (parsed, schema_id)
         return self._cache[subject]
 
     def _load_by_id(self, schema_id: int) -> Any:
         """Load and parse schema by numeric ID (used during deserialization)."""
-        schema_obj = self._client.get_schema(schema_id)
-        return fastavro.schema.parse_schema(json.loads(schema_obj.schema_str))
+        return _parse_registry_schema(self._client.get_schema(schema_id))
 
     # ------------------------------------------------------------------
     # Serialization / deserialization
@@ -146,13 +153,12 @@ class SchemaRegistryManager:
             ValueError: If magic byte is invalid.
         """
         if not data or data[0:1] != _MAGIC_BYTE:
-            raise ValueError(
-                f"Invalid Confluent magic byte: {data[0:1]!r}. Expected 0x00."
-            )
+            raise ValueError(f"Invalid Confluent magic byte: {data[0:1]!r}. Expected 0x00.")
         schema_id = struct.unpack(">I", data[1:5])[0]
         schema = self._load_by_id(schema_id)
         buf = io.BytesIO(data[5:])
-        return fastavro.schemaless_reader(buf, schema)  # type: ignore[return-value]
+        # Every harmoni schema is a record, which fastavro reads as a dict
+        return cast("dict[str, Any]", fastavro.schemaless_reader(buf, schema))
 
     # ------------------------------------------------------------------
     # Helpers
@@ -165,4 +171,5 @@ class SchemaRegistryManager:
     def load_schema_file(self, stem: str, schemas_dir: Path = _SCHEMAS_DIR) -> dict[str, Any]:
         """Return the parsed schema dict for a given file stem (no registry call)."""
         path = schemas_dir / f"{stem}.avsc"
-        return fastavro.schema.parse_schema(json.loads(path.read_text(encoding="utf-8")))
+        schema = fastavro.schema.parse_schema(json.loads(path.read_text(encoding="utf-8")))
+        return cast("dict[str, Any]", schema)

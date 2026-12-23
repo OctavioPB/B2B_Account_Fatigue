@@ -1,7 +1,6 @@
 // Typed API functions for account data — always imported from here, never raw fetch.
 
 import {
-  Account,
   AccountFatigueScore,
   AccountListResponse,
   AccountSummary,

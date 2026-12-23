@@ -8,14 +8,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 import jwt
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from api.config import Settings, get_settings
-from api.exceptions import TenantNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +32,7 @@ class TenantContext:
     rate_limit_rpm: int
 
 
-def _decode_token(token: str, settings: Settings) -> dict:
+def _decode_token(token: str, settings: Settings) -> dict[str, Any]:
     """Decode and validate a JWT; raises HTTPException on any failure."""
     try:
         payload = jwt.decode(
@@ -42,18 +41,18 @@ def _decode_token(token: str, settings: Settings) -> dict:
             algorithms=[settings.jwt_algorithm],
         )
         return payload
-    except jwt.ExpiredSignatureError:
+    except jwt.ExpiredSignatureError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token has expired",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from exc
     except jwt.InvalidTokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Invalid token: {exc}",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from exc
 
 
 async def get_current_tenant(

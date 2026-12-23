@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from api.exceptions import AccountNotFoundError, InvalidDomainError
+from api.exceptions import InvalidDomainError
 from api.middleware.auth import TenantContext, get_current_tenant
 from api.models.schemas import (
     AccountListResponse,
@@ -31,6 +31,7 @@ from api.models.schemas import (
     SignalIngestRequest,
     SignalIngestResponse,
 )
+from identity.resolver import is_valid_domain
 
 logger = logging.getLogger(__name__)
 
@@ -38,13 +39,13 @@ router = APIRouter(prefix="/v1/accounts", tags=["accounts"])
 
 _Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
 
-_NOW = datetime(2024, 7, 1, tzinfo=timezone.utc)  # stub timestamp
+_NOW = datetime(2024, 7, 1, tzinfo=UTC)  # stub timestamp
 
 
 def _normalize_domain(raw: str) -> str:
-    """Lowercase and strip the domain; raises InvalidDomainError if empty."""
+    """Lowercase and strip the domain; raises InvalidDomainError if it is not a domain."""
     domain = raw.strip().lower()
-    if not domain or "." not in domain:
+    if not is_valid_domain(domain):
         raise InvalidDomainError(f"Invalid domain: {raw!r}")
     return domain
 
@@ -52,6 +53,7 @@ def _normalize_domain(raw: str) -> str:
 # ---------------------------------------------------------------------------
 # Stub data helpers (replaced by real DB queries in production)
 # ---------------------------------------------------------------------------
+
 
 def _stub_account(domain: str, tenant: TenantContext) -> AccountProfileResponse:
     return AccountProfileResponse(
@@ -144,7 +146,9 @@ async def get_account(domain: str, tenant: _Tenant) -> AccountSummaryResponse:
     try:
         norm = _normalize_domain(domain)
     except InvalidDomainError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
     return AccountSummaryResponse(
         account=_stub_account(norm, tenant),
@@ -161,7 +165,9 @@ async def get_fatigue(domain: str, tenant: _Tenant) -> FatigueScoreResponse:
     try:
         norm = _normalize_domain(domain)
     except InvalidDomainError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
     return _stub_fatigue(norm)
 
@@ -172,7 +178,9 @@ async def get_intent(domain: str, tenant: _Tenant) -> IntentScoreResponse:
     try:
         norm = _normalize_domain(domain)
     except InvalidDomainError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
     return _stub_intent(norm)
 
@@ -183,7 +191,9 @@ async def get_nba(domain: str, tenant: _Tenant) -> NBAResponse:
     try:
         norm = _normalize_domain(domain)
     except InvalidDomainError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
     return _stub_nba(norm, tenant)
 
@@ -202,7 +212,9 @@ async def ingest_signal(
     try:
         norm = _normalize_domain(domain)
     except InvalidDomainError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
 
     signal_id = uuid.uuid4()
     logger.info(

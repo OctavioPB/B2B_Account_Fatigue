@@ -23,7 +23,7 @@ import random
 import statistics
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from confluent_kafka import Producer
 from faker import Faker
@@ -39,14 +39,26 @@ TOPICS = [
 
 SIGNAL_TYPES_BY_TOPIC: dict[str, list[str]] = {
     "harmoni.web.pageview": ["page_view", "pricing_page_view", "video_view"],
-    "harmoni.email.engagement": ["email_open", "email_click", "email_reply", "unsubscribe", "bounce"],
+    "harmoni.email.engagement": [
+        "email_open",
+        "email_click",
+        "email_reply",
+        "unsubscribe",
+        "bounce",
+    ],
     "harmoni.crm.contact_activity": ["crm_note"],
     "harmoni.webinar.attendance": ["webinar_attend"],
 }
 
 SAMPLE_DOMAINS = [
-    "acme.com", "globex.com", "initech.com", "umbrella.io",
-    "stark.io", "wayne.co", "oscorp.com", "massive.io",
+    "acme.com",
+    "globex.com",
+    "initech.com",
+    "umbrella.io",
+    "stark.io",
+    "wayne.co",
+    "oscorp.com",
+    "massive.io",
 ]
 
 
@@ -60,7 +72,7 @@ def _make_event(topic: str) -> dict:
         "member_email": fake.email().split("@")[0] + f"@{domain}",
         "signal_type": signal_type,
         "channel": topic.split(".")[1],
-        "occurred_at": datetime.now(tz=timezone.utc).isoformat(),
+        "occurred_at": datetime.now(tz=UTC).isoformat(),
         "metadata": {},
     }
 
@@ -78,9 +90,9 @@ def run_load_test(
     producer = Producer(
         {
             "bootstrap.servers": bootstrap_servers,
-            "acks": "all",              # wait for all ISR acknowledgements
-            "linger.ms": 5,            # small batching window
-            "batch.size": 65536,       # 64KB batches
+            "acks": "all",  # wait for all ISR acknowledgements
+            "linger.ms": 5,  # small batching window
+            "batch.size": 65536,  # 64KB batches
             "compression.type": "lz4",
             "retries": 5,
             "retry.backoff.ms": 100,
@@ -148,7 +160,9 @@ def run_load_test(
         "total_errors": errors,
         "duration_seconds": round(total_elapsed, 1),
         "p50_produce_ms": round(statistics.median(latencies_ms), 3) if latencies_ms else None,
-        "p99_produce_ms": round(statistics.quantiles(latencies_ms, n=100)[98], 3) if len(latencies_ms) >= 100 else None,
+        "p99_produce_ms": round(statistics.quantiles(latencies_ms, n=100)[98], 3)
+        if len(latencies_ms) >= 100
+        else None,
         "pass": errors == 0 and actual_rate >= events_per_minute * 0.99,
     }
 

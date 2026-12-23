@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [master]
   pull_request:
-    branches: [main, develop]
+    branches: [master]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -35,7 +35,7 @@ jobs:
           version: "latest"
 
       - name: Install dev dependencies
-        run: uv pip install --system -e ".[dev]"
+        run: uv pip install --system -e ".[dev,api,ingestion,scoring]"
 
       - name: Run ruff (lint)
         run: ruff check .
@@ -67,12 +67,12 @@ jobs:
           version: "latest"
 
       - name: Install dependencies
-        run: uv pip install --system -e ".[dev]"
+        run: uv pip install --system -e ".[dev,api,ingestion,scoring]"
 
       - name: Run unit tests
         run: |
           pytest -m "not integration and not smoke" \
-            --cov=. \
+            --cov \
             --cov-report=xml \
             --cov-report=term-missing \
             -v
@@ -137,7 +137,8 @@ jobs:
         env:
           DATABASE_URL: postgresql://harmoni:harmoni@localhost:5432/harmoni
           REDIS_URL: redis://localhost:6379/0
-        run: pytest -m "smoke" -v
+        # Only the services started above; the others need the full compose stack
+        run: pytest tests/smoke -m smoke -k "postgres or redis" -v
 
   # ---------------------------------------------------------------------------
   # Dashboard: type-check + build

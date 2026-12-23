@@ -6,8 +6,7 @@ Run: pytest identity/tests/ -v
 from __future__ import annotations
 
 import uuid
-from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -15,7 +14,6 @@ from identity.models import (
     Account,
     CRMAccountXRef,
     DomainAlias,
-    FirmographicData,
     IPResolutionData,
     ResolutionInput,
 )
@@ -30,7 +28,6 @@ from identity.resolver import (
     is_valid_domain,
     normalize_domain,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers — minimal repo stubs
@@ -224,9 +221,9 @@ class TestExtractDomainFromEmail:
         [
             ("cfo@acme.com", "acme.com"),
             ("user@GLOBEX.COM", "globex.com"),
-            ("user@gmail.com", None),          # free email
-            ("user@notadomain", None),          # invalid
-            ("someone@proton.me", None),        # free email
+            ("user@gmail.com", None),  # free email
+            ("user@notadomain", None),  # invalid
+            ("someone@proton.me", None),  # free email
         ],
     )
     def test_extract(self, email: str, expected: str | None) -> None:
@@ -240,22 +237,30 @@ class TestExtractDomainFromEmail:
 
 class TestResolutionResult:
     def test_high_is_actionable(self) -> None:
-        r = ResolutionResult(domain="a.com", account_id=None, confidence=ResolutionConfidence.HIGH, strategy="s")
+        r = ResolutionResult(
+            domain="a.com", account_id=None, confidence=ResolutionConfidence.HIGH, strategy="s"
+        )
         assert r.is_actionable() is True
         assert r.needs_quarantine() is False
 
     def test_medium_is_actionable(self) -> None:
-        r = ResolutionResult(domain="a.com", account_id=None, confidence=ResolutionConfidence.MEDIUM, strategy="s")
+        r = ResolutionResult(
+            domain="a.com", account_id=None, confidence=ResolutionConfidence.MEDIUM, strategy="s"
+        )
         assert r.is_actionable() is True
         assert r.needs_quarantine() is False
 
     def test_low_needs_quarantine(self) -> None:
-        r = ResolutionResult(domain=None, account_id=None, confidence=ResolutionConfidence.LOW, strategy="s")
+        r = ResolutionResult(
+            domain=None, account_id=None, confidence=ResolutionConfidence.LOW, strategy="s"
+        )
         assert r.is_actionable() is False
         assert r.needs_quarantine() is True
 
     def test_unresolvable_needs_quarantine(self) -> None:
-        r = ResolutionResult(domain=None, account_id=None, confidence=ResolutionConfidence.UNRESOLVABLE, strategy="s")
+        r = ResolutionResult(
+            domain=None, account_id=None, confidence=ResolutionConfidence.UNRESOLVABLE, strategy="s"
+        )
         assert r.is_actionable() is False
         assert r.needs_quarantine() is True
 
@@ -440,7 +445,9 @@ class TestAsyncResolverCRMXRef:
 class TestAsyncResolverIPEnrichment:
     @pytest.mark.asyncio
     async def test_high_confidence_ip_is_medium(self) -> None:
-        ip_data = IPResolutionData(ip_address="1.2.3.4", domain="acme.com", confidence=0.90, source="stub")
+        ip_data = IPResolutionData(
+            ip_address="1.2.3.4", domain="acme.com", confidence=0.90, source="stub"
+        )
         ip_enricher = _make_ip_enricher({"1.2.3.4": ip_data})
         repo = _make_account_repo()
         resolver = AsyncAccountResolver(account_repo=repo, ip_enricher=ip_enricher)
@@ -453,7 +460,9 @@ class TestAsyncResolverIPEnrichment:
 
     @pytest.mark.asyncio
     async def test_low_confidence_ip_is_low(self) -> None:
-        ip_data = IPResolutionData(ip_address="5.6.7.8", domain="maybe.com", confidence=0.50, source="stub")
+        ip_data = IPResolutionData(
+            ip_address="5.6.7.8", domain="maybe.com", confidence=0.50, source="stub"
+        )
         ip_enricher = _make_ip_enricher({"5.6.7.8": ip_data})
         repo = _make_account_repo()
         resolver = AsyncAccountResolver(account_repo=repo, ip_enricher=ip_enricher)
@@ -465,7 +474,9 @@ class TestAsyncResolverIPEnrichment:
 
     @pytest.mark.asyncio
     async def test_ip_at_medium_threshold_is_medium(self) -> None:
-        ip_data = IPResolutionData(ip_address="9.9.9.9", domain="threshold.com", confidence=0.70, source="stub")
+        ip_data = IPResolutionData(
+            ip_address="9.9.9.9", domain="threshold.com", confidence=0.70, source="stub"
+        )
         ip_enricher = _make_ip_enricher({"9.9.9.9": ip_data})
         repo = _make_account_repo()
         resolver = AsyncAccountResolver(account_repo=repo, ip_enricher=ip_enricher)
@@ -476,7 +487,9 @@ class TestAsyncResolverIPEnrichment:
 
     @pytest.mark.asyncio
     async def test_ip_with_alias_resolves_to_canonical(self) -> None:
-        ip_data = IPResolutionData(ip_address="2.2.2.2", domain="old-brand.com", confidence=0.85, source="stub")
+        ip_data = IPResolutionData(
+            ip_address="2.2.2.2", domain="old-brand.com", confidence=0.85, source="stub"
+        )
         ip_enricher = _make_ip_enricher({"2.2.2.2": ip_data})
         alias = _make_alias("old-brand.com", "newbrand.com")
         repo = _make_account_repo(alias_map={"old-brand.com": alias})
@@ -508,7 +521,9 @@ class TestAsyncResolverIPEnrichment:
     @pytest.mark.asyncio
     async def test_ip_with_free_email_domain_skipped(self) -> None:
         # IP result that resolves to a free-email domain should not be accepted
-        ip_data = IPResolutionData(ip_address="3.3.3.3", domain="gmail.com", confidence=0.95, source="stub")
+        ip_data = IPResolutionData(
+            ip_address="3.3.3.3", domain="gmail.com", confidence=0.95, source="stub"
+        )
         ip_enricher = _make_ip_enricher({"3.3.3.3": ip_data})
         repo = _make_account_repo()
         resolver = AsyncAccountResolver(account_repo=repo, ip_enricher=ip_enricher)
@@ -561,9 +576,7 @@ class TestAsyncResolverWaterfallPriority:
     async def test_all_strategies_exhausted_returns_unresolvable(self) -> None:
         repo = _make_account_repo()
         resolver = AsyncAccountResolver(account_repo=repo)
-        result = await resolver.resolve(
-            ResolutionInput(source_event_id="wf3", source_topic="t")
-        )
+        result = await resolver.resolve(ResolutionInput(source_event_id="wf3", source_topic="t"))
         assert result.confidence == ResolutionConfidence.UNRESOLVABLE
         assert result.strategy == "exhausted"
 
@@ -580,6 +593,7 @@ class TestCommitteeMemberResolver:
 
     def test_infer_seniority_ceo(self, resolver: CommitteeMemberResolver) -> None:
         from identity.models import SeniorityLevel
+
         assert resolver.infer_seniority("CEO") == SeniorityLevel.C_SUITE
 
     def test_compute_role_weight_c_suite(self, resolver: CommitteeMemberResolver) -> None:

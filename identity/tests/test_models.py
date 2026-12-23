@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from identity.models import (
     ROLE_WEIGHTS,
     AliasType,
-    ArrBand,
     CommitteeMember,
     DomainAlias,
     FirmographicData,
@@ -18,7 +17,6 @@ from identity.models import (
     SeniorityLevel,
     infer_seniority,
 )
-
 
 # ---------------------------------------------------------------------------
 # infer_seniority
@@ -39,6 +37,9 @@ class TestInferSeniority:
             ("CISO", SeniorityLevel.C_SUITE),
             ("VP of Sales", SeniorityLevel.VP),
             ("Vice President, Marketing", SeniorityLevel.VP),
+            ("Vice-President of Sales", SeniorityLevel.VP),
+            ("Senior Vice President", SeniorityLevel.VP),
+            ("President & Founder", SeniorityLevel.C_SUITE),
             ("SVP Revenue Operations", SeniorityLevel.VP),
             ("EVP Engineering", SeniorityLevel.VP),
             ("Director of Product", SeniorityLevel.DIRECTOR),
@@ -108,7 +109,7 @@ class TestDomainAliasIsActive:
         effective_from: datetime | None = None,
         effective_to: datetime | None = None,
     ) -> DomainAlias:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         return DomainAlias(
             id="test-id",
             alias_domain="old.com",
@@ -123,16 +124,16 @@ class TestDomainAliasIsActive:
         assert alias.is_active is True
 
     def test_active_when_effective_to_in_future(self) -> None:
-        alias = self._make_alias(effective_to=datetime.now(timezone.utc) + timedelta(days=30))
+        alias = self._make_alias(effective_to=datetime.now(UTC) + timedelta(days=30))
         assert alias.is_active is True
 
     def test_inactive_when_effective_to_in_past(self) -> None:
-        alias = self._make_alias(effective_to=datetime.now(timezone.utc) - timedelta(hours=1))
+        alias = self._make_alias(effective_to=datetime.now(UTC) - timedelta(hours=1))
         assert alias.is_active is False
 
     def test_inactive_when_effective_from_in_future(self) -> None:
         alias = self._make_alias(
-            effective_from=datetime.now(timezone.utc) + timedelta(days=1),
+            effective_from=datetime.now(UTC) + timedelta(days=1),
             effective_to=None,
         )
         assert alias.is_active is False

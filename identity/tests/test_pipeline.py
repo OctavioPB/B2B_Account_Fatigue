@@ -10,11 +10,9 @@ All tests use in-memory mock repositories — no database required.
 
 from __future__ import annotations
 
-import asyncio
 import statistics
 import uuid
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -26,13 +24,11 @@ from identity.models import (
     FirmographicData,
     IPResolutionData,
     ResolutionInput,
-    SeniorityLevel,
 )
-from identity.pipeline import EnrichedEvent, ResolutionPipeline
+from identity.pipeline import ResolutionPipeline
 from identity.quarantine import QuarantineQueue
 from identity.resolver import AsyncAccountResolver, ResolutionConfidence
 from identity.tests.fixtures.synthetic_events import make_synthetic_dataset
-
 
 # ---------------------------------------------------------------------------
 # In-memory stub repositories
@@ -156,15 +152,17 @@ class InMemoryQuarantineRepo:
         confidence: str,
     ) -> str:
         qid = str(uuid.uuid4())
-        self._entries.append({
-            "id": qid,
-            "event_id": event_id,
-            "source_topic": source_topic,
-            "raw_event": raw_event,
-            "resolution_attempt": resolution_attempt,
-            "confidence": confidence,
-            "status": "PENDING",
-        })
+        self._entries.append(
+            {
+                "id": qid,
+                "event_id": event_id,
+                "source_topic": source_topic,
+                "raw_event": raw_event,
+                "resolution_attempt": resolution_attempt,
+                "confidence": confidence,
+                "status": "PENDING",
+            }
+        )
         return qid
 
     async def list_pending(self, limit: int = 100) -> list[Any]:

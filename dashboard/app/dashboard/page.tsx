@@ -12,8 +12,8 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { Eyebrow } from "@/components/Eyebrow";
 import { FatigueScoreBadge } from "@/components/FatigueScoreBadge";
-import { SkeletonCard, SkeletonRow } from "@/components/SkeletonCard";
-import type { AccountProfile, FatigueSeverity } from "@/lib/types";
+import { SkeletonRow } from "@/components/SkeletonCard";
+import type { FatigueSeverity } from "@/lib/types";
 
 // Mock data for demo when API is not reachable — replaced by live React Query data
 const MOCK_PORTFOLIO = [

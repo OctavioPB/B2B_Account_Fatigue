@@ -22,11 +22,11 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import TYPE_CHECKING, Any
+from typing import Any, ClassVar
 
 import numpy as np
 
-from scoring.models import AccountFeatureVector, ChurnRiskLevel, IntentScore
+from scoring.models import AccountFeatureVector, IntentScore
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,8 @@ class IntentNetworkModel:
         scores = model.predict_batch(feature_vectors)
     """
 
+    MODEL_VERSION: ClassVar[str] = MODEL_VERSION
+
     def __init__(self) -> None:
         self._pipeline: Any = None  # sklearn Pipeline once loaded
 
@@ -60,9 +62,9 @@ class IntentNetworkModel:
     @classmethod
     def from_training_run(
         cls,
-        X: "np.ndarray",
-        y: "np.ndarray",
-    ) -> "IntentNetworkModel":
+        X: np.ndarray,
+        y: np.ndarray,
+    ) -> IntentNetworkModel:
         """Construct and immediately fit a model (used by train.py and tests)."""
         instance = cls()
         instance._fit(X, y)
@@ -123,9 +125,7 @@ class IntentNetworkModel:
             model_version=MODEL_VERSION,
         )
 
-    def predict_batch(
-        self, feature_vectors: list[AccountFeatureVector]
-    ) -> list[IntentScore]:
+    def predict_batch(self, feature_vectors: list[AccountFeatureVector]) -> list[IntentScore]:
         """Predict intent scores for a batch of accounts.
 
         Args:
@@ -148,27 +148,32 @@ class IntentNetworkModel:
                 signal_breakdown=_build_intent_breakdown(fv, float(prob)),
                 model_version=MODEL_VERSION,
             )
-            for fv, prob in zip(feature_vectors, probs)
+            for fv, prob in zip(feature_vectors, probs, strict=True)
         ]
 
     # ------------------------------------------------------------------
     # Training (internal)
     # ------------------------------------------------------------------
 
-    def _fit(self, X: "np.ndarray", y: "np.ndarray") -> None:
+    def _fit(self, X: np.ndarray, y: np.ndarray) -> None:
         from sklearn.linear_model import LogisticRegression
         from sklearn.pipeline import Pipeline
         from sklearn.preprocessing import StandardScaler
 
-        self._pipeline = Pipeline([
-            ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(
-                max_iter=1000,
-                class_weight="balanced",
-                random_state=42,
-                C=1.0,
-            )),
-        ])
+        self._pipeline = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                (
+                    "clf",
+                    LogisticRegression(
+                        max_iter=1000,
+                        class_weight="balanced",
+                        random_state=42,
+                        C=1.0,
+                    ),
+                ),
+            ]
+        )
         self._pipeline.fit(X, y)
 
     def _require_fitted(self) -> None:
@@ -205,9 +210,7 @@ def _compute_confidence(fv: AccountFeatureVector) -> float:
     return round(min(1.0, max(0.0, confidence)), 3)
 
 
-def _build_intent_breakdown(
-    fv: AccountFeatureVector, raw_prob: float
-) -> dict[str, Any]:
+def _build_intent_breakdown(fv: AccountFeatureVector, raw_prob: float) -> dict[str, Any]:
     return {
         "raw_probability": round(raw_prob, 4),
         "total_signals_7d": fv.total_signals_7d,
