@@ -1,6 +1,6 @@
 // Webhooks and the CRM connection.
 
-import type { CrmConnection, WebhookCreated, WebhookDelivery, WebhookResponse } from "@/lib/types";
+import type { CrmConnection, Setup, WebhookCreated, WebhookDelivery, WebhookResponse } from "@/lib/types";
 import { api } from "./index";
 
 export const fetchWebhooks = (token: string) => api.get<WebhookResponse[]>("/webhooks", token);
@@ -24,3 +24,5 @@ export const finishConnection = (body: { code: string; state: string }, token: s
   api.post<void>("/connections/hubspot", body, token);
 
 export const disconnect = (token: string) => api.delete("/connections/hubspot", token);
+
+export const fetchSetup = (token: string) => api.get<Setup>("/setup", token);

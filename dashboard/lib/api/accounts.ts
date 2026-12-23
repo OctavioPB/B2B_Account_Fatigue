@@ -5,6 +5,7 @@ import type {
   AccountSummary,
   ActionEvent,
   Benchmark,
+  CommitteeMapData,
   CommitteeRole,
   GapReport,
   PlannedContact,
@@ -38,6 +39,9 @@ export async function fetchTimeline(domain: string, token: string): Promise<Time
 export async function fetchCommittee(domain: string, token: string): Promise<CommitteeRole[]> {
   return api.get<CommitteeRole[]>(`/accounts/${encodeURIComponent(domain)}/committee`, token);
 }
+
+export const fetchCommitteeMap = (domain: string, token: string) =>
+  api.get<CommitteeMapData>(`/accounts/${encodeURIComponent(domain)}/committee-map`, token);
 
 /** Null when there are too few similar accounts. */
 export const fetchBenchmark = (domain: string, token: string) =>

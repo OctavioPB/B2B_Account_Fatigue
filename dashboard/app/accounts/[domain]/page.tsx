@@ -8,6 +8,7 @@ import { ActionResponsePanel } from "@/components/ActionResponsePanel";
 import { AgentWork } from "@/components/AgentWork";
 import { bandLabel } from "@/components/AccountTable";
 import { CommitteeHeatmap } from "@/components/CommitteeHeatmap";
+import { CommitteeMap } from "@/components/CommitteeMap";
 import { EvidenceLine } from "@/components/EvidenceLine";
 import { FatigueScoreBadge } from "@/components/FatigueScoreBadge";
 import { NBAActionCard } from "@/components/NBAActionCard";
@@ -150,6 +151,7 @@ export default function AccountDetailPage() {
         </Section>
       )}
 
+      <CommitteeMap domain={domain} />
       <Section eyebrow="Buying committee" title="Engagement by" accent="role" description="Events per person and channel in the last 30 days.">
         {committee.error ? (
           <LoadError what="The committee" error={committee.error} onRetry={committee.refetch} />

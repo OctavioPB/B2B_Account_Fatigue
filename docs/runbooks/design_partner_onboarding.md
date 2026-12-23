@@ -56,6 +56,10 @@ python scripts/issue_jwt.py --tenant acme-corp --role seller --days 30
 
 ---
 
+From here, the page **Setup** shows the partner which steps are done and what needs attention. The portfolio links to it until everything is done. The state comes from the data.
+
+---
+
 ## Step 3 — Load target accounts (optional)
 
 CSV columns: `domain` (required), `display_name`, `industry`, `arr_band`, `employee_count`.
