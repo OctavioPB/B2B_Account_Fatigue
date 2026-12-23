@@ -19,6 +19,7 @@ from scoring.models import (
     FatigueSeverity,
     IntentScore,
 )
+from scoring.playbook import load_playbook
 from storage.tenancy import TenantDatabase
 
 logger = logging.getLogger(__name__)
@@ -42,13 +43,15 @@ async def run_nba(
         The new actions. Accounts that keep their current action are not included.
     """
     as_of = as_of or datetime.now(UTC)
-    rules = NBAOrchestrator()
-    cooldowns = ActionCooldownEngine(redis_client, namespace=db.tenant.schema_name)
-
     async with db.transaction() as conn:
+        current = await load_playbook(conn)
+        rules = NBAOrchestrator(current)
+        cooldowns = ActionCooldownEngine(
+            redis_client, db.tenant.schema_name, current.playbook.pause_seconds
+        )
         accounts = await fetch_active_accounts(conn)
         await restore_pauses(conn, cooldowns, as_of)
-        fatigue, intent, churn = await _latest_scores(conn, accounts, as_of)
+        fatigue, intent, churn = await latest_scores(conn, accounts, as_of)
         decisions = [
             rules.decide(
                 a.account_id,
@@ -95,9 +98,10 @@ async def run_nba(
     return [NextBestAction.from_dict(s) for s in selected]
 
 
-async def _latest_scores(
+async def latest_scores(
     conn: Any, accounts: list[AccountRow], as_of: datetime
 ) -> tuple[dict[str, AccountFatigueScore], dict[str, IntentScore], dict[str, ChurnPrediction]]:
+    """Return the scores of each account that are recent enough to decide on."""
     ids = [a.account_id for a in accounts]
     oldest = as_of - MAX_SCORE_AGE
     fatigue = {

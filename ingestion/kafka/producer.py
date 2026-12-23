@@ -63,7 +63,7 @@ class HarmoniProducer:
         value: dict[str, Any],
         account_domain: str,
     ) -> None:
-        """Produce a schema-validated Avro message keyed by account_domain.
+        """Produce a schema-validated Avro message keyed by tenant and account.
 
         On serialization failure the original dict is routed to the DLQ with
         a SERIALIZATION or SCHEMA_VALIDATION failure stage.
@@ -71,8 +71,11 @@ class HarmoniProducer:
         Args:
             topic:          Target TopicConfig (from ingestion.kafka.topics).
             value:          Message payload matching the topic's Avro schema.
-            account_domain: Normalized account domain used as the Kafka message key.
+            account_domain: Normalized account domain. With the tenant it forms the
+                            message key, so the events of an account stay in order.
         """
+        tenant_id = value.get("tenant_id")
+        key = (f"{tenant_id}:{account_domain}" if tenant_id else account_domain).encode()
         try:
             serialized = self._schema.serialize(topic.schema_subject, value)
         except Exception as exc:  # noqa: BLE001
@@ -87,7 +90,7 @@ class HarmoniProducer:
             )
             self.send_to_dlq(
                 source_topic=topic.name,
-                original_key=account_domain.encode("utf-8"),
+                original_key=key,
                 original_value=_safe_json_bytes(value),
                 error=exc,
                 failure_stage=stage,
@@ -96,7 +99,7 @@ class HarmoniProducer:
 
         self._producer.produce(
             topic=topic.name,
-            key=account_domain.encode("utf-8"),
+            key=key,
             value=serialized,
             on_delivery=self._delivery_callback,
         )

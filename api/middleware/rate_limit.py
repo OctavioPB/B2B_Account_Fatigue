@@ -114,10 +114,11 @@ async def _tenant_of(request: Request, settings: Settings) -> TenantContext | No
     """Return the tenant of a request with a valid token, or None."""
     auth = request.headers.get("Authorization", "")
     tenants = getattr(request.app.state, "tenants", None)
+    users = getattr(request.app.state, "users", None)
     if not auth.startswith("Bearer ") or tenants is None:
         return None
     try:
-        return await resolve_token(auth.removeprefix("Bearer "), settings, tenants)
+        return await resolve_token(auth.removeprefix("Bearer "), settings, tenants, users)
     except HTTPException:
         return None
     except Exception as exc:  # noqa: BLE001 - the route reports the database error

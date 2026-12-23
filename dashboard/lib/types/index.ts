@@ -147,6 +147,71 @@ export interface TimelineEvent {
 }
 
 // ---------------------------------------------------------------------------
+// People and playbook
+// ---------------------------------------------------------------------------
+
+export type Role = "viewer" | "seller" | "revops" | "admin";
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  is_active: boolean;
+  has_password: boolean;
+}
+
+export interface Session {
+  access_token: string;
+  expires_in: number;
+  tenant_slug: string;
+  name: string;
+  role: Role;
+}
+
+interface Levels {
+  medium: number;
+  high: number;
+  critical: number;
+}
+
+export interface PlaybookSettings {
+  fatigue_thresholds: Levels;
+  fatigue_weights: Record<string, Record<string, number>>;
+  churn_thresholds: Levels;
+  pause_days: { high: number; critical: number };
+  high_intent_score: number;
+  role_weights: Record<string, number>;
+}
+
+export interface PlaybookVersion {
+  version: number;
+  settings: PlaybookSettings;
+  note: string | null;
+  created_by: string | null;
+  created_at: string | null;
+}
+
+export interface Playbook extends PlaybookVersion {
+  defaults: PlaybookSettings;
+  limits: Record<string, { min: number; max: number }>;
+}
+
+interface PlaybookOutcome {
+  fatigue_score: number;
+  fatigue_severity: FatigueSeverity;
+  churn_risk_level: ChurnRiskLevel | null;
+  action_type: NBAActionType;
+}
+
+export interface PlaybookPreview {
+  accounts: number;
+  affected: number;
+  role_weights_changed: boolean;
+  examples: { domain: string; before: PlaybookOutcome; after: PlaybookOutcome }[];
+}
+
+// ---------------------------------------------------------------------------
 // CRM connection
 // ---------------------------------------------------------------------------
 

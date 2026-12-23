@@ -4,7 +4,16 @@
 
 ## API Overview
 
-All endpoints are under `/v1/`. JWT authentication is required, except for `/health` and the HubSpot notifications, which carry their own signature.
+All endpoints are under `/v1/`. A token is required, except for `/health`, sign-in and the HubSpot notifications, which carry their own signature.
+
+People sign in with email and password. Systems use a token from `scripts/issue_jwt.py`. Each role includes the ones before it:
+
+| Role | Can |
+|---|---|
+| `viewer` | Read |
+| `seller` | Send signals and respond to actions |
+| `revops` | Change the playbook and webhooks |
+| `admin` | Manage people and CRM connections. Never given to a system |
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -26,6 +35,16 @@ All endpoints are under `/v1/`. JWT authentication is required, except for `/hea
 | `POST` | `/v1/connections/hubspot` | Finish the connection |
 | `DELETE` | `/v1/connections/hubspot` | Disconnect and delete the stored tokens |
 | `POST` | `/v1/integrations/hubspot/webhooks` | Change notifications from HubSpot |
+| `GET` | `/v1/playbook` | Current thresholds, weights and pause lengths, with their limits |
+| `GET` | `/v1/playbook/versions` | Every version |
+| `POST` | `/v1/playbook/preview` | Accounts that a change would affect |
+| `PUT` | `/v1/playbook` | Save a new version |
+| `POST` | `/v1/auth/token` | Sign in |
+| `POST` | `/v1/auth/password` | Set a password with a one-time token |
+| `GET` | `/v1/users/me` | Who the token belongs to |
+| `GET`, `POST` | `/v1/users` | People with access, and invitations |
+| `PATCH` | `/v1/users/{id}` | Change a role or remove access |
+| `POST` | `/v1/users/{id}/invite` | New one-time token |
 | `POST` | `/v1/tenants` | Create a tenant (admin token) |
 
 A score that has not been computed is `null` in the account profile and a `404` on its own endpoint. `data_as_of` is the time of the latest event, and `signal_coverage` lists connected and missing sources.

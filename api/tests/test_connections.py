@@ -14,7 +14,7 @@ import pytest
 import respx
 
 from api.config import get_settings
-from api.tests.conftest import _make_token
+from api.tests.conftest import make_admin_token
 
 URL = "https://api.example.com/v1/integrations/hubspot/webhooks"
 TOKEN_URL = "https://api.hubapi.com/oauth/2026-03/token"
@@ -33,8 +33,23 @@ def hubspot_client(app, real_client, test_settings):
     return real_client
 
 
+_admin_tokens: dict[str, str] = {}
+
+
+@pytest.fixture
+def make_tenant(make_tenant, postgres_url):
+    """Tenants with an administrator, because only administrators connect a CRM."""
+
+    def _make():
+        tenant = make_tenant()
+        _admin_tokens[tenant.id] = make_admin_token(postgres_url, tenant.id)
+        return tenant
+
+    return _make
+
+
 def auth(tenant) -> dict[str, str]:
-    return {"Authorization": f"Bearer {_make_token(tenant_id=tenant.id)}"}
+    return {"Authorization": f"Bearer {_admin_tokens[tenant.id]}"}
 
 
 def state_for(client, tenant) -> str:

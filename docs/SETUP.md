@@ -55,7 +55,10 @@ Compose applies migrations when it starts. From source, or to add a tenant:
 ```bash
 python -m storage.migrate                                   # shared schema and every tenant
 python -m storage.migrate --create-tenant acme --name Acme  # adds a tenant with its own schema
+python scripts/create_user.py --tenant acme --email you@example.com --name You --role admin
 ```
+
+The last command prints a link where you set your password. Then sign in at [localhost:3000](http://localhost:3000).
 
 ### 5. Install dashboard dependencies
 

@@ -73,9 +73,9 @@ def _resource_info(path: str) -> tuple[str | None, str | None]:
 _INSERT_SQL = """
     INSERT INTO public.audit_log (
         tenant_id, request_id, actor_jwt_sub, http_method, path, resource_type, resource_id,
-        request_body, response_status, client_ip, user_agent, duration_ms
+        request_body, response_status, client_ip, user_agent, duration_ms, user_id
     ) VALUES ($1::uuid, $2, $3, $4::public.http_method, $5, $6, $7, $8::jsonb, $9, $10::inet,
-              $11, $12)
+              $11, $12, $13::uuid)
 """
 
 
@@ -99,6 +99,7 @@ async def _write_audit_row(pool: asyncpg.Pool | None, row: dict[str, Any]) -> No
             row["client_ip"],
             row["user_agent"],
             row["duration_ms"],
+            row["user_id"],
         )
     except Exception as exc:  # noqa: BLE001 - the response was already sent
         logger.error(
@@ -140,6 +141,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
 
         row = {
             "tenant_id": tenant_id,
+            "user_id": getattr(request.state, "user_id", None),
             "request_id": request_id,
             "actor_jwt_sub": actor,
             "http_method": request.method,

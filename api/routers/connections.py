@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import Response
 
 from api.config import Settings, get_settings
-from api.middleware.auth import TenantContext, get_current_tenant, get_tenant_db
+from api.middleware.auth import TenantContext, get_current_tenant, get_tenant_db, require_role
 from api.models.schemas import ConnectionResponse, ConnectRequest
 from ingestion.hubspot.client import (
     HubSpotError,
@@ -42,6 +42,7 @@ _STATE_LIFETIME = timedelta(minutes=10)
 _MAX_WEBHOOK_BYTES = 1_000_000
 
 _Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
+_Admin = Annotated[TenantContext, Depends(require_role("admin"))]
 _Settings = Annotated[Settings, Depends(get_settings)]
 
 
@@ -81,7 +82,7 @@ async def get_connection(
 
 
 @router.get("/connections/hubspot/authorize")
-async def get_authorize_url(tenant: _Tenant, settings: _App) -> dict[str, str]:
+async def get_authorize_url(tenant: _Admin, settings: _App) -> dict[str, str]:
     """Return the address where a HubSpot administrator approves the connection."""
     state = jwt.encode(
         {
@@ -100,7 +101,7 @@ async def get_authorize_url(tenant: _Tenant, settings: _App) -> dict[str, str]:
 
 
 @router.post("/connections/hubspot", status_code=status.HTTP_204_NO_CONTENT)
-async def connect(body: ConnectRequest, tenant: _Tenant, settings: _App, store: _Store) -> Response:
+async def connect(body: ConnectRequest, tenant: _Admin, settings: _App, store: _Store) -> Response:
     """Finish the connection with the code that HubSpot returned to the dashboard."""
     try:
         claims = jwt.decode(
@@ -134,7 +135,7 @@ async def connect(body: ConnectRequest, tenant: _Tenant, settings: _App, store: 
 
 
 @router.delete("/connections/hubspot", status_code=status.HTTP_204_NO_CONTENT)
-async def disconnect(tenant: _Tenant, store: _Store) -> Response:
+async def disconnect(tenant: _Admin, store: _Store) -> Response:
     """Stop the sync and delete the stored tokens. Imported data is kept."""
     if not await store.disconnect(tenant.tenant_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "HubSpot is not connected")

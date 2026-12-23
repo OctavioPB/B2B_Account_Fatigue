@@ -19,6 +19,7 @@ flowchart LR
 - **No lost or repeated events.** The consumer confirms a message to Kafka only after the database write succeeds, and `event_id` is unique.
 - **All channels.** Emails, calls, meetings, webinar invitations and social messages are stored in one contact history with direction and sender type.
 - **HubSpot.** The first import covers 90 days and resumes after an interruption. Notifications from HubSpot start a sync, and the sync reads the data. harmoni reads metadata, not message content.
+- **Settings per customer.** Thresholds, weights and pause lengths are a versioned playbook. Every score and action records its version.
 - **One tenant's failure does not stop the others.** Jobs run separately for each tenant.
 
 **Account Fatigue Score** (0–100, refreshed every 30 min): measures collective outreach frequency, engagement decay, unsubscribe signals, and contact concentration across the committee. A HIGH or CRITICAL score recommends a pause of 7 or 30 days. Other systems do not enforce it yet.
@@ -95,3 +96,4 @@ harmoni/
 | [0003](adr/0003-kafka-avro-schema-registry.md) | All Kafka messages require a registered Avro schema |
 | [0004](adr/0004-rl-orchestrator-behind-feature-flag.md) | RL orchestrator is feature-flagged and isolated |
 | [0007](adr/0007-owasp-security-hardening.md) | OWASP ASVS v4.0 Level 2 security hardening |
+| [0008](adr/0008-tenant-isolation.md) | One schema and database role per tenant |

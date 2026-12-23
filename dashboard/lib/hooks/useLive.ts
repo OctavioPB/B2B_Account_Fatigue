@@ -38,5 +38,6 @@ export function useLive<T>(
 export function useSession() {
   const token = useAuthStore((s) => s.token) ?? "";
   const isDemo = useAuthStore((s) => s.isDemo);
-  return { token, isDemo };
+  const role = useAuthStore((s) => s.role);
+  return { token, isDemo, role };
 }

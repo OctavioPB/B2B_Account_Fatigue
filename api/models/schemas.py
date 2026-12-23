@@ -12,6 +12,10 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from scoring.models import FatigueSeverity
+from scoring.playbook import Playbook
+from storage.users import MIN_PASSWORD_LENGTH
+
 # ---------------------------------------------------------------------------
 # Shared base
 # ---------------------------------------------------------------------------
@@ -345,3 +349,109 @@ class ErrorResponse(BaseModel):
     code: str
     request_id: str | None = None
     details: dict[str, Any] | None = None
+
+
+# ---------------------------------------------------------------------------
+# Sign-in and users
+# ---------------------------------------------------------------------------
+
+Role = Literal["viewer", "seller", "revops", "admin"]
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=256)
+
+
+class LoginResponse(_BaseResponse):
+    access_token: str
+    expires_in: int = Field(description="Seconds")
+    tenant_slug: str
+    name: str
+    role: Role
+
+
+class PasswordRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=256)
+
+
+class IdentityResponse(_BaseResponse):
+    tenant_slug: str
+    user_id: str | None = None
+    name: str
+    role: Role
+
+
+class UserCreateRequest(BaseModel):
+    email: EmailStr
+    name: str = Field(min_length=1, max_length=120)
+    role: Role
+
+
+class UserUpdateRequest(BaseModel):
+    role: Role | None = None
+    is_active: bool | None = None
+
+
+class UserResponse(_BaseResponse):
+    id: str
+    email: str
+    name: str
+    role: Role
+    is_active: bool
+    has_password: bool
+
+
+class InviteResponse(_BaseResponse):
+    invite_token: str = Field(description="One-time token to set a password. Valid for 7 days")
+
+
+class UserInvitedResponse(UserResponse, InviteResponse):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Playbook
+# ---------------------------------------------------------------------------
+
+
+class PlaybookVersionResponse(_BaseResponse):
+    version: int = Field(description="0 is the built-in default")
+    settings: Playbook
+    note: str | None = None
+    created_by: str | None = None
+    created_at: datetime | None = None
+
+
+class PlaybookResponse(PlaybookVersionResponse):
+    defaults: Playbook
+    limits: dict[str, dict[str, float]]
+
+
+class PlaybookSaveRequest(BaseModel):
+    base_version: int = Field(ge=0, description="Version that the change was made on")
+    settings: Playbook
+    note: str | None = Field(None, max_length=500)
+
+
+class PlaybookOutcome(_BaseResponse):
+    fatigue_score: float
+    fatigue_severity: FatigueSeverity
+    churn_risk_level: str | None
+    action_type: str
+
+
+class PlaybookChange(_BaseResponse):
+    domain: str
+    before: PlaybookOutcome
+    after: PlaybookOutcome
+
+
+class PlaybookPreviewResponse(_BaseResponse):
+    accounts: int
+    affected: int
+    role_weights_changed: bool = Field(
+        description="True if intent scores would also change, which the preview does not show"
+    )
+    examples: list[PlaybookChange]

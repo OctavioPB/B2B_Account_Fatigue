@@ -43,7 +43,7 @@ jobs:
         run: ruff format --check .
 
       - name: Run mypy
-        run: mypy api/ ingestion/ scoring/ orchestrator/ identity/ storage/ pipelines/jobs.py pipelines/transforms/ --ignore-missing-imports
+        run: mypy api/ ingestion/ scoring/ orchestrator/ identity/ storage/ pipelines/jobs.py pipelines/transforms/ scripts/ --ignore-missing-imports
 
   # ---------------------------------------------------------------------------
   # Python: unit tests
@@ -74,7 +74,14 @@ jobs:
           cp pipelines/dbt/profiles.yml.example /tmp/profiles.yml
           cd pipelines/dbt && dbt deps --profiles-dir /tmp --vars '{tenant_schema: tenant_ci}'
 
+      - name: Install PgBouncer
+        run: |
+          sudo apt-get update && sudo apt-get install -y pgbouncer
+          sudo systemctl stop pgbouncer || true
+
       - name: Run unit tests
+        env:
+          REQUIRE_PGBOUNCER: "1"
         run: |
           pytest -m "not integration and not smoke and not e2e" \
             --cov \

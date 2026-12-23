@@ -4,10 +4,11 @@
 
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
-import { Badge, Button, Card, Field, LoadError, Notice, Table, errorText, type Tone } from "@/components/ui";
+import { Badge, Button, Card, Field, LoadError, Notice, ShownOnce, Table, errorText, type Tone } from "@/components/ui";
 import { createWebhook, deleteWebhook, fetchDeliveries, fetchWebhooks } from "@/lib/api/settings";
 import { demoDeliveries, demoWebhooks } from "@/lib/demo/settings";
 import { useLive, useSession } from "@/lib/hooks/useLive";
+import { allows } from "@/lib/roles";
 
 export const EVENT_TYPES = [
   "nba.created",
@@ -22,7 +23,8 @@ export const EVENT_TYPES = [
 const DELIVERY_TONE: Record<string, Tone> = { success: "success", pending: "info", retrying: "warning", failed: "error" };
 
 export function WebhookPanel() {
-  const { token, isDemo } = useSession();
+  const { token, isDemo, role } = useSession();
+  const canEdit = allows(role, "revops");
   const webhooks = useLive(["webhooks"], fetchWebhooks, demoWebhooks);
   const deliveries = useLive(["deliveries"], fetchDeliveries, demoDeliveries, 30_000);
   const [url, setUrl] = useState("");
@@ -54,13 +56,9 @@ export function WebhookPanel() {
     <div style={{ display: "grid", gap: 20 }}>
       {problem && <Notice tone="error" title="The request failed">{problem}</Notice>}
       {secret && (
-        <Notice tone="warning" title="Copy the signing secret now. It is not shown again">
-          <code style={{ display: "block", fontFamily: "Courier New", fontSize: 12, background: "var(--light)", padding: 10, margin: "8px 0", wordBreak: "break-all" }}>{secret}</code>
-          <Button variant="secondary" onClick={() => void navigator.clipboard.writeText(secret)}>Copy</Button>{" "}
-          <Button variant="secondary" onClick={() => setSecret(null)}>Done</Button>
-        </Notice>
+        <ShownOnce title="Copy the signing secret now. It is not shown again" value={secret} onDone={() => setSecret(null)} />
       )}
-      <Card>
+      {canEdit && <Card>
         <form onSubmit={register} style={{ display: "grid", gap: 16 }}>
           <Field label="Target URL" type="url" pattern="https://.*" required placeholder="https://hooks.example.com/harmoni" hint="Must use https" value={url} onChange={(e) => setUrl(e.target.value)} />
           <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", gap: 16, flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 12 }}>
@@ -80,7 +78,7 @@ export function WebhookPanel() {
             <Button type="submit" disabled={isDemo || !url || events.length === 0}>Register webhook</Button>
           </div>
         </form>
-      </Card>
+      </Card>}
       {webhooks.error ? (
         <LoadError what="Webhooks" error={webhooks.error} onRetry={webhooks.refetch} />
       ) : !webhooks.data ? (
@@ -97,7 +95,7 @@ export function WebhookPanel() {
               <span key="u" style={{ wordBreak: "break-all" }}>{w.target_url}</span>,
               w.event_types.join(", "),
               <Badge key="s" tone={w.failure_count ? "warning" : "success"}>{w.failure_count ? `${w.failure_count} failures in a row` : "working"}</Badge>,
-              <Button key="d" variant="danger" disabled={isDemo} onClick={() => void run(() => deleteWebhook(w.id, token))}>Remove</Button>,
+              canEdit && <Button key="d" variant="danger" disabled={isDemo} onClick={() => void run(() => deleteWebhook(w.id, token))}>Remove</Button>,
             ],
           }))}
         />

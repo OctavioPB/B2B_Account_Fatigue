@@ -8,6 +8,7 @@ import { Badge, Button, Card, LoadError, Notice, Table, errorText, type Tone } f
 import { disconnect, fetchAuthorizeUrl, fetchConnection } from "@/lib/api/settings";
 import { demoConnection } from "@/lib/demo/settings";
 import { useLive, useSession } from "@/lib/hooks/useLive";
+import { allows } from "@/lib/roles";
 import type { CrmConnection } from "@/lib/types";
 
 const STATUS: Record<CrmConnection["status"], { tone: Tone; label: string }> = {
@@ -19,7 +20,8 @@ const STATUS: Record<CrmConnection["status"], { tone: Tone; label: string }> = {
 const PROGRESS_TONE: Record<string, Tone> = { DONE: "success", RUNNING: "warning", FAILED: "error" };
 
 export function HubSpotPanel() {
-  const { token, isDemo } = useSession();
+  const { token, isDemo, role } = useSession();
+  const canEdit = allows(role, "admin");
   const { data, error, refetch } = useLive(["hubspot"], fetchConnection, demoConnection, 15_000);
   const [problem, setProblem] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
@@ -48,7 +50,7 @@ export function HubSpotPanel() {
         <span style={{ color: "var(--mid)", flex: 1 }}>
           {data.last_synced_at ? `Last sync ${new Date(data.last_synced_at).toLocaleString()}` : "Reads contact, deal and activity records. Never message content."}
         </span>
-        {isActive ? (
+        {!canEdit ? null : isActive ? (
           <Button variant="danger" disabled={isBusy || isDemo} onClick={() => void run(async () => { await disconnect(token); refetch(); })}>
             Disconnect
           </Button>

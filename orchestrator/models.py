@@ -92,6 +92,7 @@ class NextBestAction:
 
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     is_active: bool = True
+    playbook_version: int = 0
     # Set when the end is fixed by something else, such as a cooldown lock
     ends_at: datetime | None = None
 
@@ -125,6 +126,7 @@ class NextBestAction:
             "expires_at": self.expires_at.isoformat(),
             "created_at": self.created_at.isoformat(),
             "is_active": self.is_active,
+            "playbook_version": self.playbook_version,
         }
 
     @classmethod
@@ -141,6 +143,7 @@ class NextBestAction:
             churn_probability=data.get("churn_probability"),
             created_at=datetime.fromisoformat(data["created_at"]),
             is_active=data.get("is_active", True),
+            playbook_version=data.get("playbook_version", 0),
             ends_at=datetime.fromisoformat(data["expires_at"]),
         )
 

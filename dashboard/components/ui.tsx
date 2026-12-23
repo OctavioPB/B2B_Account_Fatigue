@@ -183,6 +183,31 @@ export function Field({ label, hint, ...props }: React.InputHTMLAttributes<HTMLI
   );
 }
 
+export function Select({ label, options, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[] }) {
+  return (
+    <select
+      aria-label={label}
+      style={{ border: "1px solid var(--primary-10)", borderRadius: 6, padding: "9px 12px", fontFamily: FONT, fontSize: 13, backgroundColor: "#ffffff" }}
+      {...props}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>{o.label}</option>
+      ))}
+    </select>
+  );
+}
+
+/** A value that is shown once, such as a signing secret or an invitation link. */
+export function ShownOnce({ title, value, onDone }: { title: string; value: string; onDone: () => void }) {
+  return (
+    <Notice tone="warning" title={title}>
+      <code style={{ display: "block", fontFamily: "Courier New", fontSize: 12, background: "var(--light)", padding: 10, margin: "8px 0", wordBreak: "break-all" }}>{value}</code>
+      <Button variant="secondary" onClick={() => void navigator.clipboard.writeText(value)}>Copy</Button>{" "}
+      <Button variant="secondary" onClick={onDone}>Done</Button>
+    </Notice>
+  );
+}
+
 export function Table({ head, rows, label }: { head: React.ReactNode[]; rows: { key: string; cells: React.ReactNode[] }[]; label: string }) {
   return (
     <div style={{ backgroundColor: "#ffffff", borderRadius: 12, boxShadow: "0 1px 4px rgba(0,51,102,0.08)", overflow: "hidden" }}>

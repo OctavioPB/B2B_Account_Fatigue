@@ -20,10 +20,10 @@ INSERT_ACTION_SQL = """
     INSERT INTO next_best_actions (
         id, account_id, account_domain, action_type, priority,
         rationale, triggered_by, fatigue_score, intent_score,
-        churn_probability, is_active, expires_at, created_at
+        churn_probability, is_active, expires_at, created_at, playbook_version
     ) VALUES (
         $1::uuid, $2::uuid, $3, $4::nba_action_type, $5, $6, $7::jsonb,
-        $8, $9, $10, TRUE, $11, $12
+        $8, $9, $10, TRUE, $11, $12, $13
     )
     ON CONFLICT (id) DO NOTHING
 """
@@ -119,6 +119,7 @@ async def persist_actions(conn: Connection, actions: list[dict[str, Any]]) -> in
                 action["churn_probability"],
                 datetime.fromisoformat(action["expires_at"]),
                 created_at,
+                action.get("playbook_version", 0),
             )
             await conn.execute(
                 SUPERSEDE_ACTIONS_SQL, action["id"], action["account_id"], created_at

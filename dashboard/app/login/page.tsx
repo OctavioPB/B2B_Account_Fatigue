@@ -7,7 +7,16 @@
 import type { Route } from "next";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ApiError } from "@/lib/api";
+import { signIn } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
+
+function signInError(error: unknown): string {
+  if (error instanceof ApiError && error.status < 500) {
+    return error.detail ?? "Check the email address and try again.";
+  }
+  return "The service cannot be reached. Try again in a moment.";
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -31,36 +40,18 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      // In dev: accept any non-empty credentials and issue a mock token.
-      // In production: POST to /auth/token and receive a real JWT.
       if (!email || !password) {
-        throw new Error("Email and password are required.");
+        setError("Email and password are required.");
+        return;
       }
-
-      // Mock JWT — replace with real API call in production
-      const mockToken = [
-        btoa(JSON.stringify({ alg: "HS256", typ: "JWT" })),
-        btoa(
-          JSON.stringify({
-            sub: "11111111-1111-1111-1111-111111111111",
-            slug: email.split("@")[1]?.split(".")[0] ?? "demo",
-            schema: "tenant_demo",
-            plan: "growth",
-            rpm: 60,
-            exp: Math.floor(Date.now() / 1000) + 3600,
-          })
-        ),
-        "demo-signature",
-      ].join(".");
-
-      login(mockToken, email.split("@")[1]?.split(".")[0] ?? "demo");
+      login(await signIn(email, password));
 
       // Only follow paths inside this app, never another site
       const next = params.get("next") ?? "";
       const isInternal = /^\/(?![/\\])/.test(next);
       router.push((isInternal ? next : "/dashboard") as Route);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(signInError(err));
     } finally {
       setLoading(false);
     }

@@ -39,6 +39,7 @@ from __future__ import annotations
 import logging
 import os
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from orchestrator.models import (
     ActionType,
@@ -54,6 +55,9 @@ from scoring.models import (
     FatigueSeverity,
     IntentScore,
 )
+
+if TYPE_CHECKING:
+    from scoring.playbook import PlaybookVersion
 
 logger = logging.getLogger(__name__)
 
@@ -77,8 +81,18 @@ class NBAOrchestrator:
         action = orchestrator.decide(account_id, domain, fatigue, intent, churn)
     """
 
-    def __init__(self) -> None:
+    def __init__(self, playbook: PlaybookVersion | None = None) -> None:
+        """Create the engine.
+
+        Args:
+            playbook: The customer's settings. Built-in defaults if not given.
+        """
         _assert_rl_flag_is_off()
+        self._playbook_version = playbook.version if playbook else 0
+        self._high_intent = (
+            playbook.playbook.high_intent_score if playbook else _HIGH_INTENT_THRESHOLD
+        )
+        self._durations = playbook.playbook.pause_seconds if playbook else COOLDOWN_TTL_SECONDS
 
     # ------------------------------------------------------------------
     # Public API
@@ -109,7 +123,9 @@ class NBAOrchestrator:
             NextBestAction (not yet persisted).
         """
         as_of = as_of or datetime.now(UTC)
-        action_type, rationale, triggered_by = _apply_rules(fatigue, intent, churn, cooldown)
+        action_type, rationale, triggered_by = _apply_rules(
+            fatigue, intent, churn, cooldown, self._high_intent
+        )
 
         action = NextBestAction(
             account_id=account_id,
@@ -121,8 +137,9 @@ class NBAOrchestrator:
             intent_score=round(intent.score, 2) if intent else None,
             churn_probability=round(churn.churn_probability, 4) if churn else None,
             created_at=as_of,
+            playbook_version=self._playbook_version,
             ends_at=(
-                _cooldown_end(fatigue, cooldown, as_of)
+                _cooldown_end(fatigue, cooldown, as_of, self._durations)
                 if action_type == ActionType.COOLDOWN
                 else None
             ),
@@ -170,6 +187,7 @@ def _apply_rules(
     intent: IntentScore | None,
     churn: ChurnPrediction | None,
     cooldown: CooldownEntry | None = None,
+    high_intent: float = _HIGH_INTENT_THRESHOLD,
 ) -> tuple[ActionType, str, list[str]]:
     """Return (action_type, rationale, triggered_by) for the given signal state.
 
@@ -219,7 +237,7 @@ def _apply_rules(
         fatigue is not None
         and churn is not None
         and intent is not None
-        and intent.score >= _HIGH_INTENT_THRESHOLD
+        and intent.score >= high_intent
     ):
         signals = [
             f"intent_score={iscore}",
@@ -275,17 +293,16 @@ def _cooldown_end(
     fatigue: AccountFatigueScore | None,
     cooldown: CooldownEntry | None,
     as_of: datetime,
+    durations: dict[FatigueSeverity, int] = COOLDOWN_TTL_SECONDS,
 ) -> datetime:
     """Return when a COOLDOWN action ends: with the lock that enforces it.
 
     If fatigue calls for a longer pause than the current lock (or there is no
     lock yet), use the duration the lock will get when the fatigue pipeline sets it.
     """
-    locked = COOLDOWN_TTL_SECONDS[cooldown.severity] if cooldown else 0
+    locked = durations[cooldown.severity] if cooldown else 0
     required = (
-        COOLDOWN_TTL_SECONDS[fatigue.severity]
-        if fatigue is not None and fatigue.is_over_threshold
-        else 0
+        durations[fatigue.severity] if fatigue is not None and fatigue.is_over_threshold else 0
     )
     seconds = cooldown.ttl_seconds if cooldown and locked >= required else required
     return as_of + timedelta(seconds=seconds)

@@ -13,6 +13,7 @@ from pipelines.transforms.pauses import record_pause, restore_pauses
 from scoring.fatigue.cooldown import ActionCooldownEngine
 from scoring.fatigue.engine import FatigueScoreEngine
 from scoring.models import AccountFatigueScore, OutreachDaySummary
+from scoring.playbook import load_playbook
 from storage.tenancy import TenantDatabase
 
 logger = logging.getLogger(__name__)
@@ -78,10 +79,12 @@ async def run_fatigue(
         Number of accounts scored and pauses started.
     """
     as_of = as_of or datetime.now(UTC)
-    engine = FatigueScoreEngine()
-    cooldowns = ActionCooldownEngine(redis_client, namespace=db.tenant.schema_name)
-
     async with db.transaction() as conn:
+        current = await load_playbook(conn)
+        engine = FatigueScoreEngine(playbook=current.playbook)
+        cooldowns = ActionCooldownEngine(
+            redis_client, db.tenant.schema_name, current.playbook.pause_seconds
+        )
         accounts = await fetch_active_accounts(conn)
         await restore_pauses(conn, cooldowns, as_of)
         outreach = await fetch_outreach(conn, as_of)
@@ -96,7 +99,7 @@ async def run_fatigue(
             )
             for a in accounts
         ]
-        await _persist(conn, scores, outreach, as_of)
+        await _persist(conn, scores, outreach, as_of, current.version)
         stored = await conn.fetchval(
             "SELECT COUNT(*) FROM account_fatigue_scores WHERE computed_at = $1", as_of
         )
@@ -122,6 +125,7 @@ async def _persist(
     scores: list[AccountFatigueScore],
     outreach: dict[str, list[OutreachDaySummary]],
     as_of: datetime,
+    playbook_version: int,
 ) -> None:
     def _count(account_id: str, days: int, *fields: str) -> int:
         since = as_of - timedelta(days=days)
@@ -150,6 +154,7 @@ async def _persist(
                 _count(s.account_id, 30, *negatives),
                 since_reply,
                 as_of,
+                playbook_version,
             )
         )
     await conn.executemany(
@@ -157,9 +162,9 @@ async def _persist(
         INSERT INTO account_fatigue_scores (
             account_id, account_domain, score, severity, account_segment, components,
             outreach_7d, outreach_30d, negative_signals_30d, days_since_meaningful_reply,
-            computed_at
+            computed_at, playbook_version
         ) VALUES ($1::uuid, $2, $3::float8::numeric, $4::fatigue_severity, $5, $6::jsonb,
-                  $7, $8, $9, $10::float8::numeric, $11)
+                  $7, $8, $9, $10::float8::numeric, $11, $12)
         ON CONFLICT (account_id, computed_at) DO NOTHING
         """,
         rows,
