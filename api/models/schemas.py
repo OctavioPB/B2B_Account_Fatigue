@@ -218,7 +218,7 @@ class SignalIngestResponse(_BaseResponse):
 class TenantCreateRequest(BaseModel):
     slug: str = Field(
         min_length=2,
-        max_length=63,
+        max_length=45,
         pattern=r"^[a-z0-9][a-z0-9\-]*[a-z0-9]$",
         description="URL-safe lowercase slug, e.g. 'acme-corp'",
     )

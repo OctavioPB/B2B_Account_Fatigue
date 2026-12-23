@@ -2,7 +2,6 @@
 
 {{
     config(
-        target_schema='snapshots',
         unique_key='id',
         strategy='timestamp',
         updated_at='updated_at',
@@ -47,6 +46,7 @@ select
     firmographic_source,
     firmographic_enriched_at,
     raw_firmographic,
+    is_active,
     created_at,
     updated_at
 

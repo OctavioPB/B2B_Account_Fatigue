@@ -1,27 +1,22 @@
 {% macro generate_schema_name(custom_schema_name, node) -%}
 
     {#-
-        Custom schema name generator for harmoni.
+        Every tenant has its own schemas (ADR 0008): dbt_<tenant>_<layer>, for
+        example dbt_acme_snapshots. The tenant comes from the required variable
+        tenant_schema, so a run without a tenant stops instead of mixing data.
 
-        Default dbt behaviour: <target_schema>_<custom_schema_name>
-        harmoni behaviour:     <custom_schema_name> (ignores target schema prefix)
-
-        This ensures our schema names (staging, intermediate, snapshots, marts)
-        are consistent across dev, staging, and prod targets regardless of the
-        default schema configured in profiles.yml.
-
-        Exception: when custom_schema_name is not set, fall back to the target
-        schema (standard dbt behaviour).
+        The dbt_ prefix keeps these names apart from the operational schemas,
+        which all start with tenant_.
     -#}
 
-    {%- set default_schema = target.schema -%}
-
-    {%- if custom_schema_name is none -%}
-        {{ default_schema }}
-
-    {%- else -%}
-        {{ custom_schema_name | trim }}
-
+    {%- set tenant = var('tenant_schema') -%}
+    {%- if not modules.re.match('^tenant_[a-z0-9_]+$', tenant) -%}
+        {{ exceptions.raise_compiler_error("Invalid tenant_schema: '" ~ tenant ~ "'") }}
     {%- endif -%}
+    {%- set name = 'dbt_' ~ tenant[7:] ~ '_' ~ (custom_schema_name or 'default') | trim -%}
+    {%- if name | length > 63 -%}
+        {{ exceptions.raise_compiler_error("Schema name is too long for PostgreSQL: " ~ name) }}
+    {%- endif -%}
+    {{ name }}
 
 {%- endmacro %}
