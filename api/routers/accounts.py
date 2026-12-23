@@ -8,6 +8,7 @@ Endpoints:
   GET  /v1/accounts/{domain}/nba          — current next best action
   GET  /v1/accounts/{domain}/timeline     — recent contacts and responses, by role
   GET  /v1/accounts/{domain}/committee    — engagement per committee role
+  GET  /v1/accounts/{domain}/benchmark    — contact volume of similar accounts
   POST /v1/accounts/{domain}/signals      — send a new intent signal
 """
 
@@ -26,6 +27,7 @@ from api.models.schemas import (
     AccountListItem,
     AccountListResponse,
     AccountSummaryResponse,
+    BenchmarkResponse,
     CommitteeRoleResponse,
     FatigueScoreResponse,
     IntentScoreResponse,
@@ -36,6 +38,7 @@ from api.models.schemas import (
 )
 from api.signals import SignalPublisher
 from identity.resolver import is_valid_domain
+from pipelines.reports.gap import benchmark
 from storage.tenancy import TenantDatabase
 
 logger = logging.getLogger(__name__)
@@ -135,6 +138,14 @@ async def get_timeline(
 ) -> list[dict[str, Any]]:
     """Return recent contacts and responses, newest first."""
     return await reader.timeline(account["id"], account["domain"], limit)
+
+
+@router.get("/{domain}/benchmark", response_model=BenchmarkResponse | None)
+async def get_benchmark(
+    account: _Account, db: Annotated[TenantDatabase, Depends(get_tenant_db)]
+) -> dict[str, Any] | None:
+    """Compare contact volume with similar accounts of this customer. Null if there are few."""
+    return await benchmark(db, account["domain"])
 
 
 @router.get("/{domain}/committee", response_model=list[CommitteeRoleResponse])

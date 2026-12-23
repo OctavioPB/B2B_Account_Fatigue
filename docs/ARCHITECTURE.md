@@ -69,10 +69,13 @@ harmoni/
 │   └── churn/              # Churn Predictor
 ├── orchestrator/
 │   ├── rules/              # Deterministic NBA rules engine (production)
+│   ├── decision_log.py     # Decisions, responses and outcomes
 │   ├── actions/            # CRM + webhook action dispatchers
 │   └── rl/                 # RL experiments — isolated, never in prod paths
 ├── pipelines/
 │   ├── jobs.py             # Score, action and dbt jobs, per tenant
+│   ├── reports/            # Coordination Gap Report
+│   ├── replay.py           # Past decisions under another playbook
 │   ├── dags/               # Airflow DAG definitions
 │   └── dbt/                # dbt project (SCD Type 2 models)
 ├── dashboard/              # Next.js 14 RevOps / CMO dashboard
@@ -97,3 +100,4 @@ harmoni/
 | [0004](adr/0004-rl-orchestrator-behind-feature-flag.md) | RL orchestrator is feature-flagged and isolated |
 | [0007](adr/0007-owasp-security-hardening.md) | OWASP ASVS v4.0 Level 2 security hardening |
 | [0008](adr/0008-tenant-isolation.md) | One schema and database role per tenant |
+| [0012](adr/0012-decision-logging-and-controlled-variation.md) | Every action, response and outcome is recorded |

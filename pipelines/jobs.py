@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import redis
 
+from orchestrator.decision_log import record_outcomes
 from pipelines.transforms.fatigue import run_fatigue
 from pipelines.transforms.intent import run_intent
 from pipelines.transforms.nba import run_nba
@@ -119,7 +120,9 @@ async def _scores(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, 
 
 
 async def _nba(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:
-    return {"decided": len(await run_nba(db, cache, as_of))}
+    decided = len(await run_nba(db, cache, as_of))
+    async with db.transaction() as conn:
+        return {"decided": decided, "outcomes": await record_outcomes(conn, as_of)}
 
 
 async def _dbt(db: TenantDatabase, cache: Any, as_of: datetime) -> dict[str, int]:

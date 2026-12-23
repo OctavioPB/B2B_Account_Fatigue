@@ -246,9 +246,9 @@ async def insert_touch(
         """
         INSERT INTO fct_outreach_touch (
             event_id, account_id, account_domain, member_id, channel, direction, touch_type,
-            sender_type, sender_system, message_id, is_probable_machine, machine_reason,
+            sender_type, sender_system, sender_ref, message_id, is_probable_machine, machine_reason,
             occurred_at
-        ) VALUES ($1, $2::uuid, $3, $4::uuid, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        ) VALUES ($1, $2::uuid, $3, $4::uuid, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
         ON CONFLICT DO NOTHING
         """,
         event["event_id"],
@@ -260,6 +260,7 @@ async def insert_touch(
         touch.touch_type,
         event.get("sender_type") or "UNKNOWN",
         event.get("sender_system") or event.get("crm_source") or "UNKNOWN",
+        event.get("sender_ref"),
         event.get("message_id"),
         verdict is not None,
         verdict.reason if verdict else None,

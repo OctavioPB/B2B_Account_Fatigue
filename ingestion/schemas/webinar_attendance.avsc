@@ -52,6 +52,7 @@
     },
     {"name": "tenant_id", "type": ["null", "string"], "default": null, "doc": "Tenant that owns the event. Null only in single-tenant development"},
     {"name": "sender_type", "type": ["null", "string"], "default": null, "doc": "HUMAN | AUTOMATION | AGENT. Null when the source does not say"},
+    {"name": "sender_ref", "type": ["null", "string"], "default": null, "doc": "Identifier of the person or agent that made the contact, in the sender system"},
     {"name": "sender_system", "type": ["null", "string"], "default": null, "doc": "Tool that made the contact, e.g. HUBSPOT"}
   ]
 }

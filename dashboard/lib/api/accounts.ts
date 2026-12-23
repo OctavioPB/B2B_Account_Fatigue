@@ -3,7 +3,10 @@
 import type {
   AccountListResponse,
   AccountSummary,
+  ActionEvent,
+  Benchmark,
   CommitteeRole,
+  GapReport,
   TimelineEvent,
 } from "@/lib/types";
 import { api } from "./index";
@@ -33,6 +36,15 @@ export async function fetchTimeline(domain: string, token: string): Promise<Time
 export async function fetchCommittee(domain: string, token: string): Promise<CommitteeRole[]> {
   return api.get<CommitteeRole[]>(`/accounts/${encodeURIComponent(domain)}/committee`, token);
 }
+
+/** Null when there are too few similar accounts. */
+export const fetchBenchmark = (domain: string, token: string) =>
+  api.get<Benchmark | null>(`/accounts/${encodeURIComponent(domain)}/benchmark`, token);
+
+export const recordActionEvent = (actionId: string, event: ActionEvent, token: string) =>
+  api.post<void>(`/actions/${encodeURIComponent(actionId)}/events`, event, token);
+
+export const fetchGapReport = (token: string) => api.get<GapReport>("/reports/coordination-gap", token);
 
 export async function ingestSignal(
   domain: string,

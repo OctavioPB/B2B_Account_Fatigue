@@ -127,6 +127,7 @@ class EmailEngagementConnector(BaseConnector):
             "is_negative": engagement_type in _NEGATIVE_TYPES,
             "sender_type": raw_event.get("sender_type"),
             "sender_system": raw_event.get("sender_system"),
+            "sender_ref": raw_event.get("sender_ref"),
             "is_probable_machine": bool(
                 raw_event.get("is_probable_machine") or raw_event.get("filtered_event")
             ),

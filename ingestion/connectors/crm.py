@@ -204,6 +204,7 @@ class CRMActivityConnector(BaseConnector):
             "raw_payload": raw_payload,
             "sender_type": raw_event.get("sender_type"),
             "sender_system": raw_event.get("sender_system"),
+            "sender_ref": raw_event.get("sender_ref"),
             "contact_first_name": raw_event.get("contact_first_name"),
             "contact_last_name": raw_event.get("contact_last_name"),
             "contact_title": raw_event.get("contact_title"),

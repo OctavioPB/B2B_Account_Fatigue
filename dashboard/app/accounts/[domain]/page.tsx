@@ -3,6 +3,7 @@
 // BRAND.md: score cards, evidence line, callout cards and committee table.
 
 import { useParams } from "next/navigation";
+import { ActionResponsePanel } from "@/components/ActionResponsePanel";
 import { bandLabel } from "@/components/AccountTable";
 import { CommitteeHeatmap } from "@/components/CommitteeHeatmap";
 import { EvidenceLine } from "@/components/EvidenceLine";
@@ -12,7 +13,7 @@ import { SignalTimeline } from "@/components/SignalTimeline";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Card, LoadError, Notice, Page, Section, StatCard, Unknown } from "@/components/ui";
 import { ApiError } from "@/lib/api";
-import { useAccountSummary, useCommittee, useTimeline } from "@/lib/hooks/useAccounts";
+import { useAccountSummary, useBenchmark, useCommittee, useTimeline } from "@/lib/hooks/useAccounts";
 
 const grid = (min: number): React.CSSProperties => ({
   display: "grid",
@@ -27,6 +28,7 @@ export default function AccountDetailPage() {
   const summary = useAccountSummary(domain);
   const timeline = useTimeline(domain);
   const committee = useCommittee(domain);
+  const benchmark = useBenchmark(domain);
   const { data } = summary;
 
   if (!data) {
@@ -79,7 +81,10 @@ export default function AccountDetailPage() {
       <div style={{ ...grid(380), gap: 32 }}>
         <Section eyebrow="Recommended action" title="Next best" accent="action">
           {action ? (
-            <NBAActionCard action={action} />
+            <>
+              <NBAActionCard action={action} />
+              <ActionResponsePanel key={action.id} action={action} onChange={summary.refetch} />
+            </>
           ) : (
             <Notice tone="info" title="No active recommendation">Recommendations are computed every hour.</Notice>
           )}
@@ -103,6 +108,29 @@ export default function AccountDetailPage() {
           )}
         </Section>
       </div>
+
+      {benchmark.data && (
+        <Section
+          eyebrow="Comparison"
+          title="Next to similar"
+          accent="accounts"
+          description={`Last 30 days, compared with ${benchmark.data.similar_accounts} other contacted accounts of the same size in your workspace.`}
+        >
+          <div style={grid(260)}>
+            <StatCard
+              label="Contacts"
+              value={benchmark.data.contacts_30d}
+              note={`Median of similar accounts: ${benchmark.data.median_contacts_30d}`}
+            />
+            <StatCard
+              label="People contacted"
+              value={benchmark.data.people_contacted_30d}
+              note={`Median of similar accounts: ${benchmark.data.median_people_contacted_30d}`}
+            />
+            <StatCard label="More contacts than" value={`${Math.round(benchmark.data.busier_than * 100)}%`} note="of similar accounts" />
+          </div>
+        </Section>
+      )}
 
       <Section eyebrow="Buying committee" title="Engagement by" accent="role" description="Events per person and channel in the last 30 days.">
         {committee.error ? (
