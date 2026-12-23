@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from scoring.fatigue.components import (
     ComponentResult,
@@ -39,6 +40,9 @@ from scoring.models import (
     FatigueSeverity,
     OutreachDaySummary,
 )
+
+if TYPE_CHECKING:
+    from scoring.playbook import Playbook
 
 logger = logging.getLogger(__name__)
 
@@ -126,13 +130,17 @@ class FatigueScoreEngine:
     Args:
         weights_override: If provided, replaces all segment-based weight
             selection. Useful for A/B testing weight configurations.
+        playbook: The customer's weights and thresholds. Defaults if not given.
     """
 
     def __init__(
         self,
         weights_override: dict[str, float] | None = None,
+        playbook: Playbook | None = None,
     ) -> None:
         self._weights_override = weights_override
+        self._weights_for = playbook.weights_for if playbook else _resolve_weights
+        self._classify = playbook.severity if playbook else _classify_severity
         self._freq_calc = OutreachFrequencyCalculator()
         self._decay_calc = EngagementDecayCalculator()
         self._neg_calc = NegativeSignalCalculator()
@@ -164,7 +172,7 @@ class FatigueScoreEngine:
             AccountFatigueScore with all components populated.
         """
         as_of = as_of or datetime.now(UTC)
-        weights = self._weights_override or _resolve_weights(account_segment)
+        weights = self._weights_override or self._weights_for(account_segment)
 
         component_results: list[tuple[str, ComponentResult]] = [
             (
@@ -204,7 +212,7 @@ class FatigueScoreEngine:
             composite += result.score * w
 
         composite = max(0.0, min(100.0, composite))
-        severity = _classify_severity(composite)
+        severity = self._classify(composite)
 
         logger.debug(
             "account=%s segment=%s fatigue=%.1f severity=%s",

@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 
 from api.db.accounts import AccountReader
 from api.exceptions import AccountNotFoundError, InvalidDomainError, ScoreNotFoundError
-from api.middleware.auth import TenantContext, get_current_tenant, get_tenant_db
+from api.middleware.auth import TenantContext, get_tenant_db, require_role
 from api.models.schemas import (
     AccountListItem,
     AccountListResponse,
@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1/accounts", tags=["accounts"])
 
-_Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
+_Seller = Annotated[TenantContext, Depends(require_role("seller"))]
 
 
 def _normalize_domain(raw: str) -> str:
@@ -156,7 +156,7 @@ def _get_publisher(request: Request) -> SignalPublisher:
 async def ingest_signal(
     domain: str,
     body: SignalIngestRequest,
-    tenant: _Tenant,
+    tenant: _Seller,
     publisher: Annotated[SignalPublisher, Depends(_get_publisher)],
 ) -> SignalIngestResponse:
     """Queue an intent signal. The response is sent after Kafka confirms it."""

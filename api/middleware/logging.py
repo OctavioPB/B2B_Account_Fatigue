@@ -42,6 +42,9 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 {
                     "event": "http_request",
                     "request_id": request_id,
+                    # Set by authentication. Missing for public and rejected requests
+                    "tenant_id": getattr(request.state, "tenant_id", None),
+                    "user_id": getattr(request.state, "user_id", None),
                     "method": request.method,
                     "path": request.url.path,
                     "query": str(request.url.query) or None,

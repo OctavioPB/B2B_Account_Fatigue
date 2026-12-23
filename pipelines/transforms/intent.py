@@ -14,6 +14,7 @@ from scoring.churn.model import ChurnPredictor
 from scoring.intent.features import FeatureEngineer
 from scoring.intent.model import IntentNetworkModel
 from scoring.models import AccountFeatureVector, MemberEngagementRow, SignalRow
+from scoring.playbook import DEFAULT_PLAYBOOK, Playbook, load_playbook
 from storage.tenancy import TenantDatabase
 
 logger = logging.getLogger(__name__)
@@ -38,9 +39,10 @@ _SIGNALS_SQL = f"""
 
 _MEMBERS_SQL = f"""
     SELECT s.account_domain, date_trunc('day', s.occurred_at, 'UTC') AS signal_date,
-           m.id::text AS member_id, m.seniority_level::text AS seniority_level, m.role_weight,
+           m.id::text AS member_id, m.seniority_level::text AS seniority_level,
+           ($3::jsonb ->> m.seniority_level::text)::numeric AS role_weight,
            COUNT(*) AS signals,
-           SUM({_STRENGTH} * m.role_weight) AS weighted,
+           SUM({_STRENGTH} * ($3::jsonb ->> m.seniority_level::text)::numeric) AS weighted,
            COUNT(*) FILTER (WHERE s.is_high_intent) AS high_intent,
            COUNT(*) FILTER (WHERE s.is_negative) AS negative
     FROM v_account_signals s
@@ -58,7 +60,10 @@ def model_path(name: str) -> Path:
 
 
 async def fetch_features(
-    conn: Any, accounts: list[AccountRow], as_of: datetime
+    conn: Any,
+    accounts: list[AccountRow],
+    as_of: datetime,
+    playbook: Playbook = DEFAULT_PLAYBOOK,
 ) -> list[AccountFeatureVector]:
     """Compute the model features of every account."""
     window = (as_of - LOOKBACK, as_of)
@@ -77,7 +82,7 @@ async def fetch_features(
             )
         )
     members: dict[str, list[MemberEngagementRow]] = {}
-    for r in await conn.fetch(_MEMBERS_SQL, *window):
+    for r in await conn.fetch(_MEMBERS_SQL, *window, json.dumps(playbook.role_weights)):
         members.setdefault(r["account_domain"], []).append(
             MemberEngagementRow(
                 signal_date=r["signal_date"],
@@ -133,27 +138,31 @@ async def run_intent(
         accounts = await fetch_active_accounts(conn)
         if not accounts:
             return {"scored": 0}
-        vectors = await fetch_features(conn, accounts, as_of)
+        current = await load_playbook(conn)
+        vectors = await fetch_features(conn, accounts, as_of, current.playbook)
         features = {v.account_id: json.dumps(v.to_dict()) for v in vectors}
 
         rows: list[tuple[Any, ...]] = [
             (i.account_id, i.account_domain, "INTENT", i.score, i.confidence, None)
             + (json.dumps(i.signal_breakdown), features[i.account_id], i.model_version, as_of)
+            + (current.version,)
             for i in intent_model.predict_batch(vectors)
         ]
         rows += [
             (c.account_id, c.account_domain, "CHURN", c.churn_probability, None)
-            + (c.risk_level.value, json.dumps(c.signal_breakdown), features[c.account_id])
-            + (c.model_version, as_of)
+            + (current.playbook.churn_risk(c.churn_probability).value,)
+            + (json.dumps(c.signal_breakdown), features[c.account_id])
+            + (c.model_version, as_of, current.version)
             for c in churn_model.predict_batch(vectors)
         ]
         await conn.executemany(
             """
             INSERT INTO account_scores (
                 account_id, account_domain, score_type, score, confidence, risk_level,
-                signal_breakdown, feature_vector, model_version, computed_at
+                signal_breakdown, feature_vector, model_version, computed_at,
+                playbook_version
             ) VALUES ($1::uuid, $2, $3::score_type, $4::float8::numeric, $5::float8::numeric,
-                      $6::churn_risk_level, $7::jsonb, $8::jsonb, $9, $10)
+                      $6::churn_risk_level, $7::jsonb, $8::jsonb, $9, $10, $11)
             ON CONFLICT (account_id, score_type, computed_at) DO NOTHING
             """,
             rows,

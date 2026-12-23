@@ -7,6 +7,7 @@ Kafka are replaced.
 from __future__ import annotations
 
 import os
+import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
@@ -69,6 +70,7 @@ def _make_token(
     plan: str = "growth",
     rpm: int = 60,
     expired: bool = False,
+    role: str = "revops",
 ) -> str:
     now = datetime.now(tz=UTC)
     exp = now - timedelta(hours=1) if expired else now + timedelta(hours=1)
@@ -78,10 +80,28 @@ def _make_token(
         "schema": schema,
         "plan": plan,
         "rpm": rpm,
+        "role": role,
         "iat": now,
         "exp": exp,
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def make_admin_token(url: str, tenant_id: str) -> str:
+    """Add an administrator to a tenant and return a token for them."""
+    conn = psycopg2.connect(url)
+    with conn, conn.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO public.users (tenant_id, email, name, role, password_hash)
+            VALUES (%s, %s, 'Ana', 'admin', 'x') RETURNING id
+            """,
+            (tenant_id, f"{uuid.uuid4().hex}@example.com"),
+        )
+        user_id = str(cursor.fetchone()[0])
+    conn.close()
+    claims = {"sub": tenant_id, "uid": user_id, "ver": 1}
+    return jwt.encode(claims, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
 @pytest.fixture
@@ -194,6 +214,7 @@ def mock_tenant() -> TenantContext:
         schema_name=MOCK_SCHEMA,
         plan="growth",
         rate_limit_rpm=60,
+        role="admin",
     )
 
 

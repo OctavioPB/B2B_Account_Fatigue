@@ -24,6 +24,8 @@ from storage.tenancy import schema_for_slug, validate_schema_name
 logger = logging.getLogger(__name__)
 
 _MIGRATIONS = Path(__file__).parent / "migrations"
+# History that no service may change
+_APPEND_ONLY = ("tenant_playbooks",)
 _LOCK_ID = 7_215_001  # one migration at a time per database
 
 
@@ -64,6 +66,11 @@ def _grant(connection: Connection, schema: str) -> None:
             """
         )
     )
+    for table in _APPEND_ONLY:
+        if connection.execute(
+            text("SELECT to_regclass(:name)"), {"name": f"{schema}.{table}"}
+        ).scalar():
+            connection.execute(text(f'REVOKE UPDATE, DELETE ON "{schema}".{table} FROM "{schema}"'))
 
 
 def migrate_public(dsn: str, revision: str = "head") -> None:

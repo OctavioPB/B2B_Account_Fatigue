@@ -95,10 +95,17 @@ class ActionCooldownEngine:
         redis_client: Any Redis-compatible client exposing ``set``, ``get``,
             ``delete``, and ``ttl`` methods (redis-py or fakeredis work).
         namespace: Tenant schema name. Keeps the keys of each tenant separate.
+        durations: Pause length per severity. Defaults to ``COOLDOWN_TTL_SECONDS``.
     """
 
-    def __init__(self, redis_client: Any, namespace: str = "") -> None:
+    def __init__(
+        self,
+        redis_client: Any,
+        namespace: str = "",
+        durations: dict[FatigueSeverity, int] | None = None,
+    ) -> None:
         self._redis = _NamespacedRedis(redis_client, namespace) if namespace else redis_client
+        self._durations = durations or COOLDOWN_TTL_SECONDS
 
     # ------------------------------------------------------------------
     # Account-level cooldowns
@@ -124,7 +131,7 @@ class ActionCooldownEngine:
         Raises:
             Exception: Propagated from Redis — caller must handle or alert.
         """
-        ttl = COOLDOWN_TTL_SECONDS[severity] if ttl_seconds is None else ttl_seconds
+        ttl = self._durations[severity] if ttl_seconds is None else ttl_seconds
         key = _account_key(account_id)
         self._redis.set(key, severity.value, ex=ttl)
         logger.info(
@@ -220,7 +227,7 @@ class ActionCooldownEngine:
         Raises:
             Exception: Propagated from Redis.
         """
-        ttl = COOLDOWN_TTL_SECONDS[severity]
+        ttl = self._durations[severity]
         key = _member_key(member_id)
         self._redis.set(key, severity.value, ex=ttl)
         logger.info(
@@ -316,7 +323,7 @@ class ActionCooldownEngine:
         severity = fatigue_score.severity
 
         if fatigue_score.is_over_threshold and (
-            lock is None or COOLDOWN_TTL_SECONDS[severity] > COOLDOWN_TTL_SECONDS[lock.severity]
+            lock is None or self._durations[severity] > self._durations[lock.severity]
         ):
             ttl = self.set_account_cooldown(account_id, severity)
             return {"action": "set", "ttl": ttl, "severity": severity.value}

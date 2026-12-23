@@ -207,6 +207,7 @@ class TestTenantIsolation:
             schema_name="tenant_evil",
             plan="starter",
             rate_limit_rpm=60,
+            role="admin",
         )
         app.dependency_overrides[get_current_tenant] = lambda: other
         app.dependency_overrides[get_settings] = lambda: test_settings

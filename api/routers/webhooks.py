@@ -22,7 +22,7 @@ from fastapi.responses import Response
 
 from api.config import Settings, get_settings
 from api.db.webhooks import WebhookRepository
-from api.middleware.auth import TenantContext, get_current_tenant
+from api.middleware.auth import TenantContext, get_current_tenant, require_role
 from api.models.schemas import (
     WebhookCreatedResponse,
     WebhookDeliveryResponse,
@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/webhooks", tags=["webhooks"])
 
 _Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
+_RevOps = Annotated[TenantContext, Depends(require_role("revops"))]
 
 
 def _get_repository(request: Request, tenant: _Tenant) -> WebhookRepository:
@@ -48,7 +49,7 @@ _Webhooks = Annotated[WebhookRepository, Depends(_get_repository)]
 @router.post("", response_model=WebhookCreatedResponse, status_code=status.HTTP_201_CREATED)
 async def register_webhook(
     body: WebhookRegisterRequest,
-    tenant: _Tenant,
+    tenant: _RevOps,
     webhooks: _Webhooks,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> dict[str, Any]:
@@ -80,7 +81,7 @@ async def list_deliveries(
 
 
 @router.delete("/{webhook_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
-async def delete_webhook(webhook_id: uuid.UUID, tenant: _Tenant, webhooks: _Webhooks) -> Response:
+async def delete_webhook(webhook_id: uuid.UUID, tenant: _RevOps, webhooks: _Webhooks) -> Response:
     """Deactivate a webhook registration. Its delivery history is kept."""
     if not await webhooks.deactivate(webhook_id):
         raise HTTPException(

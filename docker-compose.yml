@@ -97,6 +97,17 @@ services:
       schema-registry:
         condition: service_healthy
 
+  backup:
+    <<: *harmoni-common
+    container_name: harmoni-backup
+    restart: unless-stopped
+    command: python -m storage.backup schedule /backups
+    volumes:
+      - backups:/backups
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   dashboard:
     image: harmoni-dashboard
     build:
@@ -327,6 +338,7 @@ services:
 
 volumes:
   postgres-data:
+  backups:
   clickhouse-data:
   redis-data:
   zookeeper-data:

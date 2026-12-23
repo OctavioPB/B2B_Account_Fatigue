@@ -147,6 +147,7 @@ class TestDeleteWebhook:
             schema_name="tenant_other",
             plan="starter",
             rate_limit_rpm=60,
+            role="admin",
         )
         app.dependency_overrides[get_current_tenant] = lambda: other
         r2 = client.delete(f"/v1/webhooks/{webhook_id}")

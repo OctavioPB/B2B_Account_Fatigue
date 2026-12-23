@@ -40,7 +40,11 @@ def test_event_reaches_scores_and_recommendation():
         )
         assert created.status_code == 201, created.text
         token = jwt.encode(
-            {"sub": created.json()["id"], "exp": datetime.now(UTC) + timedelta(hours=1)},
+            {
+                "sub": created.json()["id"],
+                "role": "seller",
+                "exp": datetime.now(UTC) + timedelta(hours=1),
+            },
             os.environ["API_SECRET_KEY"],
             algorithm="HS256",
         )
