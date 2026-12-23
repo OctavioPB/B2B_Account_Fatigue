@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Protocol
 
 import numpy as np
 
@@ -36,8 +36,8 @@ logger = logging.getLogger(__name__)
 class ScoringModel(Protocol):
     """Minimal sklearn-compatible model interface."""
 
-    def predict(self, X: "np.ndarray") -> "np.ndarray": ...
-    def predict_proba(self, X: "np.ndarray") -> "np.ndarray": ...
+    def predict(self, X: np.ndarray) -> np.ndarray: ...
+    def predict_proba(self, X: np.ndarray) -> np.ndarray: ...
 
 
 # ---------------------------------------------------------------------------
@@ -114,8 +114,8 @@ class EvaluationHarness:
     def evaluate(
         self,
         model: ScoringModel,
-        X_test: "np.ndarray",
-        y_test: "np.ndarray",
+        X_test: np.ndarray,
+        y_test: np.ndarray,
     ) -> EvaluationResult:
         """Run evaluation and return structured metrics.
 
@@ -143,11 +143,11 @@ class EvaluationHarness:
         n_positive = int(np.sum(y_test))
         n_negative = n_samples - n_positive
 
-        accuracy  = float(accuracy_score(y_test, y_pred))
+        accuracy = float(accuracy_score(y_test, y_pred))
         precision = float(precision_score(y_test, y_pred, zero_division=0))
-        recall    = float(recall_score(y_test, y_pred, zero_division=0))
-        f1        = float(f1_score(y_test, y_pred, zero_division=0))
-        auc_roc   = float(roc_auc_score(y_test, y_prob))
+        recall = float(recall_score(y_test, y_pred, zero_division=0))
+        f1 = float(f1_score(y_test, y_pred, zero_division=0))
+        auc_roc = float(roc_auc_score(y_test, y_prob))
 
         cm = confusion_matrix(y_test, y_pred).tolist()
 
@@ -185,8 +185,8 @@ class EvaluationHarness:
 
     def _threshold_analysis(
         self,
-        y_test: "np.ndarray",
-        y_prob: "np.ndarray",
+        y_test: np.ndarray,
+        y_prob: np.ndarray,
     ) -> list[dict[str, float]]:
         from sklearn.metrics import f1_score, precision_score, recall_score
 
@@ -194,10 +194,12 @@ class EvaluationHarness:
         analysis = []
         for t in thresholds:
             y_pred_t = (y_prob >= t).astype(int)
-            analysis.append({
-                "threshold": float(t),
-                "precision": float(precision_score(y_test, y_pred_t, zero_division=0)),
-                "recall":    float(recall_score(y_test, y_pred_t, zero_division=0)),
-                "f1":        float(f1_score(y_test, y_pred_t, zero_division=0)),
-            })
+            analysis.append(
+                {
+                    "threshold": float(t),
+                    "precision": float(precision_score(y_test, y_pred_t, zero_division=0)),
+                    "recall": float(recall_score(y_test, y_pred_t, zero_division=0)),
+                    "f1": float(f1_score(y_test, y_pred_t, zero_division=0)),
+                }
+            )
         return analysis

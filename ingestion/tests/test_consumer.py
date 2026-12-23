@@ -14,7 +14,6 @@ from ingestion.kafka import topics
 from ingestion.kafka.consumer import ConsumedMessage, HarmoniConsumer
 from ingestion.tests.conftest import make_mock_schema_manager
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -173,9 +172,7 @@ def test_commit_calls_confluent_commit_synchronously(
         raw_message=raw_msg,
     )
     consumer.commit(consumed)
-    mock_confluent_consumer.commit.assert_called_once_with(
-        message=raw_msg, asynchronous=False
-    )
+    mock_confluent_consumer.commit.assert_called_once_with(message=raw_msg, asynchronous=False)
 
 
 @pytest.mark.unit

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from fastapi.testclient import TestClient
 
 from api.tests.conftest import MOCK_ADMIN_TOKEN
-
 
 # ===========================================================================
 # POST /v1/tenants (admin only)
@@ -54,6 +52,7 @@ class TestTenantCreation:
         assert "id" in body
         # Should be a valid UUID string
         import uuid
+
         uuid.UUID(body["id"])  # raises if invalid
 
 
@@ -92,6 +91,7 @@ class TestTenantValidation:
 class TestTenantAuthorization:
     def test_no_auth_header_returns_401(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
         with TestClient(app, raise_server_exceptions=False) as c:
@@ -101,6 +101,7 @@ class TestTenantAuthorization:
 
     def test_wrong_admin_token_returns_401(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
         with TestClient(app, raise_server_exceptions=False) as c:
@@ -114,6 +115,7 @@ class TestTenantAuthorization:
 
     def test_correct_admin_token_succeeds(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
         with TestClient(app, raise_server_exceptions=False) as c:
@@ -129,9 +131,7 @@ class TestTenantAuthorization:
 class TestMultiTenantIsolation:
     """Verify that tenant A cannot access tenant B's data using real JWT decode."""
 
-    def test_different_tenant_tokens_produce_different_account_ids(
-        self, app, test_settings
-    ):
+    def test_different_tenant_tokens_produce_different_account_ids(self, app, test_settings):
         from api.config import get_settings
         from api.tests.conftest import _make_token
 

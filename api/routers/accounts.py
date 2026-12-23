@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from api.exceptions import AccountNotFoundError, InvalidDomainError
+from api.exceptions import InvalidDomainError
 from api.middleware.auth import TenantContext, get_current_tenant
 from api.models.schemas import (
     AccountListResponse,
@@ -38,7 +38,7 @@ router = APIRouter(prefix="/v1/accounts", tags=["accounts"])
 
 _Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
 
-_NOW = datetime(2024, 7, 1, tzinfo=timezone.utc)  # stub timestamp
+_NOW = datetime(2024, 7, 1, tzinfo=UTC)  # stub timestamp
 
 
 def _normalize_domain(raw: str) -> str:
@@ -52,6 +52,7 @@ def _normalize_domain(raw: str) -> str:
 # ---------------------------------------------------------------------------
 # Stub data helpers (replaced by real DB queries in production)
 # ---------------------------------------------------------------------------
+
 
 def _stub_account(domain: str, tenant: TenantContext) -> AccountProfileResponse:
     return AccountProfileResponse(

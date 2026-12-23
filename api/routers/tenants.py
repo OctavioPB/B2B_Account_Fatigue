@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from api.middleware.auth import require_admin
 from api.models.schemas import TenantCreateRequest, TenantResponse
@@ -23,7 +23,7 @@ router = APIRouter(
     dependencies=[Depends(require_admin)],
 )
 
-_NOW = datetime(2024, 7, 1, tzinfo=timezone.utc)
+_NOW = datetime(2024, 7, 1, tzinfo=UTC)
 
 
 def _slug_to_schema(slug: str) -> str:

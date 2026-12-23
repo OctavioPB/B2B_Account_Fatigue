@@ -5,8 +5,6 @@ Uses fakeredis for in-process testing — no live Redis required.
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 try:
@@ -17,8 +15,8 @@ except ImportError:
     _FAKEREDIS_AVAILABLE = False
 
 from scoring.fatigue.cooldown import (
-    ActionCooldownEngine,
     COOLDOWN_TTL_SECONDS,
+    ActionCooldownEngine,
     _account_key,
     _member_key,
 )
@@ -51,12 +49,15 @@ def engine(redis) -> ActionCooldownEngine:
 
 
 class TestCooldownTTLConstants:
-    @pytest.mark.parametrize("severity,expected_seconds", [
-        (FatigueSeverity.LOW,      86_400),
-        (FatigueSeverity.MEDIUM,   259_200),
-        (FatigueSeverity.HIGH,     604_800),
-        (FatigueSeverity.CRITICAL, 2_592_000),
-    ])
+    @pytest.mark.parametrize(
+        "severity,expected_seconds",
+        [
+            (FatigueSeverity.LOW, 86_400),
+            (FatigueSeverity.MEDIUM, 259_200),
+            (FatigueSeverity.HIGH, 604_800),
+            (FatigueSeverity.CRITICAL, 2_592_000),
+        ],
+    )
     def test_ttl_values(self, severity, expected_seconds):
         assert COOLDOWN_TTL_SECONDS[severity] == expected_seconds
 
@@ -203,6 +204,7 @@ class TestGetMemberCooldownInfo:
 class TestApplyFatigueScore:
     def _make_score(self, score_val: float, severity: FatigueSeverity):
         from scoring.models import AccountFatigueScore
+
         return AccountFatigueScore(
             account_id="acct-1",
             account_domain="acme.com",

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -45,7 +45,7 @@ def _parse_datetime(value: Any) -> datetime | None:
     try:
         return datetime.fromisoformat(str(value))
     except (ValueError, TypeError):
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
 
 class CachedEnricher(BaseEnricher):
@@ -60,7 +60,7 @@ class CachedEnricher(BaseEnricher):
     def __init__(
         self,
         enricher: BaseEnricher,
-        redis: "aioredis.Redis",  # type: ignore[type-arg]
+        redis: aioredis.Redis,  # type: ignore[type-arg]
         ttl: int = _DEFAULT_FIRM_TTL,
     ) -> None:
         self._enricher = enricher
@@ -112,7 +112,7 @@ class CachedIPEnricher(BaseIPEnricher):
     def __init__(
         self,
         enricher: BaseIPEnricher,
-        redis: "aioredis.Redis",  # type: ignore[type-arg]
+        redis: aioredis.Redis,  # type: ignore[type-arg]
         ttl: int = _DEFAULT_IP_TTL,
     ) -> None:
         self._enricher = enricher
@@ -158,17 +158,19 @@ class CachedIPEnricher(BaseIPEnricher):
 
 
 def _serialize_firm(data: FirmographicData) -> str:
-    return json.dumps({
-        "domain": data.domain,
-        "name": data.name,
-        "industry": data.industry,
-        "employee_count": data.employee_count,
-        "arr_band": data.arr_band,
-        "country": data.country,
-        "source": data.source,
-        "enriched_at": data.enriched_at.isoformat() if data.enriched_at else None,
-        "raw": data.raw,
-    })
+    return json.dumps(
+        {
+            "domain": data.domain,
+            "name": data.name,
+            "industry": data.industry,
+            "employee_count": data.employee_count,
+            "arr_band": data.arr_band,
+            "country": data.country,
+            "source": data.source,
+            "enriched_at": data.enriched_at.isoformat() if data.enriched_at else None,
+            "raw": data.raw,
+        }
+    )
 
 
 def _deserialize_firm(raw: str | bytes) -> FirmographicData:
@@ -181,20 +183,22 @@ def _deserialize_firm(raw: str | bytes) -> FirmographicData:
         arr_band=d.get("arr_band"),
         country=d.get("country"),
         source=d.get("source", "unknown"),
-        enriched_at=_parse_datetime(d.get("enriched_at")) or datetime.now(timezone.utc),
+        enriched_at=_parse_datetime(d.get("enriched_at")) or datetime.now(UTC),
         raw=d.get("raw", {}),
     )
 
 
 def _serialize_ip(data: IPResolutionData) -> str:
-    return json.dumps({
-        "ip_address": data.ip_address,
-        "domain": data.domain,
-        "company_name": data.company_name,
-        "confidence": data.confidence,
-        "source": data.source,
-        "resolved_at": data.resolved_at.isoformat() if data.resolved_at else None,
-    })
+    return json.dumps(
+        {
+            "ip_address": data.ip_address,
+            "domain": data.domain,
+            "company_name": data.company_name,
+            "confidence": data.confidence,
+            "source": data.source,
+            "resolved_at": data.resolved_at.isoformat() if data.resolved_at else None,
+        }
+    )
 
 
 def _deserialize_ip(raw: str | bytes) -> IPResolutionData:
@@ -205,5 +209,5 @@ def _deserialize_ip(raw: str | bytes) -> IPResolutionData:
         company_name=d.get("company_name"),
         confidence=float(d.get("confidence", 0.0)),
         source=d.get("source", "unknown"),
-        resolved_at=_parse_datetime(d.get("resolved_at")) or datetime.now(timezone.utc),
+        resolved_at=_parse_datetime(d.get("resolved_at")) or datetime.now(UTC),
     )

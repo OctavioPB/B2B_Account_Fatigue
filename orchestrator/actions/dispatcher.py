@@ -24,7 +24,6 @@ from __future__ import annotations
 import logging
 import uuid
 from abc import ABC, abstractmethod
-from typing import Any
 
 from orchestrator.models import ActionType, DispatchResult, NextBestAction
 
@@ -80,13 +79,13 @@ class HubSpotDispatcher(ActionDispatcher):
     """
 
     _ACTION_TO_TASK_TYPE: dict[ActionType, str] = {
-        ActionType.COOLDOWN:        "TODO",
-        ActionType.DEAL_REVIEW:     "TODO",
+        ActionType.COOLDOWN: "TODO",
+        ActionType.DEAL_REVIEW: "TODO",
         ActionType.EXEC_ESCALATION: "CALL",
         ActionType.PRICING_TRIGGER: "EMAIL",
-        ActionType.ACCELERATE:      "EMAIL",
-        ActionType.RE_ENGAGE:       "EMAIL",
-        ActionType.NURTURE:         "EMAIL",
+        ActionType.ACCELERATE: "EMAIL",
+        ActionType.RE_ENGAGE: "EMAIL",
+        ActionType.NURTURE: "EMAIL",
     }
 
     @property
@@ -94,14 +93,16 @@ class HubSpotDispatcher(ActionDispatcher):
         return "hubspot"
 
     def dispatch(self, action: NextBestAction) -> DispatchResult:
-        task_type  = self._ACTION_TO_TASK_TYPE.get(action.action_type, "TODO")
+        task_type = self._ACTION_TO_TASK_TYPE.get(action.action_type, "TODO")
         fake_task_id = f"hs-task-{uuid.uuid4().hex[:8]}"
 
         logger.info(
-            "[STUB:HubSpot] CREATE Task type=%s account=%s action=%s rationale='%s' "
-            "→ fake_id=%s",
-            task_type, action.account_domain, action.action_type.value,
-            action.rationale[:80], fake_task_id,
+            "[STUB:HubSpot] CREATE Task type=%s account=%s action=%s rationale='%s' → fake_id=%s",
+            task_type,
+            action.account_domain,
+            action.action_type.value,
+            action.rationale[:80],
+            fake_task_id,
         )
         return DispatchResult(
             success=True,
@@ -129,13 +130,13 @@ class SalesloftDispatcher(ActionDispatcher):
     """
 
     _ACTION_TO_CADENCE: dict[ActionType, str] = {
-        ActionType.COOLDOWN:        None,                    # Never cadence a cooling-down account
-        ActionType.DEAL_REVIEW:     "deal-review-internal",
+        ActionType.COOLDOWN: None,  # Never cadence a cooling-down account
+        ActionType.DEAL_REVIEW: "deal-review-internal",
         ActionType.EXEC_ESCALATION: "exec-escalation-ae",
         ActionType.PRICING_TRIGGER: "pricing-roi-sequence",
-        ActionType.ACCELERATE:      "high-velocity-sequence",
-        ActionType.RE_ENGAGE:       "re-engagement-7day",
-        ActionType.NURTURE:         "nurture-monthly",
+        ActionType.ACCELERATE: "high-velocity-sequence",
+        ActionType.RE_ENGAGE: "re-engagement-7day",
+        ActionType.NURTURE: "nurture-monthly",
     }
 
     @property
@@ -148,7 +149,8 @@ class SalesloftDispatcher(ActionDispatcher):
         if cadence is None:
             logger.info(
                 "[STUB:Salesloft] SKIP account=%s action=%s — no cadence for COOLDOWN",
-                action.account_domain, action.action_type.value,
+                action.account_domain,
+                action.action_type.value,
             )
             return DispatchResult(
                 success=True,
@@ -161,7 +163,10 @@ class SalesloftDispatcher(ActionDispatcher):
         fake_enrollment_id = f"sl-enroll-{uuid.uuid4().hex[:8]}"
         logger.info(
             "[STUB:Salesloft] ENROLL account=%s cadence=%s action=%s → fake_id=%s",
-            action.account_domain, cadence, action.action_type.value, fake_enrollment_id,
+            action.account_domain,
+            cadence,
+            action.action_type.value,
+            fake_enrollment_id,
         )
         return DispatchResult(
             success=True,
@@ -182,13 +187,13 @@ class SalesloftDispatcher(ActionDispatcher):
 
 
 _SLACK_EMOJI: dict[ActionType, str] = {
-    ActionType.COOLDOWN:        ":no_entry:",
-    ActionType.DEAL_REVIEW:     ":rotating_light:",
+    ActionType.COOLDOWN: ":no_entry:",
+    ActionType.DEAL_REVIEW: ":rotating_light:",
     ActionType.EXEC_ESCALATION: ":telephone_receiver:",
     ActionType.PRICING_TRIGGER: ":moneybag:",
-    ActionType.ACCELERATE:      ":rocket:",
-    ActionType.RE_ENGAGE:       ":wave:",
-    ActionType.NURTURE:         ":seedling:",
+    ActionType.ACCELERATE: ":rocket:",
+    ActionType.RE_ENGAGE: ":wave:",
+    ActionType.NURTURE: ":seedling:",
 }
 
 
@@ -216,7 +221,8 @@ class SlackDispatcher(ActionDispatcher):
 
         logger.info(
             "[STUB:Slack] POST channel=#nba-alerts message='%s' → ts=%s",
-            message, fake_ts,
+            message,
+            fake_ts,
         )
         return DispatchResult(
             success=True,
@@ -228,7 +234,9 @@ class SlackDispatcher(ActionDispatcher):
 
     def cancel(self, action_id: str) -> bool:
         # Slack messages are not cancelled — they're informational
-        logger.info("[STUB:Slack] NOOP cancel action_id=%s (Slack messages not cancelled)", action_id)
+        logger.info(
+            "[STUB:Slack] NOOP cancel action_id=%s (Slack messages not cancelled)", action_id
+        )
         return False
 
 
@@ -265,15 +273,19 @@ class CompositeDispatcher:
             except Exception:
                 logger.error(
                     "Dispatcher %s failed for account=%s action=%s",
-                    d.platform_name, action.account_domain, action.action_type.value,
+                    d.platform_name,
+                    action.account_domain,
+                    action.action_type.value,
                     exc_info=True,
                 )
-                results.append(DispatchResult(
-                    success=False,
-                    platform=d.platform_name,
-                    action_id=action.account_id,
-                    message="Dispatch failed — see logs for details",
-                ))
+                results.append(
+                    DispatchResult(
+                        success=False,
+                        platform=d.platform_name,
+                        action_id=action.account_id,
+                        message="Dispatch failed — see logs for details",
+                    )
+                )
         return results
 
     def cancel_all(self, action_id: str) -> dict[str, bool]:

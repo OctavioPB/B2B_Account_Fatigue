@@ -6,9 +6,7 @@ Redis, or external services are required.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, MagicMock
-from uuid import UUID
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
@@ -62,7 +60,7 @@ def _make_token(
     rpm: int = 60,
     expired: bool = False,
 ) -> str:
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     exp = now - timedelta(hours=1) if expired else now + timedelta(hours=1)
     payload = {
         "sub": tenant_id,

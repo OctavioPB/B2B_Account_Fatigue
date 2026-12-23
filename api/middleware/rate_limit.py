@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Callable
+from collections.abc import Callable
 
 import redis.asyncio as aioredis
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -110,4 +110,5 @@ def _extract_tenant_id(request: Request) -> str | None:
 def _window_key() -> str:
     """Current 60-second window bucket (unix timestamp // 60)."""
     import time
+
     return str(int(time.time()) // _WINDOW_SECONDS)

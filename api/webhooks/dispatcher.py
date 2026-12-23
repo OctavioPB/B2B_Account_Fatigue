@@ -22,7 +22,7 @@ import hmac
 import json
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -39,7 +39,7 @@ class WebhookTarget:
 
     webhook_id: str
     target_url: str
-    secret: str          # unhashed HMAC secret (loaded from secure store at dispatch time)
+    secret: str  # unhashed HMAC secret (loaded from secure store at dispatch time)
     event_types: list[str]
 
 
@@ -63,7 +63,7 @@ def _build_payload(event_type: str, tenant_id: str, data: dict[str, Any]) -> byt
     envelope = {
         "event": event_type,
         "tenant_id": tenant_id,
-        "occurred_at": datetime.now(tz=timezone.utc).isoformat(),
+        "occurred_at": datetime.now(tz=UTC).isoformat(),
         "data": data,
     }
     return json.dumps(envelope, default=str).encode()
@@ -181,8 +181,7 @@ async def fan_out(
         return []
 
     tasks = [
-        dispatch_event(t, event_type, tenant_id, data, max_retries=max_retries)
-        for t in subscribed
+        dispatch_event(t, event_type, tenant_id, data, max_retries=max_retries) for t in subscribed
     ]
     results = await asyncio.gather(*tasks, return_exceptions=True)
 

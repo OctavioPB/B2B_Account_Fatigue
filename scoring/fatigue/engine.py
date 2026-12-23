@@ -23,8 +23,7 @@ Severity thresholds:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 
 from scoring.fatigue.components import (
     ComponentResult,
@@ -52,7 +51,7 @@ _SEVERITY_THRESHOLDS: list[tuple[float, FatigueSeverity]] = [
     (80.0, FatigueSeverity.CRITICAL),
     (60.0, FatigueSeverity.HIGH),
     (30.0, FatigueSeverity.MEDIUM),
-    (0.0,  FatigueSeverity.LOW),
+    (0.0, FatigueSeverity.LOW),
 ]
 
 
@@ -68,36 +67,36 @@ def _classify_severity(score: float) -> FatigueSeverity:
 # ---------------------------------------------------------------------------
 
 _DEFAULT_WEIGHTS: dict[str, float] = {
-    "outreach_frequency":     0.30,
-    "negative_signal":        0.30,
-    "engagement_decay":       0.25,
-    "contact_concentration":  0.10,
-    "recency":                0.05,
+    "outreach_frequency": 0.30,
+    "negative_signal": 0.30,
+    "engagement_decay": 0.25,
+    "contact_concentration": 0.10,
+    "recency": 0.05,
 }
 
 # Enterprise: negative signals and engagement matter most (lower volume tolerance)
 # SMB: frequency is a stronger fatigue signal (higher volume expected but tires faster)
 _SEGMENT_WEIGHTS: dict[str, dict[str, float]] = {
     "ENTERPRISE": {
-        "outreach_frequency":     0.20,
-        "negative_signal":        0.35,
-        "engagement_decay":       0.30,
-        "contact_concentration":  0.10,
-        "recency":                0.05,
+        "outreach_frequency": 0.20,
+        "negative_signal": 0.35,
+        "engagement_decay": 0.30,
+        "contact_concentration": 0.10,
+        "recency": 0.05,
     },
     "MID_MARKET": {
-        "outreach_frequency":     0.30,
-        "negative_signal":        0.30,
-        "engagement_decay":       0.25,
-        "contact_concentration":  0.10,
-        "recency":                0.05,
+        "outreach_frequency": 0.30,
+        "negative_signal": 0.30,
+        "engagement_decay": 0.25,
+        "contact_concentration": 0.10,
+        "recency": 0.05,
     },
     "SMB": {
-        "outreach_frequency":     0.35,
-        "negative_signal":        0.28,
-        "engagement_decay":       0.22,
-        "contact_concentration":  0.10,
-        "recency":                0.05,
+        "outreach_frequency": 0.35,
+        "negative_signal": 0.28,
+        "engagement_decay": 0.22,
+        "contact_concentration": 0.10,
+        "recency": 0.05,
     },
 }
 
@@ -134,11 +133,11 @@ class FatigueScoreEngine:
         weights_override: dict[str, float] | None = None,
     ) -> None:
         self._weights_override = weights_override
-        self._freq_calc   = OutreachFrequencyCalculator()
-        self._decay_calc  = EngagementDecayCalculator()
-        self._neg_calc    = NegativeSignalCalculator()
-        self._conc_calc   = ContactConcentrationCalculator()
-        self._rec_calc    = RecencyCalculator()
+        self._freq_calc = OutreachFrequencyCalculator()
+        self._decay_calc = EngagementDecayCalculator()
+        self._neg_calc = NegativeSignalCalculator()
+        self._conc_calc = ContactConcentrationCalculator()
+        self._rec_calc = RecencyCalculator()
 
     def compute(
         self,
@@ -164,15 +163,13 @@ class FatigueScoreEngine:
         Returns:
             AccountFatigueScore with all components populated.
         """
-        as_of = as_of or datetime.now(timezone.utc)
+        as_of = as_of or datetime.now(UTC)
         weights = self._weights_override or _resolve_weights(account_segment)
 
         component_results: list[tuple[str, ComponentResult]] = [
             (
                 "outreach_frequency",
-                self._freq_calc.compute(
-                    outreach_rows, as_of, account_segment=account_segment
-                ),
+                self._freq_calc.compute(outreach_rows, as_of, account_segment=account_segment),
             ),
             (
                 "engagement_decay",
@@ -184,9 +181,7 @@ class FatigueScoreEngine:
             ),
             (
                 "contact_concentration",
-                self._conc_calc.compute(
-                    outreach_rows, as_of, committee_size=committee_size
-                ),
+                self._conc_calc.compute(outreach_rows, as_of, committee_size=committee_size),
             ),
             (
                 "recency",
@@ -209,11 +204,14 @@ class FatigueScoreEngine:
             composite += result.score * w
 
         composite = max(0.0, min(100.0, composite))
-        severity  = _classify_severity(composite)
+        severity = _classify_severity(composite)
 
         logger.debug(
             "account=%s segment=%s fatigue=%.1f severity=%s",
-            account_domain, account_segment, composite, severity.value,
+            account_domain,
+            account_segment,
+            composite,
+            severity.value,
         )
 
         return AccountFatigueScore(

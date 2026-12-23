@@ -21,13 +21,11 @@ the ratio and makes a resting account look more fatigued.
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from scoring.models import OutreachDaySummary
-
 
 # ---------------------------------------------------------------------------
 # ComponentResult — return type for all calculators
@@ -38,7 +36,7 @@ from scoring.models import OutreachDaySummary
 class ComponentResult:
     """Output of one fatigue dimension calculator."""
 
-    score: float                           # 0.0–100.0
+    score: float  # 0.0–100.0
     breakdown: dict[str, Any] = field(default_factory=dict)
 
 
@@ -80,10 +78,10 @@ def _rows_in_window(
 
 # Weekly send-rate baselines (messages per week) per account segment.
 _FREQUENCY_BASELINES: dict[str, float] = {
-    "ENTERPRISE":  2.0,
-    "MID_MARKET":  4.0,
-    "SMB":         6.0,
-    "DEFAULT":     4.0,
+    "ENTERPRISE": 2.0,
+    "MID_MARKET": 4.0,
+    "SMB": 6.0,
+    "DEFAULT": 4.0,
 }
 
 # At this many times the baseline, score saturates at 100.
@@ -105,11 +103,11 @@ class OutreachFrequencyCalculator:
         *,
         account_segment: str = "DEFAULT",
     ) -> ComponentResult:
-        as_of = as_of or datetime.now(timezone.utc)
-        t7  = as_of - timedelta(days=7)
+        as_of = as_of or datetime.now(UTC)
+        t7 = as_of - timedelta(days=7)
         t14 = as_of - timedelta(days=14)
 
-        sent_7d  = sum(r.sent_count for r in outreach_rows if r.sent_date >= t7)
+        sent_7d = sum(r.sent_count for r in outreach_rows if r.sent_date >= t7)
         sent_14d = sum(r.sent_count for r in outreach_rows if r.sent_date >= t14)
 
         baseline_weekly = _FREQUENCY_BASELINES.get(account_segment, _FREQUENCY_BASELINES["DEFAULT"])
@@ -166,7 +164,7 @@ class EngagementDecayCalculator:
         outreach_rows: list[OutreachDaySummary],
         as_of: datetime | None = None,
     ) -> ComponentResult:
-        as_of = as_of or datetime.now(timezone.utc)
+        as_of = as_of or datetime.now(UTC)
         last_send = _last_send_date(outreach_rows, as_of)
 
         recent: list[OutreachDaySummary] = []
@@ -193,10 +191,10 @@ class EngagementDecayCalculator:
             return engaged / sent
 
         recent_rate = _engagement_rate(recent)
-        prior_rate  = _engagement_rate(prior)
+        prior_rate = _engagement_rate(prior)
 
         recent_sent = sum(r.sent_count for r in recent)
-        prior_sent  = sum(r.sent_count for r in prior)
+        prior_sent = sum(r.sent_count for r in prior)
 
         if recent_sent == 0 or prior_sent == 0 or prior_rate == 0.0:
             # No baseline to compare against — cannot measure decay
@@ -225,13 +223,13 @@ class EngagementDecayCalculator:
 
 # Per-event severity weights (applied to rate, not raw count)
 _NEGATIVE_WEIGHTS: dict[str, float] = {
-    "unsubscribed": 3.0,   # deliberate opt-out — strongest signal
+    "unsubscribed": 3.0,  # deliberate opt-out — strongest signal
     "spam_reported": 5.0,  # explicit rejection — most severe
-    "bounced": 1.0,        # deliverability issue — weakest negative
+    "bounced": 1.0,  # deliverability issue — weakest negative
 }
 
 # Score saturates at this weighted rate (as a % of sent volume)
-_NEGATIVE_SATURATION_RATE = 0.20   # 20% weighted negative rate → score 100
+_NEGATIVE_SATURATION_RATE = 0.20  # 20% weighted negative rate → score 100
 
 # Rates are never computed on fewer sends than this, so that one bounce in a
 # handful of messages does not saturate the score.
@@ -264,7 +262,7 @@ class NegativeSignalCalculator:
         outreach_rows: list[OutreachDaySummary],
         as_of: datetime | None = None,
     ) -> ComponentResult:
-        as_of = as_of or datetime.now(timezone.utc)
+        as_of = as_of or datetime.now(UTC)
         t30 = as_of - timedelta(days=30)
 
         rows_30d = [r for r in outreach_rows if t30 <= r.sent_date <= as_of]
@@ -278,9 +276,9 @@ class NegativeSignalCalculator:
             if last_send is not None
             else 0
         )
-        unsubs_30d  = sum(r.unsubscribed_count  for r in rows_30d)
-        spam_30d    = sum(r.spam_reported_count for r in rows_30d)
-        bounces_30d = sum(r.bounced_count       for r in rows_30d)
+        unsubs_30d = sum(r.unsubscribed_count for r in rows_30d)
+        spam_30d = sum(r.spam_reported_count for r in rows_30d)
+        bounces_30d = sum(r.bounced_count for r in rows_30d)
 
         weighted_count = sum(
             (
@@ -335,7 +333,7 @@ class ContactConcentrationCalculator:
         *,
         committee_size: int | None = None,
     ) -> ComponentResult:
-        as_of = as_of or datetime.now(timezone.utc)
+        as_of = as_of or datetime.now(UTC)
         last_send = _last_send_date(outreach_rows, as_of)
         is_active = last_send is not None and as_of - last_send <= timedelta(
             days=_ACTIVE_WINDOW_DAYS
@@ -369,7 +367,7 @@ class ContactConcentrationCalculator:
             )
 
         shares = [count / total for count in per_member.values()]
-        hhi = sum(s ** 2 for s in shares)
+        hhi = sum(s**2 for s in shares)
         hhi_min = 1.0 / n_members
         # Avoid divide-by-zero when n=1 (already handled above)
         hhi_norm = (hhi - hhi_min) / (1.0 - hhi_min)
@@ -420,7 +418,7 @@ class RecencyCalculator:
         outreach_rows: list[OutreachDaySummary],
         as_of: datetime | None = None,
     ) -> ComponentResult:
-        as_of = as_of or datetime.now(timezone.utc)
+        as_of = as_of or datetime.now(UTC)
         t30 = as_of - timedelta(days=30)
 
         rows_30d = [r for r in outreach_rows if r.sent_date >= t30]
@@ -437,10 +435,7 @@ class RecencyCalculator:
             )
 
         # Find the most recent meaningful reply across all time
-        reply_dates = [
-            r.sent_date for r in outreach_rows
-            if r.meaningful_reply_count > 0
-        ]
+        reply_dates = [r.sent_date for r in outreach_rows if r.meaningful_reply_count > 0]
 
         if not reply_dates:
             return ComponentResult(

@@ -25,8 +25,7 @@ All time windows are computed relative to ``as_of`` (defaults to UTC now).
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
-from typing import Any
+from datetime import UTC, datetime, timedelta
 
 from scoring.models import (
     AccountFeatureVector,
@@ -77,38 +76,38 @@ class FeatureEngineer:
         Returns:
             Populated AccountFeatureVector.
         """
-        as_of = as_of or datetime.now(timezone.utc)
+        as_of = as_of or datetime.now(UTC)
 
-        t7   = as_of - timedelta(days=7)
-        t14  = as_of - timedelta(days=14)
-        t30  = as_of - timedelta(days=30)
+        t7 = as_of - timedelta(days=7)
+        t14 = as_of - timedelta(days=14)
+        t30 = as_of - timedelta(days=30)
 
         # Filter signal rows by window
-        s7   = [s for s in signals if s.signal_date >= t7]
-        s14  = [s for s in signals if s.signal_date >= t14]
-        s30  = [s for s in signals if s.signal_date >= t30]
+        s7 = [s for s in signals if s.signal_date >= t7]
+        s14 = [s for s in signals if s.signal_date >= t14]
+        s30 = [s for s in signals if s.signal_date >= t30]
         # Prior 7-day window (14d–7d ago) for velocity computation
         s_prior7 = [s for s in signals if t14 <= s.signal_date < t7]
 
         # ---- Volume features ----
-        total_7d  = sum(s.signal_count for s in s7)
+        total_7d = sum(s.signal_count for s in s7)
         total_14d = sum(s.signal_count for s in s14)
         total_30d = sum(s.signal_count for s in s30)
 
-        strong_7d  = sum(s.strong_signal_count for s in s7)
+        strong_7d = sum(s.strong_signal_count for s in s7)
         strong_14d = sum(s.strong_signal_count for s in s14)
 
-        hi_7d  = sum(s.high_intent_signal_count for s in s7)
+        hi_7d = sum(s.high_intent_signal_count for s in s7)
         hi_14d = sum(s.high_intent_signal_count for s in s14)
 
-        neg_7d  = sum(s.negative_signal_count for s in s7)
+        neg_7d = sum(s.negative_signal_count for s in s7)
         neg_30d = sum(s.negative_signal_count for s in s30)
 
         # ---- Member engagement features ----
-        m7  = [m for m in member_signals if m.signal_date >= t7]
+        m7 = [m for m in member_signals if m.signal_date >= t7]
         m30 = [m for m in member_signals if m.signal_date >= t30]
 
-        unique_members_7d  = len({m.member_id for m in m7})
+        unique_members_7d = len({m.member_id for m in m7})
         unique_members_30d = len({m.member_id for m in m30})
 
         channel_count_7d = len({s.source_system for s in s7})
@@ -118,15 +117,12 @@ class FeatureEngineer:
 
         # ---- Senior stakeholder signal count (last 7 days) ----
         c_suite_vp_signals_7d = sum(
-            m.signal_count for m in m7
-            if m.seniority_level in _SENIOR_SENIORITY
+            m.signal_count for m in m7 if m.seniority_level in _SENIOR_SENIORITY
         )
 
         # ---- Committee coverage (last 30 days) ----
         committee_coverage_pct_30d = (
-            unique_members_30d / committee_size
-            if committee_size > 0
-            else 0.0
+            unique_members_30d / committee_size if committee_size > 0 else 0.0
         )
 
         # ---- Velocity ----

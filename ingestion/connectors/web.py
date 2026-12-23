@@ -20,35 +20,42 @@ _fake = Faker()
 
 # URL patterns → PageCategory mapping (longest-match first)
 _URL_CATEGORY_RULES: list[tuple[str, str]] = [
-    ("/pricing",      "PRICING"),
-    ("/price",        "PRICING"),
-    ("/plans",        "PRICING"),
-    ("/product",      "PRODUCT"),
-    ("/features",     "PRODUCT"),
-    ("/platform",     "PRODUCT"),
-    ("/demo",         "DEMO"),
+    ("/pricing", "PRICING"),
+    ("/price", "PRICING"),
+    ("/plans", "PRICING"),
+    ("/product", "PRODUCT"),
+    ("/features", "PRODUCT"),
+    ("/platform", "PRODUCT"),
+    ("/demo", "DEMO"),
     ("/request-demo", "DEMO"),
-    ("/blog",         "BLOG"),
-    ("/case-study",   "CASE_STUDY"),
-    ("/customers",    "CASE_STUDY"),
-    ("/docs",         "DOCS"),
-    ("/documentation","DOCS"),
-    ("/api",          "DOCS"),
+    ("/blog", "BLOG"),
+    ("/case-study", "CASE_STUDY"),
+    ("/customers", "CASE_STUDY"),
+    ("/docs", "DOCS"),
+    ("/documentation", "DOCS"),
+    ("/api", "DOCS"),
 ]
 
 _MOCK_COMPANY_DOMAINS = [
-    "acme-corp.com", "globex.io", "initech.com", "hooli.com",
-    "pied-piper.com", "umbrella.co", "wayne-enterprises.com",
-    "stark-industries.com", "cyberdyne.io", "soylent.com",
+    "acme-corp.com",
+    "globex.io",
+    "initech.com",
+    "hooli.com",
+    "pied-piper.com",
+    "umbrella.co",
+    "wayne-enterprises.com",
+    "stark-industries.com",
+    "cyberdyne.io",
+    "soylent.com",
 ]
 
 _MOCK_PAGES: list[tuple[str, str]] = [
-    ("/pricing",                     "Pricing & Plans · harmoni"),
-    ("/product/fatigue-score",       "Account Fatigue Score · harmoni"),
-    ("/demo",                        "Request a Demo · harmoni"),
-    ("/case-study/enterprise-growth","Case Study: 3× Pipeline Velocity"),
-    ("/docs/api",                    "API Reference · harmoni"),
-    ("/blog/b2b-buying-committees",  "The Hidden Cost of Buying Committee Fatigue"),
+    ("/pricing", "Pricing & Plans · harmoni"),
+    ("/product/fatigue-score", "Account Fatigue Score · harmoni"),
+    ("/demo", "Request a Demo · harmoni"),
+    ("/case-study/enterprise-growth", "Case Study: 3× Pipeline Velocity"),
+    ("/docs/api", "API Reference · harmoni"),
+    ("/blog/b2b-buying-committees", "The Hidden Cost of Buying Committee Fatigue"),
 ]
 
 
@@ -67,9 +74,7 @@ class WebAnalyticsConnector(BaseConnector):
     def topic(self) -> TopicConfig:
         return WEB_PAGEVIEW
 
-    def normalize(
-        self, raw_event: dict[str, Any]
-    ) -> tuple[str | None, dict[str, Any]]:
+    def normalize(self, raw_event: dict[str, Any]) -> tuple[str | None, dict[str, Any]]:
         """Normalize a raw pixel/GA4 event to WebPageview schema.
 
         Expected raw_event keys (GA4 Measurement Protocol style):
@@ -96,21 +101,21 @@ class WebAnalyticsConnector(BaseConnector):
         page_url = raw_event.get("page_location") or raw_event.get("url", "")
 
         normalized: dict[str, Any] = {
-            "event_id":              self._new_event_id(),
-            "account_domain":        account_domain,
-            "session_id":            raw_event.get("session_id") or self._new_event_id(),
-            "page_url":              page_url,
-            "page_category":         _classify_page(page_url),
-            "page_title":            raw_event.get("page_title"),
-            "referrer_url":          raw_event.get("document_referrer"),
-            "utm_source":            raw_event.get("utm_source"),
-            "utm_medium":            raw_event.get("utm_medium"),
-            "utm_campaign":          raw_event.get("utm_campaign"),
-            "ip_address":            raw_event.get("ip_address"),
-            "user_agent":            raw_event.get("user_agent"),
-            "time_on_page_seconds":  raw_event.get("time_on_page"),
-            "occurred_at":           raw_event.get("occurred_at") or self._now_ms(),
-            "ingested_at":           self._now_ms(),
+            "event_id": self._new_event_id(),
+            "account_domain": account_domain,
+            "session_id": raw_event.get("session_id") or self._new_event_id(),
+            "page_url": page_url,
+            "page_category": _classify_page(page_url),
+            "page_title": raw_event.get("page_title"),
+            "referrer_url": raw_event.get("document_referrer"),
+            "utm_source": raw_event.get("utm_source"),
+            "utm_medium": raw_event.get("utm_medium"),
+            "utm_campaign": raw_event.get("utm_campaign"),
+            "ip_address": raw_event.get("ip_address"),
+            "user_agent": raw_event.get("user_agent"),
+            "time_on_page_seconds": raw_event.get("time_on_page"),
+            "occurred_at": raw_event.get("occurred_at") or self._now_ms(),
+            "ingested_at": self._now_ms(),
         }
         return account_domain, normalized
 
@@ -119,21 +124,23 @@ class WebAnalyticsConnector(BaseConnector):
         domain = random.choice(_MOCK_COMPANY_DOMAINS)
         page_url, page_title = random.choice(_MOCK_PAGES)
         return {
-            "contact_email":   _fake.user_name() + "@" + domain,
-            "page_location":   "https://harmoni.io" + page_url,
-            "page_title":      page_title,
-            "document_referrer": random.choice([
-                "https://google.com/search",
-                "https://linkedin.com",
-                "https://g2.com",
-                None,
-            ]),
-            "session_id":      _fake.uuid4(),
-            "ip_address":      _fake.ipv4(),
-            "user_agent":      _fake.user_agent(),
-            "time_on_page":    random.randint(5, 420),
-            "utm_source":      random.choice(["google", "linkedin", "email", None]),
-            "utm_medium":      random.choice(["cpc", "organic", "newsletter", None]),
-            "utm_campaign":    random.choice(["q3-abm", "brand", "retarget", None]),
-            "occurred_at":     self._now_ms() - random.randint(0, 3600_000),
+            "contact_email": _fake.user_name() + "@" + domain,
+            "page_location": "https://harmoni.io" + page_url,
+            "page_title": page_title,
+            "document_referrer": random.choice(
+                [
+                    "https://google.com/search",
+                    "https://linkedin.com",
+                    "https://g2.com",
+                    None,
+                ]
+            ),
+            "session_id": _fake.uuid4(),
+            "ip_address": _fake.ipv4(),
+            "user_agent": _fake.user_agent(),
+            "time_on_page": random.randint(5, 420),
+            "utm_source": random.choice(["google", "linkedin", "email", None]),
+            "utm_medium": random.choice(["cpc", "organic", "newsletter", None]),
+            "utm_campaign": random.choice(["q3-abm", "brand", "retarget", None]),
+            "occurred_at": self._now_ms() - random.randint(0, 3600_000),
         }

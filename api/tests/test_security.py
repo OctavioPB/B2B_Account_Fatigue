@@ -10,15 +10,14 @@ Covers:
 
 from __future__ import annotations
 
-import pytest
 from fastapi.testclient import TestClient
 
-from api.tests.conftest import MOCK_ADMIN_TOKEN, _make_token, MOCK_TENANT_ID
-
+from api.tests.conftest import MOCK_ADMIN_TOKEN, _make_token
 
 # ===========================================================================
 # OWASP Security Headers
 # ===========================================================================
+
 
 class TestOWASPHeaders:
     """Verify every response carries the headers required by OWASP ASVS v4.0.
@@ -91,6 +90,7 @@ class TestOWASPHeaders:
 # Cross-Tenant Isolation (Penetration Test)
 # ===========================================================================
 
+
 class TestTenantIsolation:
     """Verify that tenant A cannot read or write tenant B's data.
 
@@ -100,6 +100,7 @@ class TestTenantIsolation:
 
     def test_different_tenants_see_different_account_ids(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
 
@@ -126,6 +127,7 @@ class TestTenantIsolation:
 
     def test_no_token_returns_401_not_data(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
 
@@ -139,6 +141,7 @@ class TestTenantIsolation:
 
     def test_expired_token_returns_401_not_data(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
 
@@ -153,16 +156,31 @@ class TestTenantIsolation:
 
     def test_tampered_token_returns_401(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
 
         valid = _make_token()
         parts = valid.split(".")
         # Modify the payload to claim a different tenant_id
-        import base64, json
-        fake_payload = base64.urlsafe_b64encode(
-            json.dumps({"sub": "hacked-tenant", "slug": "evil", "schema": "evil", "plan": "enterprise", "rpm": 9999}).encode()
-        ).rstrip(b"=").decode()
+        import base64
+        import json
+
+        fake_payload = (
+            base64.urlsafe_b64encode(
+                json.dumps(
+                    {
+                        "sub": "hacked-tenant",
+                        "slug": "evil",
+                        "schema": "evil",
+                        "plan": "enterprise",
+                        "rpm": 9999,
+                    }
+                ).encode()
+            )
+            .rstrip(b"=")
+            .decode()
+        )
         tampered = f"{parts[0]}.{fake_payload}.fakesig"
 
         with TestClient(app, raise_server_exceptions=False) as c:
@@ -178,8 +196,8 @@ class TestTenantIsolation:
         Returning 404 prevents tenant enumeration — the attacker can't even tell
         whether the webhook exists.
         """
-        from api.middleware.auth import TenantContext, get_current_tenant
         from api.config import get_settings
+        from api.middleware.auth import TenantContext, get_current_tenant
 
         # Register webhook as tenant A (mock_tenant fixture)
         reg = client.post(
@@ -210,6 +228,7 @@ class TestTenantIsolation:
 # ===========================================================================
 # Injection attack surface
 # ===========================================================================
+
 
 class TestInjectionPrevention:
     """Domain parameter is normalised before any DB lookup — SQLi must return 422."""
@@ -246,6 +265,7 @@ class TestInjectionPrevention:
 # Circuit breaker health surface
 # ===========================================================================
 
+
 class TestCircuitBreakerIntegration:
     def test_health_endpoint_returns_200(self, client):
         r = client.get("/health")
@@ -260,9 +280,11 @@ class TestCircuitBreakerIntegration:
 # Admin endpoint protection
 # ===========================================================================
 
+
 class TestAdminEndpointProtection:
     def test_tenant_create_with_wrong_token_returns_401(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
 
@@ -277,6 +299,7 @@ class TestAdminEndpointProtection:
 
     def test_tenant_create_without_auth_returns_401(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
 
@@ -287,6 +310,7 @@ class TestAdminEndpointProtection:
 
     def test_correct_admin_token_creates_tenant(self, app, test_settings):
         from api.config import get_settings
+
         app.dependency_overrides.clear()
         app.dependency_overrides[get_settings] = lambda: test_settings
 

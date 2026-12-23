@@ -36,10 +36,10 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 COOLDOWN_TTL_SECONDS: dict[FatigueSeverity, int] = {
-    FatigueSeverity.LOW:      86_400,       # 24 h
-    FatigueSeverity.MEDIUM:   259_200,      # 72 h
-    FatigueSeverity.HIGH:     604_800,      # 7 d
-    FatigueSeverity.CRITICAL: 2_592_000,    # 30 d
+    FatigueSeverity.LOW: 86_400,  # 24 h
+    FatigueSeverity.MEDIUM: 259_200,  # 72 h
+    FatigueSeverity.HIGH: 604_800,  # 7 d
+    FatigueSeverity.CRITICAL: 2_592_000,  # 30 d
 }
 
 # ---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ COOLDOWN_TTL_SECONDS: dict[FatigueSeverity, int] = {
 # ---------------------------------------------------------------------------
 
 _PREFIX_ACCOUNT = "cooldown:account:"
-_PREFIX_MEMBER  = "cooldown:member:"
+_PREFIX_MEMBER = "cooldown:member:"
 
 
 def _account_key(account_id: str) -> str:
@@ -100,7 +100,9 @@ class ActionCooldownEngine:
         self._redis.set(key, severity.value, ex=ttl)
         logger.info(
             "Account cooldown SET account=%s severity=%s ttl=%ds",
-            account_id, severity.value, ttl,
+            account_id,
+            severity.value,
+            ttl,
         )
         return ttl
 
@@ -185,7 +187,9 @@ class ActionCooldownEngine:
         self._redis.set(key, severity.value, ex=ttl)
         logger.info(
             "Member cooldown SET member=%s severity=%s ttl=%ds",
-            member_id, severity.value, ttl,
+            member_id,
+            severity.value,
+            ttl,
         )
         return ttl
 
@@ -213,8 +217,7 @@ class ActionCooldownEngine:
             return self._redis.get(_member_key(member_id)) is not None
         except Exception:
             logger.error(
-                "Redis read error for member cooldown check member=%s — "
-                "defaulting to True",
+                "Redis read error for member cooldown check member=%s — defaulting to True",
                 member_id,
                 exc_info=True,
             )
@@ -250,7 +253,7 @@ class ActionCooldownEngine:
     def apply_fatigue_score(
         self,
         account_id: str,
-        fatigue_score: "Any",
+        fatigue_score: Any,
     ) -> dict[str, Any]:
         """Apply or clear account cooldown based on a freshly computed fatigue score.
 
@@ -266,7 +269,7 @@ class ActionCooldownEngine:
             raise TypeError(f"Expected AccountFatigueScore, got {type(fatigue_score)}")
 
         was_on_cooldown = self.is_account_on_cooldown(account_id)
-        should_be_on    = fatigue_score.is_over_threshold
+        should_be_on = fatigue_score.is_over_threshold
 
         if should_be_on:
             ttl = self.set_account_cooldown(account_id, fatigue_score.severity)

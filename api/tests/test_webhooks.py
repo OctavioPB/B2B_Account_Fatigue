@@ -6,25 +6,19 @@ fan-out, and failure isolation.
 
 from __future__ import annotations
 
-import asyncio
-import hashlib
-import hmac
 import json
-from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 import respx
-import httpx
 
 from api.webhooks.dispatcher import (
-    DeliveryResult,
     WebhookTarget,
-    _sign_payload,
     _build_payload,
+    _sign_payload,
     dispatch_event,
     fan_out,
 )
-
 
 # ===========================================================================
 # POST /v1/webhooks
@@ -131,8 +125,8 @@ class TestDeleteWebhook:
 
     def test_delete_wrong_tenant_returns_404(self, client, app, test_settings, mock_tenant):
         """A webhook owned by tenant A is not visible to tenant B."""
-        from api.middleware.auth import TenantContext, get_current_tenant
         from api.config import get_settings
+        from api.middleware.auth import TenantContext, get_current_tenant
 
         # Register as original tenant
         app.dependency_overrides[get_current_tenant] = lambda: mock_tenant
@@ -318,6 +312,7 @@ class TestFanOut:
     async def test_delivery_within_timeout_budget(self):
         """All successful deliveries must complete within 5 seconds (DoD requirement)."""
         import time
+
         targets = [
             WebhookTarget(f"wh-{i}", f"https://fast{i}.example.com/h", "s", ["nba.created"])
             for i in range(3)

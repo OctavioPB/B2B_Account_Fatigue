@@ -78,7 +78,7 @@ class HarmoniConsumer:
         cls,
         group_id: str,
         topics: list[TopicConfig],
-    ) -> "HarmoniConsumer":
+    ) -> HarmoniConsumer:
         """Create a consumer with settings loaded from environment variables."""
         cfg = KafkaConfig()
         schema_mgr = SchemaRegistryManager(cfg.schema_registry_url)
@@ -207,7 +207,7 @@ class HarmoniConsumer:
         """Close the consumer and release resources. Commits pending offsets."""
         self._consumer.close()
 
-    def __enter__(self) -> "HarmoniConsumer":
+    def __enter__(self) -> HarmoniConsumer:
         return self
 
     def __exit__(self, *_: object) -> None:

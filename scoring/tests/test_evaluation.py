@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from scoring.evaluation.harness import EvaluationHarness, EvaluationResult
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -20,10 +18,12 @@ def _make_perfect_model() -> Pipeline:
     """A pipeline that memorises perfectly separable data."""
     X_train = np.array([[0.0], [1.0], [2.0], [3.0]])
     y_train = np.array([0, 0, 1, 1])
-    pipeline = Pipeline([
-        ("scaler", StandardScaler()),
-        ("clf", LogisticRegression(C=100, random_state=0)),
-    ])
+    pipeline = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("clf", LogisticRegression(C=100, random_state=0)),
+        ]
+    )
     pipeline.fit(X_train, y_train)
     return pipeline
 
@@ -33,10 +33,12 @@ def _make_random_model(random_state: int = 42) -> Pipeline:
     rng = np.random.default_rng(random_state)
     X_train = rng.normal(size=(200, 4))
     y_train = rng.integers(0, 2, size=200)
-    pipeline = Pipeline([
-        ("scaler", StandardScaler()),
-        ("clf", LogisticRegression(random_state=0)),
-    ])
+    pipeline = Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("clf", LogisticRegression(random_state=0)),
+        ]
+    )
     pipeline.fit(X_train, y_train)
     return pipeline
 

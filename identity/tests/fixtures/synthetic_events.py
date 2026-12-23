@@ -45,17 +45,49 @@ class SyntheticEvent(NamedTuple):
 # ---------------------------------------------------------------------------
 
 _BUSINESS_DOMAINS = [
-    "acme.com", "globex.com", "initech.com", "umbrella.com", "cyberdyne.com",
-    "soylent.com", "tyrell.com", "weyland.com", "veridian.com", "oscorp.com",
-    "stark.io", "wayne.com", "queen.com", "parker.io", "barton.biz",
-    "rogers.com", "banner.io", "lang.co", "pym.tech", "maximoff.com",
-    "vision.ai", "rhodes.io", "fury.gov", "hill.com", "foster.edu",
-    "darcy.co.uk", "coulson.io", "may.com", "happy.biz", "pepper.com",
+    "acme.com",
+    "globex.com",
+    "initech.com",
+    "umbrella.com",
+    "cyberdyne.com",
+    "soylent.com",
+    "tyrell.com",
+    "weyland.com",
+    "veridian.com",
+    "oscorp.com",
+    "stark.io",
+    "wayne.com",
+    "queen.com",
+    "parker.io",
+    "barton.biz",
+    "rogers.com",
+    "banner.io",
+    "lang.co",
+    "pym.tech",
+    "maximoff.com",
+    "vision.ai",
+    "rhodes.io",
+    "fury.gov",
+    "hill.com",
+    "foster.edu",
+    "darcy.co.uk",
+    "coulson.io",
+    "may.com",
+    "happy.biz",
+    "pepper.com",
 ]
 
 _FREE_EMAIL_DOMAINS = [
-    "gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com",
-    "protonmail.com", "aol.com", "zoho.com", "gmx.com", "fastmail.com",
+    "gmail.com",
+    "yahoo.com",
+    "hotmail.com",
+    "outlook.com",
+    "icloud.com",
+    "protonmail.com",
+    "aol.com",
+    "zoho.com",
+    "gmx.com",
+    "fastmail.com",
 ]
 
 _ALIAS_MAP: dict[str, str] = {
@@ -130,112 +162,130 @@ def make_synthetic_dataset() -> tuple[
 
     # ---- Strategy 1: explicit_domain (10 events) ----
     for domain in _BUSINESS_DOMAINS[:10]:
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                explicit_domain=domain,
-                source_event_id=f"exp-{domain}",
-                source_topic="harmoni.crm.contact_activity",
-            ),
-            expected_domain=domain,
-            expected_high_confidence=True,
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    explicit_domain=domain,
+                    source_event_id=f"exp-{domain}",
+                    source_topic="harmoni.crm.contact_activity",
+                ),
+                expected_domain=domain,
+                expected_high_confidence=True,
+            )
+        )
 
     # ---- Strategy 2: email_domain (30 events, business emails) ----
     for domain in _BUSINESS_DOMAINS:
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                email=f"user@{domain}",
-                source_event_id=f"email-{domain}",
-                source_topic="harmoni.email.engagement",
-            ),
-            expected_domain=domain,
-            expected_high_confidence=True,
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    email=f"user@{domain}",
+                    source_event_id=f"email-{domain}",
+                    source_topic="harmoni.email.engagement",
+                ),
+                expected_domain=domain,
+                expected_high_confidence=True,
+            )
+        )
 
     # ---- Strategy 2b: alias table (10 events) ----
     for alias_domain, canonical in _ALIAS_MAP.items():
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                email=f"contact@{alias_domain}",
-                source_event_id=f"alias-{alias_domain}",
-                source_topic="harmoni.email.engagement",
-            ),
-            expected_domain=canonical,
-            expected_high_confidence=True,
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    email=f"contact@{alias_domain}",
+                    source_event_id=f"alias-{alias_domain}",
+                    source_topic="harmoni.email.engagement",
+                ),
+                expected_domain=canonical,
+                expected_high_confidence=True,
+            )
+        )
 
     # ---- Strategy 3: CRM company-ID (15 events) ----
     for (crm_source, crm_id), domain in _CRM_MAP.items():
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                email=f"contact@gmail.com",  # free email → falls through to CRM
-                crm_company_id=crm_id,
-                crm_source=crm_source,
-                source_event_id=f"crm-{crm_id}",
-                source_topic="harmoni.crm.contact_activity",
-            ),
-            expected_domain=domain,
-            expected_high_confidence=False,  # MEDIUM
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    email="contact@gmail.com",  # free email → falls through to CRM
+                    crm_company_id=crm_id,
+                    crm_source=crm_source,
+                    source_event_id=f"crm-{crm_id}",
+                    source_topic="harmoni.crm.contact_activity",
+                ),
+                expected_domain=domain,
+                expected_high_confidence=False,  # MEDIUM
+            )
+        )
 
     # ---- Strategy 4: IP enrichment — HIGH/MEDIUM confidence (5 events) ----
     for ip, (domain, _conf) in list(_IP_MAP.items())[:5]:
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                ip_address=ip,
-                source_event_id=f"ip-{ip}",
-                source_topic="harmoni.web.pageview",
-            ),
-            expected_domain=domain,
-            expected_high_confidence=False,  # MEDIUM
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    ip_address=ip,
+                    source_event_id=f"ip-{ip}",
+                    source_topic="harmoni.web.pageview",
+                ),
+                expected_domain=domain,
+                expected_high_confidence=False,  # MEDIUM
+            )
+        )
 
     # ---- Strategy 4b: IP enrichment — LOW confidence (5 events, should quarantine) ----
     for ip, (domain, _conf) in list(_IP_MAP.items())[5:10]:
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                ip_address=ip,
-                source_event_id=f"ip-low-{ip}",
-                source_topic="harmoni.web.pageview",
-            ),
-            expected_domain=domain,  # domain exists but confidence is LOW
-            expected_high_confidence=False,
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    ip_address=ip,
+                    source_event_id=f"ip-low-{ip}",
+                    source_topic="harmoni.web.pageview",
+                ),
+                expected_domain=domain,  # domain exists but confidence is LOW
+                expected_high_confidence=False,
+            )
+        )
 
     # ---- Free email + no fallback → quarantine (10 events) ----
     for free_domain in _FREE_EMAIL_DOMAINS:
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                email=f"user@{free_domain}",
-                source_event_id=f"free-{free_domain}",
-                source_topic="harmoni.email.engagement",
-            ),
-            expected_domain=None,  # quarantine
-            expected_high_confidence=False,
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    email=f"user@{free_domain}",
+                    source_event_id=f"free-{free_domain}",
+                    source_topic="harmoni.email.engagement",
+                ),
+                expected_domain=None,  # quarantine
+                expected_high_confidence=False,
+            )
+        )
 
     # ---- Invalid domain → quarantine (5 events) ----
     for invalid in ["-invalid.com", "no_tld", "a" * 300, "test@", "double..dot.com"]:
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                email=f"{invalid}",
-                source_event_id=f"invalid-{len(events)}",
-                source_topic="harmoni.email.engagement",
-            ),
-            expected_domain=None,
-            expected_high_confidence=False,
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    email=f"{invalid}",
+                    source_event_id=f"invalid-{len(events)}",
+                    source_topic="harmoni.email.engagement",
+                ),
+                expected_domain=None,
+                expected_high_confidence=False,
+            )
+        )
 
     # ---- Anonymous IP with no company resolution → quarantine (5 events) ----
     for ip, (_domain, _conf) in list(_IP_MAP.items())[10:15]:
-        events.append(SyntheticEvent(
-            signal=ResolutionInput(
-                ip_address=ip,
-                source_event_id=f"anon-{ip}",
-                source_topic="harmoni.web.pageview",
-            ),
-            expected_domain=None,
-            expected_high_confidence=False,
-        ))
+        events.append(
+            SyntheticEvent(
+                signal=ResolutionInput(
+                    ip_address=ip,
+                    source_event_id=f"anon-{ip}",
+                    source_topic="harmoni.web.pageview",
+                ),
+                expected_domain=None,
+                expected_high_confidence=False,
+            )
+        )
 
     return events, _ALIAS_MAP.copy(), dict(_CRM_MAP), dict(_IP_MAP)

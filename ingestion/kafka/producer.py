@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from confluent_kafka import KafkaError, Message, Producer
@@ -46,7 +46,7 @@ class HarmoniProducer:
     # ------------------------------------------------------------------
 
     @classmethod
-    def from_env(cls) -> "HarmoniProducer":
+    def from_env(cls) -> HarmoniProducer:
         """Create a producer with settings loaded from environment variables."""
         cfg = KafkaConfig()
         schema_mgr = SchemaRegistryManager(cfg.schema_registry_url)
@@ -83,9 +83,7 @@ class HarmoniProducer:
                 exc,
             )
             stage = (
-                "SCHEMA_VALIDATION"
-                if "ValidationError" in type(exc).__name__
-                else "SERIALIZATION"
+                "SCHEMA_VALIDATION" if "ValidationError" in type(exc).__name__ else "SERIALIZATION"
             )
             self._produce_to_dlq(
                 source_topic=topic.name,
@@ -173,7 +171,7 @@ class HarmoniProducer:
             logger.warning("flush() timed out with %d messages undelivered.", remaining)
         return remaining
 
-    def __enter__(self) -> "HarmoniProducer":
+    def __enter__(self) -> HarmoniProducer:
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -206,8 +204,9 @@ class HarmoniProducer:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _now_ms() -> int:
-    return int(datetime.now(timezone.utc).timestamp() * 1000)
+    return int(datetime.now(UTC).timestamp() * 1000)
 
 
 def _safe_json_bytes(value: dict[str, Any]) -> bytes:

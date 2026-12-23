@@ -9,10 +9,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
-
 
 # ---------------------------------------------------------------------------
 # Enumerations
@@ -41,28 +40,31 @@ class AliasType(str, Enum):
 class ArrBand(str, Enum):
     """Annual Recurring Revenue band for firmographic segmentation."""
 
-    STARTUP = "STARTUP"          # < $1M
-    SMB = "SMB"                  # $1M – $10M
-    MID_MARKET = "MID_MARKET"    # $10M – $50M
-    ENTERPRISE = "ENTERPRISE"    # $50M – $500M
+    STARTUP = "STARTUP"  # < $1M
+    SMB = "SMB"  # $1M – $10M
+    MID_MARKET = "MID_MARKET"  # $10M – $50M
+    ENTERPRISE = "ENTERPRISE"  # $50M – $500M
     LARGE_ENTERPRISE = "LARGE_ENTERPRISE"  # > $500M
 
 
 # Role weight by seniority — feeds IntentNetworkModel (Sprint 5)
 ROLE_WEIGHTS: dict[SeniorityLevel, float] = {
-    SeniorityLevel.C_SUITE:  1.00,
-    SeniorityLevel.VP:       0.80,
+    SeniorityLevel.C_SUITE: 1.00,
+    SeniorityLevel.VP: 0.80,
     SeniorityLevel.DIRECTOR: 0.60,
-    SeniorityLevel.MANAGER:  0.40,
-    SeniorityLevel.IC:       0.20,
+    SeniorityLevel.MANAGER: 0.40,
+    SeniorityLevel.IC: 0.20,
 }
 
 # Title keyword patterns → seniority (longest/highest-priority first)
 _SENIORITY_RULES: list[tuple[re.Pattern[str], SeniorityLevel]] = [
-    (re.compile(r"\b(chief|ceo|cfo|cto|coo|ciso|cmo|president|founder|owner)\b"), SeniorityLevel.C_SUITE),
-    (re.compile(r"\b(evp|svp|vp|vice president|vice-president)\b"),               SeniorityLevel.VP),
-    (re.compile(r"\b(director|head of|principal)\b"),                              SeniorityLevel.DIRECTOR),
-    (re.compile(r"\b(manager|lead|senior|sr\.?)\b"),                               SeniorityLevel.MANAGER),
+    (
+        re.compile(r"\b(chief|ceo|cfo|cto|coo|ciso|cmo|president|founder|owner)\b"),
+        SeniorityLevel.C_SUITE,
+    ),
+    (re.compile(r"\b(evp|svp|vp|vice president|vice-president)\b"), SeniorityLevel.VP),
+    (re.compile(r"\b(director|head of|principal)\b"), SeniorityLevel.DIRECTOR),
+    (re.compile(r"\b(manager|lead|senior|sr\.?)\b"), SeniorityLevel.MANAGER),
 ]
 
 
@@ -90,7 +92,7 @@ def infer_seniority(title: str | None) -> SeniorityLevel:
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @dataclass
@@ -156,9 +158,7 @@ class DomainAlias:
     @property
     def is_active(self) -> bool:
         now = _utcnow()
-        return self.effective_from <= now and (
-            self.effective_to is None or self.effective_to > now
-        )
+        return self.effective_from <= now and (self.effective_to is None or self.effective_to > now)
 
 
 @dataclass
@@ -167,7 +167,7 @@ class CRMAccountXRef:
 
     id: str
     canonical_domain: str
-    crm_source: str   # 'HUBSPOT' | 'SALESFORCE' | 'PIPEDRIVE'
+    crm_source: str  # 'HUBSPOT' | 'SALESFORCE' | 'PIPEDRIVE'
     crm_company_id: str
     crm_company_name: str | None = None
     created_at: datetime = field(default_factory=_utcnow)

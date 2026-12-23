@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -10,7 +9,6 @@ import pytest
 from identity.models import QuarantineEntry
 from identity.quarantine import QuarantineQueue
 from identity.resolver import ResolutionConfidence, ResolutionResult
-
 
 # ---------------------------------------------------------------------------
 # Fixtures

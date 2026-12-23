@@ -11,8 +11,8 @@ Or in tests:
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 import redis.asyncio as aioredis
 from fastapi import FastAPI, Request, status
@@ -34,7 +34,6 @@ from api.middleware.logging import RequestLoggingMiddleware, configure_logging
 from api.middleware.rate_limit import RateLimitMiddleware
 from api.middleware.security import SecurityHeadersMiddleware
 from api.routers import accounts, health, tenants, webhooks
-from api.circuit_breakers import circuit_breaker_status
 
 logger = logging.getLogger(__name__)
 

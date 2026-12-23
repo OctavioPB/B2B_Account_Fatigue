@@ -11,7 +11,7 @@ Usage:
 from __future__ import annotations
 
 import logging
-from typing import Sequence
+from collections.abc import Sequence
 
 from confluent_kafka.admin import AdminClient, NewTopic
 

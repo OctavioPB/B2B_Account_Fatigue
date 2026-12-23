@@ -18,7 +18,7 @@ import logging
 import re
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from identity.enrichment.base import BaseEnricher, BaseIPEnricher
@@ -32,18 +32,34 @@ logger = logging.getLogger(__name__)
 
 _FREE_EMAIL_DOMAINS: frozenset[str] = frozenset(
     {
-        "gmail.com", "googlemail.com",
-        "yahoo.com", "yahoo.co.uk", "yahoo.fr", "yahoo.de",
-        "hotmail.com", "hotmail.co.uk", "hotmail.fr",
-        "outlook.com", "live.com", "msn.com",
-        "icloud.com", "me.com", "mac.com",
-        "protonmail.com", "proton.me",
-        "aol.com", "ymail.com",
+        "gmail.com",
+        "googlemail.com",
+        "yahoo.com",
+        "yahoo.co.uk",
+        "yahoo.fr",
+        "yahoo.de",
+        "hotmail.com",
+        "hotmail.co.uk",
+        "hotmail.fr",
+        "outlook.com",
+        "live.com",
+        "msn.com",
+        "icloud.com",
+        "me.com",
+        "mac.com",
+        "protonmail.com",
+        "proton.me",
+        "aol.com",
+        "ymail.com",
         "zoho.com",
-        "gmx.com", "gmx.net",
-        "mail.com", "inbox.com",
-        "fastmail.com", "fastmail.fm",
-        "tutanota.com", "tutamail.com",
+        "gmx.com",
+        "gmx.net",
+        "mail.com",
+        "inbox.com",
+        "fastmail.com",
+        "fastmail.fm",
+        "tutanota.com",
+        "tutamail.com",
         "hey.com",
     }
 )
@@ -142,20 +158,23 @@ class AccountResolver:
         domain = normalize_domain(email)
         if not is_valid_domain(domain):
             return ResolutionResult(
-                domain=None, account_id=None,
+                domain=None,
+                account_id=None,
                 confidence=ResolutionConfidence.UNRESOLVABLE,
                 strategy="email_domain",
                 reason=f"Invalid domain: {domain!r}",
             )
         if is_free_email_domain(domain):
             return ResolutionResult(
-                domain=None, account_id=None,
+                domain=None,
+                account_id=None,
                 confidence=ResolutionConfidence.UNRESOLVABLE,
                 strategy="email_domain",
                 reason=f"Free email domain: {domain!r}",
             )
         return ResolutionResult(
-            domain=domain, account_id=None,
+            domain=domain,
+            account_id=None,
             confidence=ResolutionConfidence.HIGH,
             strategy="email_domain",
         )
@@ -164,20 +183,23 @@ class AccountResolver:
         normalized = normalize_domain(domain)
         if not is_valid_domain(normalized):
             return ResolutionResult(
-                domain=None, account_id=None,
+                domain=None,
+                account_id=None,
                 confidence=ResolutionConfidence.UNRESOLVABLE,
                 strategy="bare_domain",
                 reason=f"Invalid domain: {normalized!r}",
             )
         if is_free_email_domain(normalized):
             return ResolutionResult(
-                domain=None, account_id=None,
+                domain=None,
+                account_id=None,
                 confidence=ResolutionConfidence.UNRESOLVABLE,
                 strategy="bare_domain",
                 reason=f"Free email domain: {normalized!r}",
             )
         return ResolutionResult(
-            domain=normalized, account_id=None,
+            domain=normalized,
+            account_id=None,
             confidence=ResolutionConfidence.HIGH,
             strategy="bare_domain",
         )
@@ -207,9 +229,9 @@ class AsyncAccountResolver:
 
     def __init__(
         self,
-        account_repo: "AccountRepository",
-        firmographic_enricher: "BaseEnricher | None" = None,
-        ip_enricher: "BaseIPEnricher | None" = None,
+        account_repo: AccountRepository,
+        firmographic_enricher: BaseEnricher | None = None,
+        ip_enricher: BaseIPEnricher | None = None,
     ) -> None:
         self._repo = account_repo
         self._firmographic = firmographic_enricher
@@ -235,7 +257,8 @@ class AsyncAccountResolver:
             domain = normalize_domain(inp.explicit_domain)
             account_id = await self._ensure_account(domain)
             return ResolutionResult(
-                domain=domain, account_id=account_id,
+                domain=domain,
+                account_id=account_id,
                 confidence=ResolutionConfidence.HIGH,
                 strategy="explicit_domain",
             )
@@ -252,13 +275,15 @@ class AsyncAccountResolver:
                     logger.debug("Alias resolved %s → %s", domain, alias_result)
                     account_id = await self._ensure_account(alias_result)
                     return ResolutionResult(
-                        domain=alias_result, account_id=account_id,
+                        domain=alias_result,
+                        account_id=account_id,
                         confidence=ResolutionConfidence.HIGH,
                         strategy="alias_table",
                     )
                 account_id = await self._ensure_account(domain)
                 return ResolutionResult(
-                    domain=domain, account_id=account_id,
+                    domain=domain,
+                    account_id=account_id,
                     confidence=ResolutionConfidence.HIGH,
                     strategy="email_domain",
                 )
@@ -275,7 +300,8 @@ class AsyncAccountResolver:
             if xref is not None:
                 account_id = await self._ensure_account(xref.canonical_domain)
                 return ResolutionResult(
-                    domain=xref.canonical_domain, account_id=account_id,
+                    domain=xref.canonical_domain,
+                    account_id=account_id,
                     confidence=ResolutionConfidence.MEDIUM,
                     strategy="crm_xref",
                 )
@@ -296,7 +322,8 @@ class AsyncAccountResolver:
                         else ResolutionConfidence.LOW
                     )
                     return ResolutionResult(
-                        domain=resolved_domain, account_id=account_id,
+                        domain=resolved_domain,
+                        account_id=account_id,
                         confidence=confidence,
                         strategy="ip_enrichment",
                         reason=f"IP confidence={ip_result.confidence:.2f} source={ip_result.source}",
@@ -306,7 +333,8 @@ class AsyncAccountResolver:
         # Unresolvable
         # ------------------------------------------------------------------
         return ResolutionResult(
-            domain=None, account_id=None,
+            domain=None,
+            account_id=None,
             confidence=ResolutionConfidence.UNRESOLVABLE,
             strategy="exhausted",
             reason="No strategy produced a resolvable domain",
@@ -347,11 +375,13 @@ class CommitteeMemberResolver:
     def infer_seniority(self, title: str | None) -> Any:
         """Infer SeniorityLevel from a job title string."""
         from identity.models import infer_seniority
+
         return infer_seniority(title)
 
     def compute_role_weight(self, title: str | None) -> float:
         """Compute numeric role weight (0.0–1.0) from a job title."""
         from identity.models import ROLE_WEIGHTS, infer_seniority
+
         level = infer_seniority(title)
         return ROLE_WEIGHTS[level]
 
@@ -361,10 +391,16 @@ class CommitteeMemberResolver:
             return None
         title_lower = title.lower()
         dept_keywords: dict[str, str] = {
-            "finance": "Finance", "revenue": "Revenue", "sales": "Sales",
-            "marketing": "Marketing", "engineering": "Engineering",
-            "product": "Product", "operations": "Operations",
-            "procurement": "Procurement", "legal": "Legal", "it ": "IT",
+            "finance": "Finance",
+            "revenue": "Revenue",
+            "sales": "Sales",
+            "marketing": "Marketing",
+            "engineering": "Engineering",
+            "product": "Product",
+            "operations": "Operations",
+            "procurement": "Procurement",
+            "legal": "Legal",
+            "it ": "IT",
         }
         for keyword, dept in dept_keywords.items():
             if keyword in title_lower:

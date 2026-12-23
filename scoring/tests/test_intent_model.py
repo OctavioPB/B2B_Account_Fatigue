@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-import numpy as np
 import pytest
 
 from scoring.intent.model import IntentNetworkModel
 from scoring.intent.train import generate_synthetic_data
-from scoring.models import AccountFeatureVector, FEATURE_NAMES, IntentScore
+from scoring.models import AccountFeatureVector, IntentScore
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -22,6 +21,7 @@ from scoring.models import AccountFeatureVector, FEATURE_NAMES, IntentScore
 def trained_model() -> IntentNetworkModel:
     X, y = generate_synthetic_data(n_samples=500, random_state=0)
     from sklearn.model_selection import train_test_split
+
     X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
     return IntentNetworkModel.from_training_run(X_train, y_train)
 
@@ -30,7 +30,7 @@ def _make_fv(**kwargs) -> AccountFeatureVector:
     defaults = {
         "account_id": "test-acct",
         "account_domain": "example.com",
-        "as_of": datetime(2024, 6, 1, tzinfo=timezone.utc),
+        "as_of": datetime(2024, 6, 1, tzinfo=UTC),
     }
     defaults.update(kwargs)
     return AccountFeatureVector(**defaults)

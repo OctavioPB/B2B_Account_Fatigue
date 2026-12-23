@@ -25,12 +25,11 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Any
 
 from airflow.decorators import dag, task
 from airflow.exceptions import AirflowFailException
-from airflow.models import Variable
 from airflow.utils.dates import days_ago
 
 logger = logging.getLogger(__name__)
@@ -82,9 +81,12 @@ def _run_dbt(
     cmd = [
         "dbt",
         *args,
-        "--project-dir", _DBT_PROJECT_DIR,
-        "--profiles-dir", _DBT_PROFILES_DIR,
-        "--target", target,
+        "--project-dir",
+        _DBT_PROJECT_DIR,
+        "--profiles-dir",
+        _DBT_PROFILES_DIR,
+        "--target",
+        target,
         "--no-use-colors",
     ]
     logger.info("Running: %s", " ".join(cmd))
@@ -200,9 +202,7 @@ def dag_hourly_account_metrics() -> None:
                     "CRITICAL: SCD immutability test failed — historical snapshot "
                     "rows have been mutated. Investigate immediately (ADR 0002)."
                 )
-            raise AirflowFailException(
-                f"dbt test failures detected. See logs for details."
-            )
+            raise AirflowFailException("dbt test failures detected. See logs for details.")
         return {"returncode": result.returncode, "task": "tests"}
 
     # ------------------------------------------------------------------
@@ -218,7 +218,8 @@ def dag_hourly_account_metrics() -> None:
         """
         result = _run_dbt(
             "run",
-            "--select", "marts.facts.*",
+            "--select",
+            "marts.facts.*",
             target=_DBT_CH_TARGET,
         )
         return {"returncode": result.returncode, "task": "facts_clickhouse"}
@@ -235,8 +236,10 @@ def dag_hourly_account_metrics() -> None:
         Alerts on staleness without failing the DAG (warn severity).
         """
         result = _run_dbt(
-            "source", "freshness",
-            "--select", "marts.facts.*",
+            "source",
+            "freshness",
+            "--select",
+            "marts.facts.*",
             target=_DBT_CH_TARGET,
             check=False,
         )
@@ -252,13 +255,13 @@ def dag_hourly_account_metrics() -> None:
     # Wire up task dependencies
     # ------------------------------------------------------------------
 
-    staging    = run_staging()
-    snapshots  = run_snapshots(staging)
-    intermed   = run_intermediate(snapshots)
+    staging = run_staging()
+    snapshots = run_snapshots(staging)
+    intermed = run_intermediate(snapshots)
     dimensions = run_dimensions(intermed)
-    tests      = run_tests(dimensions)
-    facts_ch   = run_facts_clickhouse(tests)
-    _          = validate_clickhouse_freshness(facts_ch)
+    tests = run_tests(dimensions)
+    facts_ch = run_facts_clickhouse(tests)
+    _ = validate_clickhouse_freshness(facts_ch)
 
 
 # Instantiate the DAG

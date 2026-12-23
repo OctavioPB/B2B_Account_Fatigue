@@ -41,8 +41,8 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 
 class CircuitState(Enum):
-    CLOSED    = auto()
-    OPEN      = auto()
+    CLOSED = auto()
+    OPEN = auto()
     HALF_OPEN = auto()
 
 
@@ -52,9 +52,7 @@ class CircuitOpenError(Exception):
     def __init__(self, name: str, retry_after: float) -> None:
         self.name = name
         self.retry_after = retry_after
-        super().__init__(
-            f"Circuit '{name}' is OPEN — retry after {retry_after:.1f}s"
-        )
+        super().__init__(f"Circuit '{name}' is OPEN — retry after {retry_after:.1f}s")
 
 
 class CircuitBreaker:
@@ -139,8 +137,7 @@ class CircuitBreaker:
                     self.recovery_timeout,
                 )
             elif (
-                self._state == CircuitState.CLOSED
-                and self._failure_count >= self.failure_threshold
+                self._state == CircuitState.CLOSED and self._failure_count >= self.failure_threshold
             ):
                 self._state = CircuitState.OPEN
                 self._opened_at = time.monotonic()

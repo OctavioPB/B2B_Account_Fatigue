@@ -35,10 +35,9 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from orchestrator.models import (
-    ACTION_PRIORITY,
     ActionType,
     NextBestAction,
     should_overwrite,
@@ -99,7 +98,7 @@ class NBAOrchestrator:
         Returns:
             NextBestAction (not yet persisted).
         """
-        as_of = as_of or datetime.now(timezone.utc)
+        as_of = as_of or datetime.now(UTC)
         action_type, rationale, triggered_by = _apply_rules(fatigue, intent, churn)
 
         action = NextBestAction(
@@ -116,7 +115,9 @@ class NBAOrchestrator:
 
         logger.debug(
             "NBA decided account=%s action=%s priority=%d",
-            account_domain, action_type.value, action.priority,
+            account_domain,
+            action_type.value,
+            action.priority,
         )
         return action
 
@@ -137,7 +138,9 @@ class NBAOrchestrator:
             return incoming
         logger.debug(
             "Conflict resolution: keeping existing %s over incoming %s for account=%s",
-            existing.action_type.value, incoming.action_type.value, incoming.account_domain,
+            existing.action_type.value,
+            incoming.action_type.value,
+            incoming.account_domain,
         )
         return existing
 
@@ -154,10 +157,10 @@ def _apply_rules(
 ) -> tuple[ActionType, str, list[str]]:
     """Return (action_type, rationale, triggered_by) for the given signal state."""
 
-    sev   = fatigue.severity
+    sev = fatigue.severity
     iscore = intent.score
     clevel = churn.risk_level
-    cprob  = churn.churn_probability
+    cprob = churn.churn_probability
 
     # Rule 1: Fatigue override — all outreach paused
     if sev in (FatigueSeverity.HIGH, FatigueSeverity.CRITICAL):
@@ -174,7 +177,7 @@ def _apply_rules(
             ActionType.DEAL_REVIEW,
             f"Churn probability is CRITICAL ({cprob:.0%}) — "
             "deal requires immediate human review before any automated outreach.",
-            [f"churn_risk_level=CRITICAL", f"churn_probability={cprob:.3f}"],
+            ["churn_risk_level=CRITICAL", f"churn_probability={cprob:.3f}"],
         )
 
     # Rule 3: Churn high — executive escalation
@@ -183,28 +186,32 @@ def _apply_rules(
             ActionType.EXEC_ESCALATION,
             f"Churn probability is HIGH ({cprob:.0%}) — "
             "route to AE or VP for executive-to-executive engagement.",
-            [f"churn_risk_level=HIGH", f"churn_probability={cprob:.3f}"],
+            ["churn_risk_level=HIGH", f"churn_probability={cprob:.3f}"],
         )
 
     # Rule 4: All signals positive — accelerate cadence
-    if (iscore >= _HIGH_INTENT_THRESHOLD
-            and sev == FatigueSeverity.LOW
-            and clevel == ChurnRiskLevel.LOW):
+    if (
+        iscore >= _HIGH_INTENT_THRESHOLD
+        and sev == FatigueSeverity.LOW
+        and clevel == ChurnRiskLevel.LOW
+    ):
         return (
             ActionType.ACCELERATE,
             f"Intent is high ({iscore:.1f}), fatigue is LOW, churn is LOW — "
             "all signals positive; escalate outreach cadence.",
             [
                 f"intent_score={iscore:.1f}",
-                f"fatigue_severity=LOW",
-                f"churn_risk_level=LOW",
+                "fatigue_severity=LOW",
+                "churn_risk_level=LOW",
             ],
         )
 
     # Rule 5: High intent with some friction — surface pricing content
-    if (iscore >= _HIGH_INTENT_THRESHOLD
-            and sev in (FatigueSeverity.LOW, FatigueSeverity.MEDIUM)
-            and clevel in (ChurnRiskLevel.LOW, ChurnRiskLevel.MEDIUM)):
+    if (
+        iscore >= _HIGH_INTENT_THRESHOLD
+        and sev in (FatigueSeverity.LOW, FatigueSeverity.MEDIUM)
+        and clevel in (ChurnRiskLevel.LOW, ChurnRiskLevel.MEDIUM)
+    ):
         return (
             ActionType.PRICING_TRIGGER,
             f"Intent is high ({iscore:.1f}) with manageable fatigue ({sev.value}) — "
@@ -223,7 +230,7 @@ def _apply_rules(
             f"Churn probability is MEDIUM ({cprob:.0%}) and intent is below threshold "
             f"({iscore:.1f}) — personalised re-engagement sequence required.",
             [
-                f"churn_risk_level=MEDIUM",
+                "churn_risk_level=MEDIUM",
                 f"churn_probability={cprob:.3f}",
                 f"intent_score={iscore:.1f}",
             ],

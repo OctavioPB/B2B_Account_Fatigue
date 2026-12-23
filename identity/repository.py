@@ -13,12 +13,12 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from datetime import datetime, timezone
 from typing import Any
 
 import asyncpg
 
 from identity.models import (
+    ROLE_WEIGHTS,
     Account,
     AliasType,
     CommitteeMember,
@@ -26,7 +26,6 @@ from identity.models import (
     DomainAlias,
     FirmographicData,
     QuarantineEntry,
-    ROLE_WEIGHTS,
     SeniorityLevel,
     infer_seniority,
 )
@@ -51,16 +50,12 @@ class AccountRepository:
 
     async def get_by_domain(self, domain: str) -> Account | None:
         async with self._pool.acquire() as conn:
-            row = await conn.fetchrow(
-                "SELECT * FROM accounts WHERE domain = $1", domain
-            )
+            row = await conn.fetchrow("SELECT * FROM accounts WHERE domain = $1", domain)
         return _row_to_account(row) if row else None
 
     async def get_by_id(self, account_id: str) -> Account | None:
         async with self._pool.acquire() as conn:
-            row = await conn.fetchrow(
-                "SELECT * FROM accounts WHERE id = $1", account_id
-            )
+            row = await conn.fetchrow("SELECT * FROM accounts WHERE id = $1", account_id)
         return _row_to_account(row) if row else None
 
     # ------------------------------------------------------------------
@@ -85,9 +80,7 @@ class AccountRepository:
             raise RuntimeError(f"Failed to create/upsert account for domain={domain!r}")
         return _row_to_account(row)  # type: ignore[arg-type]
 
-    async def update_firmographic(
-        self, domain: str, data: FirmographicData
-    ) -> Account | None:
+    async def update_firmographic(self, domain: str, data: FirmographicData) -> Account | None:
         """Write enriched firmographic data to an existing account row."""
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(
@@ -155,7 +148,11 @@ class AccountRepository:
                 DO UPDATE SET canonical_domain = $3, note = $5
                 RETURNING *
                 """,
-                alias_id, alias_domain, canonical_domain, alias_type.value, note,
+                alias_id,
+                alias_domain,
+                canonical_domain,
+                alias_type.value,
+                note,
             )
         return _row_to_alias(row)  # type: ignore[arg-type]
 
@@ -163,16 +160,15 @@ class AccountRepository:
     # CRM cross-reference
     # ------------------------------------------------------------------
 
-    async def get_by_crm_id(
-        self, crm_source: str, crm_company_id: str
-    ) -> CRMAccountXRef | None:
+    async def get_by_crm_id(self, crm_source: str, crm_company_id: str) -> CRMAccountXRef | None:
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(
                 """
                 SELECT * FROM crm_account_xref
                 WHERE crm_source = $1 AND crm_company_id = $2
                 """,
-                crm_source, crm_company_id,
+                crm_source,
+                crm_company_id,
             )
         return _row_to_crm_xref(row) if row else None
 
@@ -196,7 +192,11 @@ class AccountRepository:
                               updated_at        = NOW()
                 RETURNING *
                 """,
-                xref_id, canonical_domain, crm_source, crm_company_id, crm_company_name,
+                xref_id,
+                canonical_domain,
+                crm_source,
+                crm_company_id,
+                crm_company_name,
             )
         return _row_to_crm_xref(row)  # type: ignore[arg-type]
 
@@ -212,13 +212,12 @@ class CommitteeMemberRepository:
     def __init__(self, pool: asyncpg.Pool) -> None:
         self._pool = pool
 
-    async def get_by_email_and_account(
-        self, email: str, account_id: str
-    ) -> CommitteeMember | None:
+    async def get_by_email_and_account(self, email: str, account_id: str) -> CommitteeMember | None:
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(
                 "SELECT * FROM committee_members WHERE email = $1 AND account_id = $2",
-                email, account_id,
+                email,
+                account_id,
             )
         return _row_to_member(row) if row else None
 
@@ -265,8 +264,16 @@ class CommitteeMemberRepository:
                     updated_at      = NOW()
                 RETURNING *
                 """,
-                member_id, account_id, email, first_name, last_name, title,
-                seniority.value, float(role_weight), crm_contact_id, crm_source,
+                member_id,
+                account_id,
+                email,
+                first_name,
+                last_name,
+                title,
+                seniority.value,
+                float(role_weight),
+                crm_contact_id,
+                crm_source,
             )
         return _row_to_member(row)  # type: ignore[arg-type]
 
@@ -307,8 +314,12 @@ class QuarantineRepository:
                     (id, event_id, source_topic, raw_event, resolution_attempt, confidence)
                 VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::resolution_confidence)
                 """,
-                qid, event_id, source_topic,
-                json.dumps(raw_event), json.dumps(resolution_attempt), confidence,
+                qid,
+                event_id,
+                source_topic,
+                json.dumps(raw_event),
+                json.dumps(resolution_attempt),
+                confidence,
             )
         return qid
 
@@ -325,9 +336,7 @@ class QuarantineRepository:
             )
         return [_row_to_quarantine(r) for r in rows]
 
-    async def resolve(
-        self, quarantine_id: str, canonical_domain: str, reviewer: str
-    ) -> None:
+    async def resolve(self, quarantine_id: str, canonical_domain: str, reviewer: str) -> None:
         async with self._pool.acquire() as conn:
             await conn.execute(
                 """
@@ -336,7 +345,9 @@ class QuarantineRepository:
                     reviewed_by = $3, reviewed_at = NOW()
                 WHERE id = $1
                 """,
-                quarantine_id, canonical_domain, reviewer,
+                quarantine_id,
+                canonical_domain,
+                reviewer,
             )
 
     async def discard(self, quarantine_id: str, reviewer: str) -> None:
@@ -347,7 +358,8 @@ class QuarantineRepository:
                 SET status = 'DISCARDED', reviewed_by = $2, reviewed_at = NOW()
                 WHERE id = $1
                 """,
-                quarantine_id, reviewer,
+                quarantine_id,
+                reviewer,
             )
 
 

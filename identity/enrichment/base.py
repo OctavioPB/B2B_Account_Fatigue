@@ -28,7 +28,7 @@ class BaseEnricher(ABC):
     """Firmographic enrichment provider contract."""
 
     @abstractmethod
-    async def enrich(self, domain: str) -> "FirmographicData | None":
+    async def enrich(self, domain: str) -> FirmographicData | None:
         """Look up firmographic data for a domain.
 
         Args:
@@ -49,7 +49,7 @@ class BaseIPEnricher(ABC):
     """IP-to-company enrichment provider contract."""
 
     @abstractmethod
-    async def enrich_by_ip(self, ip_address: str) -> "IPResolutionData | None":
+    async def enrich_by_ip(self, ip_address: str) -> IPResolutionData | None:
         """Resolve an IP address to a company domain.
 
         Args:

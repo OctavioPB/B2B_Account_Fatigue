@@ -32,12 +32,12 @@ _SCHEMAS_DIR = Path(__file__).parent.parent / "schemas"
 
 # subject → schema file stem mapping (TopicNameStrategy)
 _SUBJECT_TO_FILE: dict[str, str] = {
-    "harmoni.dlq-value":                   "dlq_envelope",
-    "harmoni.web.pageview-value":           "web_pageview",
-    "harmoni.email.engagement-value":       "email_engagement",
-    "harmoni.crm.contact_activity-value":   "crm_contact_activity",
-    "harmoni.webinar.attendance-value":     "webinar_attendance",
-    "harmoni.intent_signal-value":          "intent_signal",
+    "harmoni.dlq-value": "dlq_envelope",
+    "harmoni.web.pageview-value": "web_pageview",
+    "harmoni.email.engagement-value": "email_engagement",
+    "harmoni.crm.contact_activity-value": "crm_contact_activity",
+    "harmoni.webinar.attendance-value": "webinar_attendance",
+    "harmoni.intent_signal-value": "intent_signal",
 }
 
 
@@ -103,9 +103,7 @@ class SchemaRegistryManager:
             return self._cache[subject]
 
         registered = self._client.get_latest_version(subject)
-        parsed = fastavro.schema.parse_schema(
-            json.loads(registered.schema.schema_str)
-        )
+        parsed = fastavro.schema.parse_schema(json.loads(registered.schema.schema_str))
         self._cache[subject] = (parsed, registered.schema_id)
         return self._cache[subject]
 
@@ -146,9 +144,7 @@ class SchemaRegistryManager:
             ValueError: If magic byte is invalid.
         """
         if not data or data[0:1] != _MAGIC_BYTE:
-            raise ValueError(
-                f"Invalid Confluent magic byte: {data[0:1]!r}. Expected 0x00."
-            )
+            raise ValueError(f"Invalid Confluent magic byte: {data[0:1]!r}. Expected 0x00.")
         schema_id = struct.unpack(">I", data[1:5])[0]
         schema = self._load_by_id(schema_id)
         buf = io.BytesIO(data[5:])

@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from airflow.decorators import dag, task
@@ -70,6 +70,7 @@ def nba_orchestration_dag() -> None:
     def fetch_active_accounts() -> list[dict[str, Any]]:
         """Query dim_account for all active (current SCD row) accounts."""
         import asyncio
+
         import asyncpg
 
         query = """
@@ -109,6 +110,7 @@ def nba_orchestration_dag() -> None:
             }
         """
         import asyncio
+
         import asyncpg
 
         if not accounts:
@@ -171,8 +173,8 @@ def nba_orchestration_dag() -> None:
         async def _fetch() -> tuple[list, list, list, list]:
             conn = await asyncpg.connect(_DATABASE_URL)
             try:
-                intent  = [dict(r) for r in await conn.fetch(intent_query, account_ids)]
-                churn   = [dict(r) for r in await conn.fetch(churn_query, account_ids)]
+                intent = [dict(r) for r in await conn.fetch(intent_query, account_ids)]
+                churn = [dict(r) for r in await conn.fetch(churn_query, account_ids)]
                 fatigue = [dict(r) for r in await conn.fetch(fatigue_query, account_ids)]
                 existing = [dict(r) for r in await conn.fetch(existing_nba_query, account_ids)]
                 return intent, churn, fatigue, existing
@@ -196,9 +198,12 @@ def nba_orchestration_dag() -> None:
 
         logger.info(
             "Score coverage: %d/%d intent, %d/%d churn, %d/%d fatigue",
-            len(intent_rows), len(accounts),
-            len(churn_rows), len(accounts),
-            len(fatigue_rows), len(accounts),
+            len(intent_rows),
+            len(accounts),
+            len(churn_rows),
+            len(accounts),
+            len(fatigue_rows),
+            len(accounts),
         )
         return by_account
 
@@ -226,16 +231,16 @@ def nba_orchestration_dag() -> None:
         )
 
         orchestrator = NBAOrchestrator()
-        as_of = datetime.now(timezone.utc)
+        as_of = datetime.now(UTC)
         results = []
 
         for acct in accounts:
             acct_id = acct["account_id"]
-            domain  = acct["account_domain"]
-            scores  = scores_by_account.get(acct_id, {})
+            domain = acct["account_domain"]
+            scores = scores_by_account.get(acct_id, {})
 
-            intent_data  = scores.get("intent")
-            churn_data   = scores.get("churn")
+            intent_data = scores.get("intent")
+            churn_data = scores.get("churn")
             fatigue_data = scores.get("fatigue")
 
             # Build model objects — use safe defaults for missing scores
@@ -246,10 +251,9 @@ def nba_orchestration_dag() -> None:
                 confidence=float(intent_data.get("confidence", 0.5)) if intent_data else 0.5,
             )
 
-            churn_prob  = float(churn_data["churn_probability"]) if churn_data else 0.0
+            churn_prob = float(churn_data["churn_probability"]) if churn_data else 0.0
             churn_level = (
-                ChurnRiskLevel(churn_data["risk_level"]) if churn_data
-                else ChurnRiskLevel.LOW
+                ChurnRiskLevel(churn_data["risk_level"]) if churn_data else ChurnRiskLevel.LOW
             )
             churn = ChurnPrediction(
                 account_id=acct_id,
@@ -258,7 +262,9 @@ def nba_orchestration_dag() -> None:
                 risk_level=churn_level,
             )
 
-            fatigue_sev   = FatigueSeverity(fatigue_data["severity"]) if fatigue_data else FatigueSeverity.LOW
+            fatigue_sev = (
+                FatigueSeverity(fatigue_data["severity"]) if fatigue_data else FatigueSeverity.LOW
+            )
             fatigue_score = float(fatigue_data["fatigue_score"]) if fatigue_data else 0.0
             fatigue = AccountFatigueScore(
                 account_id=acct_id,
@@ -292,11 +298,11 @@ def nba_orchestration_dag() -> None:
         """
         from orchestrator.models import ActionType, NextBestAction, should_overwrite
 
-        to_insert    = []
+        to_insert = []
         to_supersede = []
 
         for nba_dict in nba_decisions:
-            acct_id       = nba_dict["account_id"]
+            acct_id = nba_dict["account_id"]
             existing_data = scores_by_account.get(acct_id, {}).get("existing_nba")
 
             if existing_data is None:
@@ -324,7 +330,8 @@ def nba_orchestration_dag() -> None:
 
         logger.info(
             "Conflict resolution: %d to insert, %d to supersede",
-            len(to_insert), len(to_supersede),
+            len(to_insert),
+            len(to_supersede),
         )
         return {"to_insert": to_insert, "to_supersede": to_supersede}
 
@@ -340,9 +347,10 @@ def nba_orchestration_dag() -> None:
         """
         import asyncio
         import json
+
         import asyncpg
 
-        to_insert    = resolution["to_insert"]
+        to_insert = resolution["to_insert"]
         to_supersede = resolution["to_supersede"]
 
         insert_sql = """
@@ -374,19 +382,27 @@ def nba_orchestration_dag() -> None:
                     # Insert new actions
                     rows = []
                     for n in to_insert:
-                        rows.append((
-                            n["account_id"],
-                            n["account_domain"],
-                            n["action_type"],
-                            int(n["priority"]),
-                            n["rationale"],
-                            json.dumps(n.get("triggered_by", [])),
-                            float(n["fatigue_score"]) if n.get("fatigue_score") is not None else None,
-                            float(n["intent_score"])  if n.get("intent_score")  is not None else None,
-                            float(n["churn_probability"]) if n.get("churn_probability") is not None else None,
-                            datetime.fromisoformat(n["expires_at"]),
-                            datetime.fromisoformat(n["created_at"]),
-                        ))
+                        rows.append(
+                            (
+                                n["account_id"],
+                                n["account_domain"],
+                                n["action_type"],
+                                int(n["priority"]),
+                                n["rationale"],
+                                json.dumps(n.get("triggered_by", [])),
+                                float(n["fatigue_score"])
+                                if n.get("fatigue_score") is not None
+                                else None,
+                                float(n["intent_score"])
+                                if n.get("intent_score") is not None
+                                else None,
+                                float(n["churn_probability"])
+                                if n.get("churn_probability") is not None
+                                else None,
+                                datetime.fromisoformat(n["expires_at"]),
+                                datetime.fromisoformat(n["created_at"]),
+                            )
+                        )
                     await conn.executemany(insert_sql, rows)
                     return len(rows)
             finally:
@@ -414,11 +430,13 @@ def nba_orchestration_dag() -> None:
         )
         from orchestrator.models import ActionType, NextBestAction
 
-        dispatcher = CompositeDispatcher([
-            HubSpotDispatcher(),
-            SalesloftDispatcher(),
-            SlackDispatcher(),
-        ])
+        dispatcher = CompositeDispatcher(
+            [
+                HubSpotDispatcher(),
+                SalesloftDispatcher(),
+                SlackDispatcher(),
+            ]
+        )
 
         n_dispatched = 0
         n_failed = 0
@@ -441,7 +459,8 @@ def nba_orchestration_dag() -> None:
                 n_failed += 1
                 logger.warning(
                     "Partial dispatch failure for account=%s action=%s",
-                    action.account_domain, action.action_type.value,
+                    action.account_domain,
+                    action.action_type.value,
                 )
 
         logger.info("Dispatch complete: %d succeeded, %d failed", n_dispatched, n_failed)
@@ -463,6 +482,7 @@ def nba_orchestration_dag() -> None:
         still covered — we only fail if an account has no active NBA at all.
         """
         import asyncio
+
         import asyncpg
 
         account_ids = [a["account_id"] for a in accounts]
@@ -493,18 +513,19 @@ def nba_orchestration_dag() -> None:
             )
         logger.info(
             "Coverage validation PASSED — %d/%d accounts have active NBAs",
-            n_covered, n_active,
+            n_covered,
+            n_active,
         )
 
     # ------------------------------------------------------------------
     # Wire up task dependencies
     # ------------------------------------------------------------------
 
-    active_accounts  = fetch_active_accounts()
-    scores           = fetch_latest_scores(active_accounts)
-    nba_decisions    = compute_nba(active_accounts, scores)
-    resolution       = resolve_conflicts(nba_decisions, scores)
-    n_inserted       = persist_actions(resolution)
+    active_accounts = fetch_active_accounts()
+    scores = fetch_latest_scores(active_accounts)
+    nba_decisions = compute_nba(active_accounts, scores)
+    resolution = resolve_conflicts(nba_decisions, scores)
+    n_inserted = persist_actions(resolution)
 
     dispatch_actions(resolution)
     validate_coverage(active_accounts, n_inserted, resolution)

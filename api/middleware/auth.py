@@ -15,7 +15,6 @@ from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from api.config import Settings, get_settings
-from api.exceptions import TenantNotFoundError
 
 logger = logging.getLogger(__name__)
 

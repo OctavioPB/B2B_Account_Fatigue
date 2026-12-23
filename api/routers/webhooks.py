@@ -12,11 +12,10 @@ Endpoints:
 from __future__ import annotations
 
 import hashlib
-import hmac
 import logging
 import secrets
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -31,7 +30,7 @@ router = APIRouter(prefix="/v1/webhooks", tags=["webhooks"])
 
 _Tenant = Annotated[TenantContext, Depends(get_current_tenant)]
 
-_NOW = datetime(2024, 7, 1, tzinfo=timezone.utc)
+_NOW = datetime(2024, 7, 1, tzinfo=UTC)
 
 # In-memory stub store (replaced by DB in production)
 _WEBHOOK_STORE: dict[str, WebhookResponse] = {}
@@ -85,10 +84,7 @@ async def register_webhook(
 async def list_webhooks(tenant: _Tenant) -> list[WebhookResponse]:
     """List all active webhooks for the authenticated tenant."""
     tenant_uuid = tenant.tenant_id
-    return [
-        w for w in _WEBHOOK_STORE.values()
-        if str(w.tenant_id) == tenant_uuid and w.is_active
-    ]
+    return [w for w in _WEBHOOK_STORE.values() if str(w.tenant_id) == tenant_uuid and w.is_active]
 
 
 @router.delete("/{webhook_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)

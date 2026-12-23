@@ -12,7 +12,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
 # ---------------------------------------------------------------------------
 # Shared base
 # ---------------------------------------------------------------------------
@@ -195,9 +194,7 @@ _VALID_EVENT_TYPES = {
 class WebhookRegisterRequest(BaseModel):
     target_url: str = Field(description="HTTPS URL that will receive POST payloads")
     description: str | None = Field(None, max_length=500)
-    event_types: list[str] = Field(
-        min_length=1, description="List of event types to subscribe to"
-    )
+    event_types: list[str] = Field(min_length=1, description="List of event types to subscribe to")
 
     @field_validator("target_url")
     @classmethod

@@ -11,12 +11,10 @@ Database persistence is handled by scoring.repository.
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, field, fields
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
-
 
 # ---------------------------------------------------------------------------
 # Enumerations
@@ -42,6 +40,7 @@ class FatigueSeverity(str, Enum):
     Distinct from ChurnRiskLevel even though the values are the same:
     fatigue describes over-contact risk; churn describes deal-loss risk.
     """
+
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
@@ -64,7 +63,7 @@ class OutreachDaySummary:
 
     sent_date: datetime
     member_id: str
-    channel: str                       # EMAIL | LINKEDIN | PHONE | DIRECT_MAIL
+    channel: str  # EMAIL | LINKEDIN | PHONE | DIRECT_MAIL
 
     # Volume
     sent_count: int = 0
@@ -73,7 +72,7 @@ class OutreachDaySummary:
     opened_count: int = 0
     clicked_count: int = 0
     replied_count: int = 0
-    meaningful_reply_count: int = 0    # substantive reply (not auto-response)
+    meaningful_reply_count: int = 0  # substantive reply (not auto-response)
 
     # Negative / opt-out signals
     bounced_count: int = 0
@@ -89,7 +88,7 @@ class SignalRow:
     """
 
     signal_date: datetime
-    source_system: str                # WEB | EMAIL | CRM | WEBINAR
+    source_system: str  # WEB | EMAIL | CRM | WEBINAR
     signal_count: int = 0
     strong_signal_count: int = 0
     high_intent_signal_count: int = 0
@@ -104,8 +103,8 @@ class MemberEngagementRow:
 
     signal_date: datetime
     member_id: str
-    seniority_level: str              # C_SUITE | VP | DIRECTOR | MANAGER | IC
-    role_weight: float                # 0.0–1.0
+    seniority_level: str  # C_SUITE | VP | DIRECTOR | MANAGER | IC
+    role_weight: float  # 0.0–1.0
     signal_count: int = 0
     weighted_signal_score: float = 0.0
     high_intent_count: int = 0
@@ -149,7 +148,7 @@ class AccountFeatureVector:
 
     account_id: str
     account_domain: str
-    as_of: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    as_of: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     # ---- Volume features ----
     total_signals_7d: int = 0
@@ -165,7 +164,7 @@ class AccountFeatureVector:
     # ---- Member engagement features ----
     unique_members_7d: int = 0
     unique_members_30d: int = 0
-    channel_count_7d: int = 0          # number of distinct source_systems active in 7d
+    channel_count_7d: int = 0  # number of distinct source_systems active in 7d
 
     # ---- Role-weighted features ----
     role_weighted_score_7d: float = 0.0
@@ -175,14 +174,14 @@ class AccountFeatureVector:
     committee_coverage_pct_30d: float = 0.0  # % of known members who signalled
 
     # ---- Velocity (signal acceleration) ----
-    velocity_7d: float = 0.0    # (7d count / prior_7d count) - 1; clamped to [-1, 5]
+    velocity_7d: float = 0.0  # (7d count / prior_7d count) - 1; clamped to [-1, 5]
     velocity_14d: float = 0.0
 
     # ---- Recency ----
     days_since_last_signal: float = 999.0  # large if never signalled
 
     # ---- Decay-weighted score ----
-    decayed_score_7d: float = 0.0     # Σ strength_score_i * exp(-λ * days_old_i)
+    decayed_score_7d: float = 0.0  # Σ strength_score_i * exp(-λ * days_old_i)
 
     def to_feature_array(self) -> list[float]:
         """Return ordered feature values matching FEATURE_NAMES."""
@@ -215,11 +214,11 @@ class IntentScore:
 
     account_id: str
     account_domain: str
-    score: float                        # 0.0–100.0
-    confidence: float                   # 0.0–1.0
+    score: float  # 0.0–100.0
+    confidence: float  # 0.0–1.0
     signal_breakdown: dict[str, Any] = field(default_factory=dict)
     model_version: str = "unknown"
-    computed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    computed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def __post_init__(self) -> None:
         if not (0.0 <= self.score <= 100.0):
@@ -246,11 +245,11 @@ class ChurnPrediction:
 
     account_id: str
     account_domain: str
-    churn_probability: float            # 0.0–1.0
+    churn_probability: float  # 0.0–1.0
     risk_level: ChurnRiskLevel
     signal_breakdown: dict[str, Any] = field(default_factory=dict)
     model_version: str = "unknown"
-    computed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    computed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     prediction_window_days: int = 30
 
     def __post_init__(self) -> None:
@@ -283,8 +282,8 @@ class FatigueComponent:
     """
 
     name: str
-    score: float        # 0.0–100.0
-    weight: float       # 0.0–1.0
+    score: float  # 0.0–100.0
+    weight: float  # 0.0–1.0
     breakdown: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -302,10 +301,10 @@ class AccountFatigueScore:
 
     account_id: str
     account_domain: str
-    score: float                    # 0.0–100.0
+    score: float  # 0.0–100.0
     severity: FatigueSeverity
     components: list[FatigueComponent] = field(default_factory=list)
-    computed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    computed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     account_segment: str = "DEFAULT"
 
     def __post_init__(self) -> None:
@@ -321,7 +320,7 @@ class AccountFatigueScore:
         """True when severity is HIGH or CRITICAL — triggers cooldown."""
         return self.severity in (FatigueSeverity.HIGH, FatigueSeverity.CRITICAL)
 
-    def component_by_name(self, name: str) -> "FatigueComponent | None":
+    def component_by_name(self, name: str) -> FatigueComponent | None:
         return next((c for c in self.components if c.name == name), None)
 
     def to_dict(self) -> dict[str, Any]:
@@ -353,7 +352,7 @@ class CooldownEntry:
     Not persisted to database — the account_cooldowns table is the audit trail.
     """
 
-    entity_type: str            # 'account' | 'member'
+    entity_type: str  # 'account' | 'member'
     entity_id: str
     severity: FatigueSeverity
-    ttl_seconds: int            # remaining TTL as of query time
+    ttl_seconds: int  # remaining TTL as of query time

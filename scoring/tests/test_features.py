@@ -3,23 +3,23 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from scoring.intent.features import (
-    FeatureEngineer,
     _DECAY_LAMBDA,
+    FeatureEngineer,
     _compute_decayed_score,
     _safe_velocity,
 )
-from scoring.models import AccountFeatureVector, MemberEngagementRow, SignalRow
+from scoring.models import MemberEngagementRow, SignalRow
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-_NOW = datetime(2024, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
+_NOW = datetime(2024, 6, 1, 12, 0, 0, tzinfo=UTC)
 
 
 def _make_signal(
@@ -121,10 +121,10 @@ class TestComputeDecayedScore:
 
     def test_older_signal_contributes_less(self):
         s_fresh = _make_signal(1.0, strength_score=100.0)
-        s_old   = _make_signal(6.0, strength_score=100.0)
+        s_old = _make_signal(6.0, strength_score=100.0)
         result = _compute_decayed_score([s_fresh, s_old], _NOW, _DECAY_LAMBDA)
         fresh_decay = 100.0 * math.exp(-_DECAY_LAMBDA * 1.0)
-        old_decay   = 100.0 * math.exp(-_DECAY_LAMBDA * 6.0)
+        old_decay = 100.0 * math.exp(-_DECAY_LAMBDA * 6.0)
         assert result == pytest.approx(fresh_decay + old_decay, abs=0.01)
 
 
@@ -203,9 +203,7 @@ class TestFeatureEngineerMemberFeatures:
         self.fe = FeatureEngineer()
 
     def _compute(self, signals, members, committee_size=5):
-        return self.fe.compute(
-            "acct-1", "acme.com", signals, members, committee_size, as_of=_NOW
-        )
+        return self.fe.compute("acct-1", "acme.com", signals, members, committee_size, as_of=_NOW)
 
     def test_unique_members_7d(self):
         m = [
@@ -218,7 +216,7 @@ class TestFeatureEngineerMemberFeatures:
 
     def test_unique_members_30d(self):
         m = [
-            _make_member(5.0,  member_id="m1"),
+            _make_member(5.0, member_id="m1"),
             _make_member(20.0, member_id="m2"),
             _make_member(31.0, member_id="m3"),  # outside 30d
         ]
@@ -229,8 +227,8 @@ class TestFeatureEngineerMemberFeatures:
         s = [
             _make_signal(2.0, source_system="WEB"),
             _make_signal(3.0, source_system="EMAIL"),
-            _make_signal(4.0, source_system="EMAIL"),   # duplicate channel
-            _make_signal(10.0, source_system="CRM"),    # outside 7d
+            _make_signal(4.0, source_system="EMAIL"),  # duplicate channel
+            _make_signal(10.0, source_system="CRM"),  # outside 7d
         ]
         fv = self._compute(s, [])
         assert fv.channel_count_7d == 2
@@ -247,7 +245,7 @@ class TestFeatureEngineerMemberFeatures:
     def test_c_suite_vp_signals_7d(self):
         m = [
             _make_member(1.0, seniority_level="C_SUITE", signal_count=5),
-            _make_member(2.0, seniority_level="VP",       signal_count=3),
+            _make_member(2.0, seniority_level="VP", signal_count=3),
             _make_member(3.0, seniority_level="DIRECTOR", signal_count=2),  # not senior
             _make_member(10.0, seniority_level="C_SUITE", signal_count=9),  # outside 7d
         ]
@@ -288,14 +286,14 @@ class TestFeatureEngineerVelocity:
 
     def test_positive_velocity(self):
         # Current window: 20 signals; prior 7d window: 10 signals
-        current = _make_signal(3.0, signal_count=20)   # within 7d
-        prior   = _make_signal(10.0, signal_count=10)  # 7d–14d ago
+        current = _make_signal(3.0, signal_count=20)  # within 7d
+        prior = _make_signal(10.0, signal_count=10)  # 7d–14d ago
         fv = self._compute([current, prior])
         assert fv.velocity_7d == pytest.approx(1.0)
 
     def test_negative_velocity(self):
         current = _make_signal(3.0, signal_count=5)
-        prior   = _make_signal(10.0, signal_count=10)
+        prior = _make_signal(10.0, signal_count=10)
         fv = self._compute([current, prior])
         assert fv.velocity_7d == pytest.approx(-0.5)
 

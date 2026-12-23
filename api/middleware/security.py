@@ -21,7 +21,7 @@ Additionally removes headers that leak server information:
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -40,9 +40,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         is_html = request.url.path in _HTML_PATHS
 
         # HSTS — max-age 1 year; includeSubDomains
-        response.headers["Strict-Transport-Security"] = (
-            "max-age=31536000; includeSubDomains"
-        )
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
         # Prevent MIME-type sniffing
         response.headers["X-Content-Type-Options"] = "nosniff"

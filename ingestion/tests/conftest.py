@@ -12,7 +12,7 @@ import json
 import struct
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import fastavro
 import fastavro.schema
@@ -69,11 +69,11 @@ def make_mock_schema_manager(schema_id: int = 42) -> MagicMock:
         stem = subject.replace("-value", "").split(".")[-1]
         # Map subject to schema file
         subject_to_stem = {
-            "harmoni.dlq-value":                  "dlq_envelope",
-            "harmoni.web.pageview-value":          "web_pageview",
-            "harmoni.email.engagement-value":      "email_engagement",
-            "harmoni.crm.contact_activity-value":  "crm_contact_activity",
-            "harmoni.webinar.attendance-value":     "webinar_attendance",
+            "harmoni.dlq-value": "dlq_envelope",
+            "harmoni.web.pageview-value": "web_pageview",
+            "harmoni.email.engagement-value": "email_engagement",
+            "harmoni.crm.contact_activity-value": "crm_contact_activity",
+            "harmoni.webinar.attendance-value": "webinar_attendance",
         }
         real_stem = subject_to_stem.get(subject, stem)
         schema = _load_avsc(real_stem)

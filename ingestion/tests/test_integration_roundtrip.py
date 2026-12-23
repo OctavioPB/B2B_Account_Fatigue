@@ -26,6 +26,7 @@ SCHEMA_REGISTRY_URL = os.getenv("KAFKA_SCHEMA_REGISTRY_URL", "http://localhost:8
 @pytest.fixture(scope="module")
 def kafka_config() -> Any:
     from ingestion.kafka.config import KafkaConfig
+
     return KafkaConfig(
         bootstrap_servers=KAFKA_BOOTSTRAP,
         schema_registry_url=SCHEMA_REGISTRY_URL,
@@ -35,6 +36,7 @@ def kafka_config() -> Any:
 @pytest.fixture(scope="module")
 def schema_manager(kafka_config: Any) -> Any:
     from ingestion.kafka.schema_registry import SchemaRegistryManager
+
     mgr = SchemaRegistryManager(SCHEMA_REGISTRY_URL)
     mgr.register_all()
     return mgr
@@ -43,12 +45,14 @@ def schema_manager(kafka_config: Any) -> Any:
 @pytest.fixture(scope="module", autouse=True)
 def ensure_topics(kafka_config: Any) -> None:
     from ingestion.kafka.admin import ensure_topics_exist
+
     ensure_topics_exist(KAFKA_BOOTSTRAP)
 
 
 @pytest.fixture(scope="module")
 def producer(kafka_config: Any, schema_manager: Any) -> Any:
     from ingestion.kafka.producer import HarmoniProducer
+
     p = HarmoniProducer(kafka_config, schema_manager)
     yield p
     p.flush()
@@ -56,6 +60,7 @@ def producer(kafka_config: Any, schema_manager: Any) -> Any:
 
 def _make_consumer(schema_manager: Any, kafka_config: Any, topic: Any) -> Any:
     from ingestion.kafka.consumer import HarmoniConsumer
+
     unique_group = f"test-roundtrip-{uuid.uuid4().hex[:8]}"
     return HarmoniConsumer(kafka_config, schema_manager, unique_group, [topic])
 
@@ -155,7 +160,9 @@ def test_crm_activity_roundtrip(kafka_config: Any, schema_manager: Any, producer
 
 
 @pytest.mark.integration
-def test_webinar_attendance_roundtrip(kafka_config: Any, schema_manager: Any, producer: Any) -> None:
+def test_webinar_attendance_roundtrip(
+    kafka_config: Any, schema_manager: Any, producer: Any
+) -> None:
     from ingestion.connectors.webinar import WebinarAttendanceConnector
     from ingestion.kafka import topics
 

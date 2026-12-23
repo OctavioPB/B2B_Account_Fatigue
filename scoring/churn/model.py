@@ -39,9 +39,9 @@ _DEFAULT_MODEL_PATH = os.path.join(_ARTIFACTS_DIR, "churn_model.joblib")
 
 # Probability thresholds for risk tier classification
 CHURN_RISK_THRESHOLDS: dict[ChurnRiskLevel, float] = {
-    ChurnRiskLevel.LOW:      0.20,
-    ChurnRiskLevel.MEDIUM:   0.50,
-    ChurnRiskLevel.HIGH:     0.75,
+    ChurnRiskLevel.LOW: 0.20,
+    ChurnRiskLevel.MEDIUM: 0.50,
+    ChurnRiskLevel.HIGH: 0.75,
     ChurnRiskLevel.CRITICAL: 1.01,  # sentinel — everything above HIGH
 }
 
@@ -81,9 +81,9 @@ class ChurnPredictor:
     @classmethod
     def from_training_run(
         cls,
-        X: "np.ndarray",
-        y: "np.ndarray",
-    ) -> "ChurnPredictor":
+        X: np.ndarray,
+        y: np.ndarray,
+    ) -> ChurnPredictor:
         instance = cls()
         instance._fit(X, y)
         return instance
@@ -94,12 +94,14 @@ class ChurnPredictor:
 
     def save(self, path: str = _DEFAULT_MODEL_PATH) -> None:
         import joblib
+
         os.makedirs(os.path.dirname(path), exist_ok=True)
         joblib.dump(self._pipeline, path)
         logger.info("ChurnPredictor saved to %s", path)
 
     def load(self, path: str = _DEFAULT_MODEL_PATH) -> None:
         import joblib
+
         if not os.path.exists(path):
             raise FileNotFoundError(
                 f"Churn model artifact not found at {path}. "
@@ -130,9 +132,7 @@ class ChurnPredictor:
             model_version=MODEL_VERSION,
         )
 
-    def predict_batch(
-        self, feature_vectors: list[AccountFeatureVector]
-    ) -> list[ChurnPrediction]:
+    def predict_batch(self, feature_vectors: list[AccountFeatureVector]) -> list[ChurnPrediction]:
         """Batch prediction; returns predictions in input order."""
         self._require_fitted()
         if not feature_vectors:
@@ -155,20 +155,25 @@ class ChurnPredictor:
     # Training
     # ------------------------------------------------------------------
 
-    def _fit(self, X: "np.ndarray", y: "np.ndarray") -> None:
+    def _fit(self, X: np.ndarray, y: np.ndarray) -> None:
         from sklearn.linear_model import LogisticRegression
         from sklearn.pipeline import Pipeline
         from sklearn.preprocessing import StandardScaler
 
-        self._pipeline = Pipeline([
-            ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(
-                max_iter=1000,
-                class_weight="balanced",
-                random_state=42,
-                C=0.5,   # slightly stronger regularization than intent model
-            )),
-        ])
+        self._pipeline = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                (
+                    "clf",
+                    LogisticRegression(
+                        max_iter=1000,
+                        class_weight="balanced",
+                        random_state=42,
+                        C=0.5,  # slightly stronger regularization than intent model
+                    ),
+                ),
+            ]
+        )
         self._pipeline.fit(X, y)
 
     def _require_fitted(self) -> None:
@@ -184,9 +189,7 @@ class ChurnPredictor:
 # ---------------------------------------------------------------------------
 
 
-def _build_churn_breakdown(
-    fv: AccountFeatureVector, prob: float
-) -> dict[str, Any]:
+def _build_churn_breakdown(fv: AccountFeatureVector, prob: float) -> dict[str, Any]:
     return {
         "churn_probability": round(prob, 4),
         "days_since_last_signal": round(fv.days_since_last_signal, 1),

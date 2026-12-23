@@ -21,7 +21,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -36,18 +36,33 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _KNOWN_IPS: dict[str, dict[str, Any]] = {
-    "8.8.8.8":       {"domain": "google.com",     "company_name": "Google LLC",      "confidence": 0.99},
-    "13.32.0.1":     {"domain": "amazon.com",      "company_name": "Amazon.com Inc.", "confidence": 0.95},
-    "20.236.44.162": {"domain": "microsoft.com",   "company_name": "Microsoft Corp.", "confidence": 0.93},
-    "104.16.0.1":    {"domain": "cloudflare.com",  "company_name": "Cloudflare Inc.", "confidence": 0.92},
-    "192.0.2.1":     {"domain": "acme.com",         "company_name": "Acme Corporation","confidence": 0.85},
-    "198.51.100.1":  {"domain": "testcorp.com",     "company_name": "TestCorp Ltd.",   "confidence": 0.75},
-    "203.0.113.1":   {"domain": "example-b2b.com", "company_name": "Example B2B Co.", "confidence": 0.60},
+    "8.8.8.8": {"domain": "google.com", "company_name": "Google LLC", "confidence": 0.99},
+    "13.32.0.1": {"domain": "amazon.com", "company_name": "Amazon.com Inc.", "confidence": 0.95},
+    "20.236.44.162": {
+        "domain": "microsoft.com",
+        "company_name": "Microsoft Corp.",
+        "confidence": 0.93,
+    },
+    "104.16.0.1": {
+        "domain": "cloudflare.com",
+        "company_name": "Cloudflare Inc.",
+        "confidence": 0.92,
+    },
+    "192.0.2.1": {"domain": "acme.com", "company_name": "Acme Corporation", "confidence": 0.85},
+    "198.51.100.1": {"domain": "testcorp.com", "company_name": "TestCorp Ltd.", "confidence": 0.75},
+    "203.0.113.1": {
+        "domain": "example-b2b.com",
+        "company_name": "Example B2B Co.",
+        "confidence": 0.60,
+    },
 }
 
 _SYNTHETIC_DOMAINS = [
-    "tech-startup.io", "saas-vendor.com", "enterprise-co.com",
-    "digital-agency.net", "consulting-firm.biz",
+    "tech-startup.io",
+    "saas-vendor.com",
+    "enterprise-co.com",
+    "digital-agency.net",
+    "consulting-firm.biz",
 ]
 
 
@@ -122,7 +137,7 @@ class KickfireIPEnricher(BaseIPEnricher):
             company_name=record.get("companyName"),
             confidence=min(max(confidence, 0.0), 1.0),
             source=self.source_name,
-            resolved_at=datetime.now(timezone.utc),
+            resolved_at=datetime.now(UTC),
         )
 
     def _stub_enrich(self, ip_address: str) -> IPResolutionData | None:
@@ -133,5 +148,5 @@ class KickfireIPEnricher(BaseIPEnricher):
             company_name=data["company_name"],
             confidence=data["confidence"],
             source=f"{self.source_name}_stub",
-            resolved_at=datetime.now(timezone.utc),
+            resolved_at=datetime.now(UTC),
         )

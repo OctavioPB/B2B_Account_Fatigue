@@ -10,15 +10,15 @@ Coverage requirements (per Sprint 7 DoD):
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from orchestrator.models import (
     ACTION_PRIORITY,
+    PROTECTED_ACTION_TYPES,
     ActionType,
     NextBestAction,
-    PROTECTED_ACTION_TYPES,
     should_overwrite,
 )
 from orchestrator.rules.engine import NBAOrchestrator, _apply_rules
@@ -30,7 +30,7 @@ from scoring.models import (
     IntentScore,
 )
 
-_NOW = datetime(2024, 7, 1, 12, 0, 0, tzinfo=timezone.utc)
+_NOW = datetime(2024, 7, 1, 12, 0, 0, tzinfo=UTC)
 
 
 # ---------------------------------------------------------------------------
@@ -64,9 +64,9 @@ def _intent(score: float) -> IntentScore:
 
 def _churn(risk_level: ChurnRiskLevel, prob: float | None = None) -> ChurnPrediction:
     prob_map = {
-        ChurnRiskLevel.LOW:      0.10,
-        ChurnRiskLevel.MEDIUM:   0.35,
-        ChurnRiskLevel.HIGH:     0.62,
+        ChurnRiskLevel.LOW: 0.10,
+        ChurnRiskLevel.MEDIUM: 0.35,
+        ChurnRiskLevel.HIGH: 0.62,
         ChurnRiskLevel.CRITICAL: 0.85,
     }
     return ChurnPrediction(
@@ -318,7 +318,8 @@ class TestNBAOrchestratorDecide:
 
     def test_returns_next_best_action(self):
         action = self.orch.decide(
-            "acct-1", "acme.com",
+            "acct-1",
+            "acme.com",
             _fatigue(FatigueSeverity.LOW),
             _intent(50.0),
             _churn(ChurnRiskLevel.LOW),
@@ -328,7 +329,8 @@ class TestNBAOrchestratorDecide:
 
     def test_account_id_and_domain_propagated(self):
         action = self.orch.decide(
-            "my-account", "my-domain.com",
+            "my-account",
+            "my-domain.com",
             _fatigue(FatigueSeverity.LOW),
             _intent(50.0),
             _churn(ChurnRiskLevel.LOW),
@@ -339,7 +341,8 @@ class TestNBAOrchestratorDecide:
 
     def test_score_snapshots_populated(self):
         action = self.orch.decide(
-            "a", "b.com",
+            "a",
+            "b.com",
             _fatigue(FatigueSeverity.LOW),
             _intent(55.0),
             _churn(ChurnRiskLevel.LOW, prob=0.12),
@@ -351,7 +354,8 @@ class TestNBAOrchestratorDecide:
 
     def test_priority_matches_action_type(self):
         action = self.orch.decide(
-            "a", "b.com",
+            "a",
+            "b.com",
             _fatigue(FatigueSeverity.HIGH),
             _intent(50.0),
             _churn(ChurnRiskLevel.LOW),
@@ -361,7 +365,8 @@ class TestNBAOrchestratorDecide:
 
     def test_expires_at_is_future(self):
         action = self.orch.decide(
-            "a", "b.com",
+            "a",
+            "b.com",
             _fatigue(FatigueSeverity.LOW),
             _intent(50.0),
             _churn(ChurnRiskLevel.LOW),
@@ -371,7 +376,8 @@ class TestNBAOrchestratorDecide:
 
     def test_cooldown_expires_7_days_out(self):
         action = self.orch.decide(
-            "a", "b.com",
+            "a",
+            "b.com",
             _fatigue(FatigueSeverity.HIGH),
             _intent(50.0),
             _churn(ChurnRiskLevel.LOW),
@@ -383,7 +389,8 @@ class TestNBAOrchestratorDecide:
 
     def test_is_active_defaults_true(self):
         action = self.orch.decide(
-            "a", "b.com",
+            "a",
+            "b.com",
             _fatigue(FatigueSeverity.LOW),
             _intent(50.0),
             _churn(ChurnRiskLevel.LOW),
@@ -484,13 +491,18 @@ class TestConflictResolution:
 class TestShouldOverwrite:
     def _action(self, at: ActionType, active: bool = True) -> NextBestAction:
         return NextBestAction(
-            account_id="a", account_domain="b.com",
-            action_type=at, rationale="x", is_active=active,
+            account_id="a",
+            account_domain="b.com",
+            action_type=at,
+            rationale="x",
+            is_active=active,
         )
 
     def test_inactive_existing_always_overwritten(self):
         for at in ActionType:
-            assert should_overwrite(self._action(at, active=False), self._action(ActionType.NURTURE))
+            assert should_overwrite(
+                self._action(at, active=False), self._action(ActionType.NURTURE)
+            )
 
     @pytest.mark.parametrize("protected", list(PROTECTED_ACTION_TYPES))
     def test_protected_not_overwritten_by_lower_priority(self, protected):
@@ -523,8 +535,8 @@ class TestRLFeatureFlagGuard:
 
     def test_rl_module_raises_on_import_when_flag_off(self):
         os.environ.pop("FEATURE_RL_ORCHESTRATOR", None)
-        import importlib
         import sys
+
         # Remove cached module if present
         for key in list(sys.modules):
             if "orchestrator.rl" in key:
@@ -541,8 +553,11 @@ class TestRLFeatureFlagGuard:
 class TestNextBestActionHelpers:
     def _make(self, at: ActionType) -> NextBestAction:
         return NextBestAction(
-            account_id="a", account_domain="b.com",
-            action_type=at, rationale="test", created_at=_NOW,
+            account_id="a",
+            account_domain="b.com",
+            action_type=at,
+            rationale="test",
+            created_at=_NOW,
         )
 
     def test_priority_matches_action_priority_map(self):
@@ -560,8 +575,17 @@ class TestNextBestActionHelpers:
 
     def test_to_dict_contains_required_keys(self):
         d = self._make(ActionType.NURTURE).to_dict()
-        for key in ("account_id", "account_domain", "action_type", "priority",
-                    "rationale", "triggered_by", "expires_at", "created_at", "is_active"):
+        for key in (
+            "account_id",
+            "account_domain",
+            "action_type",
+            "priority",
+            "rationale",
+            "triggered_by",
+            "expires_at",
+            "created_at",
+            "is_active",
+        ):
             assert key in d, f"Missing key: {key}"
 
     def test_to_dict_action_type_is_string_value(self):
