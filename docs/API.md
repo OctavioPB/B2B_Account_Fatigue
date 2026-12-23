@@ -22,6 +22,7 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `GET` | `/v1/accounts/{domain}` | Profile, scores, current action and evidence |
 | `GET` | `/v1/accounts/{domain}/fatigue` | Fatigue score and its components |
 | `GET` | `/v1/accounts/{domain}/intent` | Intent score and its signals |
+| `GET` | `/v1/accounts/{domain}/committee-map` | Known people by department and role, and how the contact stands. No names |
 | `GET` | `/v1/accounts/{domain}/recovery` | Contact load, expected date with its range, and a curve. `503` if `FEATURE_RECOVERY_MODEL` is off |
 | `POST` | `/v1/accounts/{domain}/recovery/what-if` | The same with planned contacts: `{"contacts": [{"at": "2027-01-10T09:00:00Z", "channel": "EMAIL"}]}`. Up to 20, within 45 days. Stores nothing |
 | `GET` | `/v1/accounts/{domain}/nba` | Current next best action |
@@ -59,6 +60,7 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `GET`, `POST` | `/v1/governor/senders` | Registered agents and tools. Adding one needs `admin` |
 | `PATCH` | `/v1/governor/senders/{id}` | Revoke or restore a sender (`admin`) |
 | `POST` | `/v1/governor/senders/{id}/credential` | Replace a credential (`admin`) |
+| `GET` | `/v1/setup` | Steps until the scores and reports are useful, computed from the data |
 | `GET` | `/v1/priority` | Accounts by net value within the weekly hours, accounts to leave alone, and each part of the formula |
 | `GET`, `POST`, `DELETE` | `/v1/experiments` | Test of one action. Changes need `admin`. `503` if `FEATURE_EXPLORATION` is off |
 | `GET` | `/v1/playbook` | Current thresholds, weights and pause lengths, with their limits |
@@ -69,6 +71,7 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | `POST` | `/v1/auth/password` | Set a password with a one-time token |
 | `GET` | `/v1/users/me` | Who the token belongs to |
 | `GET`, `POST` | `/v1/users` | People with access, and invitations |
+| `GET`, `POST` | `/v1/users/reviews` | Access review, and its confirmation (`admin`) |
 | `PATCH` | `/v1/users/{id}` | Change a role or remove access |
 | `POST` | `/v1/users/{id}/invite` | New one-time token |
 | `POST` | `/v1/tenants` | Create a tenant (admin token) |

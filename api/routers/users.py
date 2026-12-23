@@ -6,6 +6,8 @@ Endpoints:
   GET   /v1/users/me           — the signed-in person or system
   GET   /v1/users              — people with access (admin)
   POST  /v1/users              — invite a person (admin)
+  GET   /v1/users/reviews      — people to check, and earlier reviews (admin)
+  POST  /v1/users/reviews      — confirm that the access is right (admin)
   PATCH /v1/users/{id}         — change a role or remove access (admin)
   POST  /v1/users/{id}/invite  — new one-time token (admin)
 """
@@ -24,6 +26,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from api.config import Settings, get_settings
 from api.middleware.auth import TenantContext, get_current_tenant, require_role
 from api.models.schemas import (
+    AccessReviewRequest,
+    AccessReviewResponse,
     IdentityResponse,
     InviteResponse,
     LoginRequest,
@@ -34,6 +38,7 @@ from api.models.schemas import (
     UserResponse,
     UserUpdateRequest,
 )
+from storage.access_review import ReviewOutdatedError, confirm_review, review_state
 from storage.tenancy import TenantDirectory
 from storage.users import (
     UNKNOWN_USER_HASH,
@@ -143,6 +148,24 @@ async def invite_user(body: UserCreateRequest, tenant: _Admin, users: _Users) ->
     except UserExistsError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     return {**asdict(user), "invite_token": token}
+
+
+@router.get("/users/reviews", response_model=AccessReviewResponse)
+async def get_access_review(request: Request, tenant: _Admin) -> dict[str, Any]:
+    """Return who has access, what to look at and when it was last checked."""
+    return await review_state(request.app.state.pool, tenant.tenant_id, datetime.now(UTC))
+
+
+@router.post("/users/reviews", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_access(body: AccessReviewRequest, request: Request, tenant: _Admin) -> None:
+    """Record that a person checked the access. The record cannot be changed."""
+    if tenant.user_id is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a person can review access")
+    seen = {p.id: p.role for p in body.people}
+    try:
+        await confirm_review(request.app.state.pool, tenant.tenant_id, tenant.user_id, seen)
+    except ReviewOutdatedError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
 
 @router.patch("/users/{user_id}", response_model=UserResponse)

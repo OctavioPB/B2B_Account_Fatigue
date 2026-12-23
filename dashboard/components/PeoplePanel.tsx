@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Button, Card, Field, LoadError, Notice, Select, ShownOnce, Table, errorText } from "@/components/ui";
+import { AccessReviewPanel } from "@/components/AccessReviewPanel";
 import { fetchUsers, inviteUser, renewInvite, updateUser } from "@/lib/api/users";
 import { demoUsers } from "@/lib/demo/settings";
 import { useLive, useSession } from "@/lib/hooks/useLive";
@@ -81,6 +82,8 @@ export function PeoplePanel() {
           ],
         }))}
       />
+      {/* A changed person must be checked again */}
+      <AccessReviewPanel key={data.map((u) => u.id + u.role + u.is_active).join()} />
     </div>
   );
 }

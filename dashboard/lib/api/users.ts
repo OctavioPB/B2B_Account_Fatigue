@@ -1,6 +1,6 @@
 // Sign-in and people with access.
 
-import type { Role, Session, User } from "@/lib/types";
+import type { AccessReview, Role, Session, User } from "@/lib/types";
 import { api } from "./index";
 
 export const signIn = (email: string, password: string) =>
@@ -19,3 +19,9 @@ export const updateUser = (id: string, body: { role?: Role; is_active?: boolean 
 
 export const renewInvite = (id: string, token: string) =>
   api.post<{ invite_token: string }>(`/users/${encodeURIComponent(id)}/invite`, {}, token);
+
+export const fetchAccessReview = (token: string) => api.get<AccessReview>("/users/reviews", token);
+
+/** Sends what was on the screen, so a change in the meantime is refused. */
+export const confirmAccess = (people: AccessReview["people"], token: string) =>
+  api.post<void>("/users/reviews", { people: people.map(({ id, role }) => ({ id, role })) }, token);

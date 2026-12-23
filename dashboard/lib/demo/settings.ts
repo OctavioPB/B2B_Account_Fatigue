@@ -1,6 +1,6 @@
 // Sample webhooks and CRM connection for the demo. Fictional.
 
-import type { CrmConnection, Playbook, PlaybookSettings, PlaybookVersion, User, WebhookDelivery, WebhookResponse } from "@/lib/types";
+import type { AccessReview, CommitteeMapData, CrmConnection, Playbook, PlaybookSettings, PlaybookVersion, Setup, User, WebhookDelivery, WebhookResponse } from "@/lib/types";
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 
@@ -112,4 +112,41 @@ export const demoPlaybook = (): Playbook => ({
     variation_share: { min: 0, max: 0.2 },
     role_weights: { min: 0, max: 1 },
   },
+});
+
+export const demoSetup = (): Setup => ({
+  is_complete: false,
+  steps: [
+    { key: "CRM", state: "DONE", count: null, total: null },
+    { key: "IMPORT", state: "DONE", count: 5842, total: null },
+    { key: "ACCOUNTS", state: "PROBLEM", count: 1610, total: 7452 },
+    { key: "AMOUNTS", state: "DONE", count: 71, total: 84 },
+    { key: "SCORES", state: "DONE", count: 48, total: 48 },
+    { key: "REPORT", state: "DONE", count: 5842, total: 50 },
+    { key: "PEOPLE", state: "RUNNING", count: 1, total: 3 },
+  ],
+});
+
+export const demoCommitteeMap = (): CommitteeMapData => ({
+  days: 60,
+  departments: [
+    { department: "finance", is_expected: true, people: [{ role: "finance executive", is_senior: true, state: "SILENT", contacts: 8, last_reply: ago(1900) }] },
+    {
+      department: "technology",
+      is_expected: true,
+      people: [
+        { role: "technology director", is_senior: false, state: "REACHED", contacts: 5, last_reply: ago(200) },
+        { role: "technology manager", is_senior: false, state: "UNREACHABLE", contacts: 2, last_reply: null },
+      ],
+    },
+    { department: "procurement", is_expected: true, people: [] },
+    { department: "legal", is_expected: true, people: [] },
+    { department: "operations", is_expected: false, people: [{ role: "operations vice president", is_senior: true, state: "NOT_CONTACTED", contacts: 0, last_reply: null }] },
+  ],
+});
+
+export const demoAccessReview = (): AccessReview => ({
+  is_due: true,
+  people: demoUsers().map((u, i) => ({ ...u, last_login_at: i === 2 ? null : ago(i === 1 ? 2400 : 3), created_at: ago(5000), findings: i === 1 ? ["UNUSED"] : i === 2 ? ["NEVER_SIGNED_IN"] : [] })),
+  history: [{ created_at: ago(2300), reviewed_by: "Ana Torres", people: 3 }],
 });

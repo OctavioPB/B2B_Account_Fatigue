@@ -239,6 +239,27 @@ class CommitteeRoleResponse(_BaseResponse):
     crm: int
 
 
+class CommitteePerson(_BaseResponse):
+    role: str
+    is_senior: bool
+    state: Literal["REACHED", "SILENT", "NOT_CONTACTED", "UNREACHABLE"]
+    contacts: int
+    last_reply: datetime | None
+
+
+class CommitteeDepartment(_BaseResponse):
+    department: str | None
+    is_expected: bool
+    people: list[CommitteePerson]
+
+
+class CommitteeMapResponse(_BaseResponse):
+    """Known people by department and role, without names."""
+
+    days: int
+    departments: list[CommitteeDepartment]
+
+
 class AccountSummaryResponse(_BaseResponse):
     """Composite view of an account's current health signals."""
 
@@ -701,6 +722,50 @@ class UserResponse(_BaseResponse):
     role: Role
     is_active: bool
     has_password: bool
+
+
+class ReviewedPerson(BaseModel):
+    id: str
+    role: Role
+
+
+class AccessReviewRequest(BaseModel):
+    #: What the reviewer saw. A change in the meantime is refused
+    people: list[ReviewedPerson] = Field(max_length=1000)
+
+
+class PersonToReview(_BaseResponse):
+    id: str
+    name: str
+    email: str
+    role: Role
+    last_login_at: datetime | None
+    created_at: datetime
+    findings: list[str]
+
+
+class PastReview(_BaseResponse):
+    created_at: datetime
+    reviewed_by: str
+    people: int
+
+
+class AccessReviewResponse(_BaseResponse):
+    people: list[PersonToReview]
+    history: list[PastReview]
+    is_due: bool
+
+
+class SetupStep(_BaseResponse):
+    key: str
+    state: Literal["DONE", "RUNNING", "PROBLEM", "OPEN"]
+    count: int | None
+    total: int | None
+
+
+class SetupResponse(_BaseResponse):
+    steps: list[SetupStep]
+    is_complete: bool
 
 
 class InviteResponse(_BaseResponse):

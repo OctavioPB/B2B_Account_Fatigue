@@ -143,6 +143,7 @@ def _snapshot(url: str, schema: str, tenant_id: str) -> dict[str, str]:
             "webhook_delivery_log",
             "slack_connections",
             "oauth_grants",
+            "access_reviews",
         ):
             queries[f"public.{table}"] = (
                 f"SELECT * FROM public.{table} WHERE tenant_id = '{tenant_id}'"
@@ -182,6 +183,7 @@ def test_every_route(app, real_client, two_tenants, postgres_url, caplog):
         "senders": {"name": "a", "kind": "AGENT", "channels": ["EMAIL"], "purposes": ["DEAL"]},
         "{sender_id}": {"is_active": False},
         "comparison": {"name": "Pilot"},
+        "reviews": {"people": []},
         "experiments": {"name": "Wait", "rule_action": "RE_ENGAGE", "alternative": "NURTURE"},
         "settings": {"summary_user_ids": [ids["user_id"]]},
         "authorization": {"request": "x", "approve": True},

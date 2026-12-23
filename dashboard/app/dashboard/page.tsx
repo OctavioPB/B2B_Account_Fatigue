@@ -7,13 +7,17 @@ import { AccountTable } from "@/components/AccountTable";
 import { ACTION_META } from "@/components/NBAActionCard";
 import { SkeletonRow } from "@/components/SkeletonCard";
 import { LoadError, Notice, Page, Section, StatCard } from "@/components/ui";
+import { fetchSetup } from "@/lib/api/settings";
+import { demoSetup } from "@/lib/demo/settings";
 import { useAccountList } from "@/lib/hooks/useAccounts";
+import { useLive } from "@/lib/hooks/useLive";
 import type { NBAActionType } from "@/lib/types";
 
 const PAGE_SIZE = 200; // the most the API returns at once
 
 export default function DashboardPage() {
   const { data, isLoading, error, refetch } = useAccountList(1, PAGE_SIZE);
+  const setup = useLive(["setup"], fetchSetup, demoSetup).data;
   const items = data?.items ?? [];
   const urgent = items.filter((a) => a.fatigue_severity === "CRITICAL" || a.fatigue_severity === "HIGH");
   const actions = items.reduce<Partial<Record<NBAActionType, number>>>((counts, a) => {
@@ -36,13 +40,20 @@ export default function DashboardPage() {
         ]
       }
     >
+      {setup && !setup.is_complete && (
+        <div style={{ marginBottom: 24 }}>
+          <Notice tone="info" title={`${setup.steps.filter((s) => s.state === "DONE").length} of ${setup.steps.length} setup steps are done`}>
+            <Link href="/setup">See what is missing →</Link>
+          </Notice>
+        </div>
+      )}
       {error ? (
         <LoadError what="The portfolio" error={error} onRetry={refetch} />
       ) : isLoading || !data ? (
         Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)
       ) : data.total === 0 ? (
         <Notice tone="info" title="No accounts yet">
-          Accounts appear when the first events arrive. <Link href="/settings">Connect your CRM →</Link>
+          Accounts appear when the first events arrive. <Link href="/setup">Set up your workspace →</Link>
         </Notice>
       ) : (
         <>

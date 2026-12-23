@@ -8,6 +8,7 @@ Endpoints:
   GET  /v1/accounts/{domain}/nba          — current next best action
   GET  /v1/accounts/{domain}/timeline     — recent contacts and responses, by role
   GET  /v1/accounts/{domain}/committee    — engagement per committee role
+  GET  /v1/accounts/{domain}/committee-map — departments, and how the contact stands
   GET  /v1/accounts/{domain}/benchmark    — contact volume of similar accounts
   POST /v1/accounts/{domain}/signals      — send a new intent signal
 """
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -28,6 +30,7 @@ from api.models.schemas import (
     AccountListResponse,
     AccountSummaryResponse,
     BenchmarkResponse,
+    CommitteeMapResponse,
     CommitteeRoleResponse,
     FatigueScoreResponse,
     IntentScoreResponse,
@@ -38,6 +41,7 @@ from api.models.schemas import (
 )
 from api.signals import SignalPublisher
 from identity.resolver import is_valid_domain
+from pipelines.reports.committee import committee_map
 from pipelines.reports.gap import benchmark
 from storage.tenancy import TenantDatabase
 
@@ -152,6 +156,14 @@ async def get_benchmark(
 async def get_committee(account: _Account, reader: _Reader) -> list[dict[str, Any]]:
     """Return the engagement of each known committee role in the last 30 days."""
     return await reader.committee(account["id"], account["domain"])
+
+
+@router.get("/{domain}/committee-map", response_model=CommitteeMapResponse)
+async def get_committee_map(
+    account: _Account, db: Annotated[TenantDatabase, Depends(get_tenant_db)]
+) -> dict[str, Any]:
+    """Return the known people by department and role, without names."""
+    return await committee_map(db, str(account["id"]), datetime.now(UTC))
 
 
 def _get_publisher(request: Request) -> SignalPublisher:

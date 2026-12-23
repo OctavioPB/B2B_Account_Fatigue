@@ -840,3 +840,38 @@ export interface ActionTest extends NewActionTest {
     ended_because: string | null;
   };
 }
+
+// ---------------------------------------------------------------------------
+// Setup, committee map and access reviews
+// ---------------------------------------------------------------------------
+
+export interface SetupStep {
+  key: "CRM" | "IMPORT" | "ACCOUNTS" | "AMOUNTS" | "SCORES" | "REPORT" | "PEOPLE";
+  state: "DONE" | "RUNNING" | "PROBLEM" | "OPEN";
+  count: number | null;
+  total: number | null;
+}
+
+export interface Setup {
+  steps: SetupStep[];
+  is_complete: boolean;
+}
+
+export interface CommitteePerson {
+  role: string;
+  is_senior: boolean;
+  state: "REACHED" | "SILENT" | "NOT_CONTACTED" | "UNREACHABLE";
+  contacts: number;
+  last_reply: string | null;
+}
+
+export interface CommitteeMapData {
+  days: number;
+  departments: { department: string | null; is_expected: boolean; people: CommitteePerson[] }[];
+}
+
+export interface AccessReview {
+  people: { id: string; name: string; email: string; role: Role; last_login_at: string | null; created_at: string; findings: ("UNUSED" | "NEVER_SIGNED_IN")[] }[];
+  history: { created_at: string; reviewed_by: string; people: number }[];
+  is_due: boolean;
+}

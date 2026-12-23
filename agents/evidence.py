@@ -105,12 +105,17 @@ class Evidence:
         return any(i.source == "fct_outreach_touch" for i in self.items)
 
 
+def department(title: str | None) -> str | None:
+    """Return the department in a job title, or None."""
+    lower = (title or "").lower()
+    return next((name for pattern, name in _DEPARTMENTS if pattern.search(lower)), None)
+
+
 def role(title: str | None, seniority: str | None) -> str:
     """Describe a person by fixed words, never by the title itself."""
     level = _SENIORITY.get(seniority or "", "person")
-    lower = (title or "").lower()
-    department = next((name for pattern, name in _DEPARTMENTS if pattern.search(lower)), None)
-    return f"{department} {level}" if department else level
+    group = department(title)
+    return f"{group} {level}" if group else level
 
 
 def _label(code: str) -> str:

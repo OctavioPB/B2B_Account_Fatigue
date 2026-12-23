@@ -49,6 +49,7 @@ from api.routers import (
     priority,
     recovery,
     reports,
+    setup,
     tenants,
     users,
     webhooks,
@@ -177,6 +178,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(agents.router)
     app.include_router(playbook.router)
     app.include_router(users.router)
+    app.include_router(setup.router)
 
     # ------------------------------------------------------------------
     # Exception handlers
