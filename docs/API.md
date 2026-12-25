@@ -18,7 +18,7 @@ People sign in with email and password. Systems use a token from `scripts/issue_
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/health` | Liveness probe with circuit breaker status |
-| `GET` | `/v1/accounts` | Accounts with their current scores, by page |
+| `GET` | `/v1/accounts` | Accounts with their current scores and action, by page. `action_response` is null while the action waits for a person |
 | `GET` | `/v1/accounts/{domain}` | Profile, scores, current action and evidence |
 | `GET` | `/v1/accounts/{domain}/fatigue` | Fatigue score and its components |
 | `GET` | `/v1/accounts/{domain}/intent` | Intent score and its signals |

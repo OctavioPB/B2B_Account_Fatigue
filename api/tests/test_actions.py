@@ -78,3 +78,18 @@ def test_report_and_benchmark(client):
     assert "@" not in str(report)
     assert client.get("/v1/accounts/acme.com/benchmark").json() is None
     assert MOCK_SCHEMA not in str(report)
+
+
+def test_the_account_list_shows_which_actions_wait(ana):
+    def listed() -> tuple:
+        item = ana.get("/v1/accounts").json()["items"][0]
+        return item["action_type"], item["action_priority"], item["action_response"]
+
+    action_id = _action(ana)["id"]
+    assert listed() == ("COOLDOWN", 2, None)
+    # Reading an action does not answer it
+    _respond(ana, action_id, event_type="SHOWN")
+    assert listed() == ("COOLDOWN", 2, None)
+    _respond(ana, action_id, event_type="REJECTED", reason="WRONG_TIMING")
+    _respond(ana, action_id, event_type="ACCEPTED")
+    assert listed() == ("COOLDOWN", 2, "ACCEPTED")

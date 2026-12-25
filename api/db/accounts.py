@@ -50,7 +50,8 @@ class AccountReader:
                 SELECT p.*, f.score AS fatigue_score, f.severity::text AS fatigue_severity,
                        i.score AS intent_score, c.score AS churn_probability,
                        c.risk_level::text AS churn_risk_level,
-                       n.action_type::text AS action_type
+                       n.action_type::text AS action_type, n.priority AS action_priority,
+                       r.event_type AS action_response
                 FROM profile p
                 LEFT JOIN LATERAL (
                     SELECT score, severity FROM account_fatigue_scores
@@ -64,9 +65,13 @@ class AccountReader:
                     WHERE account_id = p.id AND score_type = 'CHURN'
                     ORDER BY computed_at DESC LIMIT 1) c ON TRUE
                 LEFT JOIN LATERAL (
-                    SELECT action_type FROM next_best_actions
+                    SELECT id, action_type, priority FROM next_best_actions
                     WHERE account_id = p.id AND is_active AND expires_at > NOW()
                     ORDER BY created_at DESC LIMIT 1) n ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT event_type FROM nba_events
+                    WHERE action_id = n.id AND event_type NOT IN ('SHOWN', 'EXPIRED')
+                    ORDER BY created_at DESC LIMIT 1) r ON TRUE
                 WHERE p.is_active
                 ORDER BY f.score DESC NULLS LAST, p.domain
                 LIMIT $1 OFFSET $2

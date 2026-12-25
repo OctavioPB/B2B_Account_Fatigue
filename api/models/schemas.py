@@ -210,6 +210,10 @@ class AccountListItem(AccountProfileResponse):
     churn_probability: float | None = None
     churn_risk_level: str | None = None
     action_type: str | None = None
+    action_priority: int | None = Field(None, description="1 is the most urgent, 7 the least")
+    action_response: str | None = Field(
+        None, description="Last response of a person. Null while the action waits for one"
+    )
 
 
 class TimelineEventResponse(_BaseResponse):
