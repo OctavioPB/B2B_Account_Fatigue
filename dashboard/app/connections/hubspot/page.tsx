@@ -1,6 +1,6 @@
 "use client";
 
-// Where HubSpot returns after the approval. BRAND.md: "Data States and Evidence".
+// Where HubSpot returns after the approval.
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -38,7 +38,7 @@ function FinishConnection() {
 
 export default function HubSpotCallbackPage() {
   return (
-    <Page nav="Connections" title="HubSpot" accent="connection">
+    <Page title="HubSpot connection">
       <Suspense>
         <FinishConnection />
       </Suspense>

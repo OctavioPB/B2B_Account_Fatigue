@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Priority and Tests".
-
 import Link from "next/link";
 import { ActionTestPanel, percent, points } from "@/components/ActionTestPanel";
 import { ACTION_META } from "@/components/NBAActionCard";
@@ -35,7 +33,7 @@ const PROBLEMS: Record<string, string> = {
   GROUPS_NOT_COMPARABLE: "No estimate: the groups are not alike",
 };
 
-const small: React.CSSProperties = { fontSize: 11, color: "var(--mid)" };
+const small: React.CSSProperties = { fontSize: 13, color: "var(--mid)" };
 const usd = (value: number | null) => (value === null ? "—" : `${value < 0 ? "−" : ""}$${Math.abs(Math.round(value)).toLocaleString("en-US")}`);
 const account = (item: PriorityItem) => <Link key="a" href={`/accounts/${encodeURIComponent(item.account_domain)}`}>{item.account_domain}</Link>;
 const action = (item: PriorityItem) => ACTION_META[item.action_type].label;
@@ -126,9 +124,7 @@ export default function PriorityPage() {
   const unknown = of("UNKNOWN");
   return (
     <Page
-      nav="Priority"
-      title="Where time"
-      accent="changes the most"
+      title="Where time changes the most"
       subtitle={data && `${data.weekly_hours} hours a week at ${usd(data.hourly_cost)} an hour. ${data.hours_used} used by accepted recommendations in the last 7 days.`}
     >
       {error ? (
@@ -137,28 +133,26 @@ export default function PriorityPage() {
         <SkeletonCard />
       ) : (
         <>
-          <Section eyebrow="Plan" title="This" accent="week" description="Expected gain minus the cost of the time and of more contact. These are estimates to compare accounts, not a forecast.">
+          <Section title="This week" description="Expected gain minus the cost of the time and of more contact. These are estimates to compare accounts, not a forecast.">
             <Plan items={of("THIS_WEEK", "LATER", "ACCEPTED")} />
           </Section>
-          <Section eyebrow="No contact" title="Leave" accent="alone" description="Here, doing nothing is the recommendation.">
+          <Section title="Leave alone" description="Here, doing nothing is the recommendation.">
             <LeaveAlone items={of("LEAVE", "PAUSED")} />
           </Section>
           {unknown.length > 0 && (
-            <Section eyebrow="Missing data" title="Not" accent="ranked" description="These accounts are not worth less. Something is missing to compare them.">
+            <Section title="Not ranked" description="These accounts are not worth less. Something is missing to compare them.">
               <Table label="Accounts without a rank" head={["Account", "Recommendation", "What is missing"]} rows={unknown.map((i) => ({ key: i.account_domain, cells: [account(i), action(i), REASONS[i.reason ?? ""]] }))} />
             </Section>
           )}
           <Section
-            eyebrow="Method"
-            title="How it is"
-            accent="calculated"
+            title="How it is calculated"
             description={`Open deals × risk that the action removes − hours × ${usd(data.hourly_cost)} − open deals × ${data.contact_harm * 100}% × fatigue score / 100. The weekly hours and the cost of an hour are in the playbook. An assumed effect is replaced when a measured one is available.`}
           >
             <Calculation data={data} />
           </Section>
         </>
       )}
-      <Section eyebrow="Evidence" title="Test one" accent="action" description="Only a comparison at random shows whether an action causes a result.">
+      <Section title="Test one action" description="Only a comparison at random shows whether an action causes a result.">
         <ActionTestPanel />
       </Section>
     </Page>

@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Coordination Gap Report".
-
 import Link from "next/link";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Button, LoadError, Notice, Page, Section, StatCard, Table } from "@/components/ui";
@@ -32,7 +30,7 @@ export default function ReportPage() {
   const { data, error, refetch } = useGapReport();
   if (!data) {
     return (
-      <Page nav="Report" title="Coordination" accent="gap report">
+      <Page title="Coordination gap report">
         {error ? <LoadError what="The report" error={error} onRetry={refetch} /> : <SkeletonCard />}
       </Page>
     );
@@ -41,7 +39,7 @@ export default function ReportPage() {
   const { coverage, overlaps, single_contact: single, contact_volume: volume, no_follow_up: waiting } = data;
   if (coverage.contacts === 0) {
     return (
-      <Page nav="Report" title="Coordination" accent="gap report">
+      <Page title="Coordination gap report">
         <Notice tone="info" title="There is no contact history yet">
           Connect a CRM in Settings. The report covers the last 90 days.
         </Notice>
@@ -50,16 +48,14 @@ export default function ReportPage() {
   }
   return (
     <Page
-      nav="Report"
-      title="Coordination"
-      accent="gap report"
+      title="Coordination gap report"
       subtitle={`${day(data.period_start)} to ${day(data.period_end)}. Patterns in your own contact history.`}
     >
       <div className="no-print" style={{ marginBottom: 24 }}>
         <Button onClick={() => window.print()}>Save as PDF</Button>
       </div>
 
-      <Section eyebrow="Coverage" title="What the report" accent="is based on">
+      <Section title="What the report is based on">
         <Notice
           tone={(coverage.sender_known ?? 0) < LOW_COVERAGE ? "warning" : "info"}
           title={`${coverage.contacts} contacts with ${coverage.accounts_contacted} of ${data.accounts} accounts`}
@@ -71,9 +67,7 @@ export default function ReportPage() {
       </Section>
 
       <Section
-        eyebrow="Overlap"
-        title="Several senders in"
-        accent="one week"
+        title="Several senders in one week"
         description="Accounts contacted by two or more people or tools in the same calendar week. Meetings are not counted."
       >
         <div style={row}>
@@ -93,9 +87,7 @@ export default function ReportPage() {
       </Section>
 
       <Section
-        eyebrow="Committee"
-        title="Only one person"
-        accent="contacted"
+        title="Only one person contacted"
         description="Accounts with three or more known committee members where every contact went to the same one."
       >
         <div style={row}>
@@ -114,9 +106,7 @@ export default function ReportPage() {
       </Section>
 
       <Section
-        eyebrow="Volume"
-        title="Contact before"
-        accent="a result"
+        title="Contact before a result"
         description="Contacts in the four weeks before a deal progressed, was lost, or stopped responding for 30 days."
       >
         <div style={row}>
@@ -129,9 +119,7 @@ export default function ReportPage() {
       </Section>
 
       <Section
-        eyebrow="Follow-up"
-        title="Interest without"
-        accent="an answer"
+        title="Interest without an answer"
         description="Accounts with a strong interest signal and no outbound contact in the next 7 days."
       >
         <div style={row}>

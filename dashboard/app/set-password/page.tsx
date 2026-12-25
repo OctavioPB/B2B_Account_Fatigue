@@ -1,6 +1,6 @@
 "use client";
 
-// Opened from an invitation. BRAND.md: "Settings Forms", "Data States and Evidence".
+// Opened from an invitation.
 // The one-time token is after the #, so it never reaches a server log.
 
 import Link from "next/link";
@@ -33,8 +33,8 @@ export default function SetPasswordPage() {
     <main style={{ minHeight: "100vh", background: "var(--primary)", display: "grid", placeItems: "center", padding: 24 }}>
       <div style={{ width: "100%", maxWidth: 420 }}>
         <Card>
-          <h1 style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 22, fontWeight: 300, margin: "0 0 20px" }}>
-            Choose your <em style={{ color: "var(--gold)" }}>password</em>
+          <h1 className="ui-page-title" style={{ marginBottom: 20 }}>
+            Choose your password
           </h1>
           {state === "done" ? (
             <Notice tone="success" title="Your password is set">

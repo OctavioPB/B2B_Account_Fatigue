@@ -74,17 +74,17 @@ describe("playbook", () => {
 it("only administrators see people", () => {
   serve({});
   const { unmount } = show(<SettingsPage />, "revops");
-  expect(screen.queryByText("roles")).toBeNull();
+  expect(screen.queryByText("People and roles")).toBeNull();
   unmount();
   show(<SettingsPage />, "admin");
-  expect(screen.getByText("roles")).toBeInTheDocument();
+  expect(screen.getByText("People and roles")).toBeInTheDocument();
 });
 
 describe("sign-in", () => {
   const submit = () => {
     fireEvent.change(screen.getByLabelText("Work email"), { target: { value: "a@b.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
-    fireEvent.click(screen.getByText("Sign in →"));
+    fireEvent.click(screen.getByText("Sign in"));
   };
 
   it("a wrong password does not sign in", async () => {
@@ -100,7 +100,7 @@ describe("sign-in", () => {
     serve({ "POST /auth/token": [200, session] });
     show(<LoginPage />);
     submit();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/today"));
     expect(useAuthStore.getState()).toMatchObject({ token: "jwt", role: "seller", isDemo: false });
     expect(document.cookie).not.toContain("jwt");
   });

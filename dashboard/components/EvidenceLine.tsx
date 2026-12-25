@@ -1,5 +1,3 @@
-// BRAND.md: "Data States and Evidence" — evidence line under scores.
-
 import { Badge } from "@/components/ui";
 import { useNow } from "@/lib/hooks/useNow";
 import type { SignalCoverage } from "@/lib/types";
@@ -22,7 +20,7 @@ export function EvidenceLine({ dataAsOf, coverage }: EvidenceLineProps) {
     `${coverage.members_with_activity} of ${coverage.members_known} people active`,
   ];
   return (
-    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 12, color: "var(--mid)", margin: "0 0 32px" }}>
+    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 13, color: "var(--mid)", margin: "0 0 32px" }}>
       <span>{parts.join(" · ")}</span>
       {(isStale || connected <= 1) && (
         <Badge tone="warning">{isStale ? "No events in 24 hours" : "Limited evidence"}</Badge>

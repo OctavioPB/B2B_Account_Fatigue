@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Data States and Evidence". Webhook registration and delivery history.
-
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Button, Card, Field, LoadError, Notice, ShownOnce, Table, errorText, type Tone } from "@/components/ui";
@@ -61,7 +59,7 @@ export function WebhookPanel() {
       {canEdit && <Card>
         <form onSubmit={register} style={{ display: "grid", gap: 16 }}>
           <Field label="Target URL" type="url" pattern="https://.*" required placeholder="https://hooks.example.com/harmoni" hint="Must use https" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", gap: 16, flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 12 }}>
+          <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", gap: 16, flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 13 }}>
             <legend style={{ fontWeight: 600, marginBottom: 6 }}>Events</legend>
             {EVENT_TYPES.map((type) => (
               <label key={type}>

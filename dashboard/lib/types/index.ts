@@ -218,6 +218,9 @@ export interface AccountListItem extends AccountProfile {
   churn_probability: number | null;
   churn_risk_level: ChurnRiskLevel | null;
   action_type: NBAActionType | null;
+  action_priority: number | null;
+  /** Null while the action waits for a person. */
+  action_response: ResponseType | null;
 }
 
 export interface SignalCoverage {

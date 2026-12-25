@@ -1,13 +1,10 @@
 "use client";
 
-// BRAND.md: dark hero, Fraunces italic key word, gold dividers, eyebrow labels.
 // Two-tab layout: Business View / Engineering View.
 // All diagrams are inline SVG — no external dependencies.
 
 import { useState } from "react";
-import { Nav } from "@/components/Nav";
-import { Footer } from "@/components/Footer";
-import { Eyebrow } from "@/components/Eyebrow";
+import { Page, Tabs } from "@/components/ui";
 
 type View = "business" | "engineering";
 
@@ -17,33 +14,31 @@ type View = "business" | "engineering";
 
 const prose: React.CSSProperties = {
   fontFamily: "var(--fb)",
-  fontSize: 14,
+  fontSize: 15,
   color: "#374151",
-  lineHeight: 1.85,
+  lineHeight: 1.65,
   maxWidth: 760,
 };
 
 const h2: React.CSSProperties = {
-  fontFamily: "'Fraunces', Georgia, serif",
-  fontSize: 22,
-  fontWeight: 300,
+  fontSize: 20,
+  fontWeight: 700,
   color: "#0a1628",
   margin: "0 0 8px",
   lineHeight: 1.3,
 };
 
 const h3: React.CSSProperties = {
-  fontFamily: "'Fraunces', Georgia, serif",
-  fontSize: 17,
-  fontWeight: 400,
+  fontSize: 16,
+  fontWeight: 700,
   color: "#0a1628",
   margin: "0 0 6px",
 };
 
 const card: React.CSSProperties = {
   backgroundColor: "#ffffff",
-  borderRadius: 10,
-  boxShadow: "0 1px 4px rgba(0,51,102,0.07)",
+  border: "1px solid var(--line)",
+  borderRadius: 12,
   padding: "24px 28px",
 };
 
@@ -57,9 +52,7 @@ const divider: React.CSSProperties = {
 const tag = (color: string, bg: string): React.CSSProperties => ({
   display: "inline-block",
   fontFamily: "var(--fb)",
-  fontSize: 9,
-  letterSpacing: "2px",
-  textTransform: "uppercase",
+  fontSize: 13,
   color,
   backgroundColor: bg,
   padding: "3px 9px",
@@ -75,7 +68,7 @@ function BeforeAfterDiagram() {
   return (
     <svg
       viewBox="0 0 820 260"
-      style={{ width: "100%", maxWidth: 820, display: "block" }}
+      style={{ width: "100%", minWidth: 620, maxWidth: 820, display: "block" }}
       aria-label="Before and after diagram showing buying committee coordination"
       role="img"
     >
@@ -226,7 +219,7 @@ function PipelineDiagram() {
   ];
 
   return (
-    <svg viewBox="0 0 820 260" style={{ width: "100%", maxWidth: 820, display: "block" }}
+    <svg viewBox="0 0 820 260" style={{ width: "100%", minWidth: 620, maxWidth: 820, display: "block" }}
       aria-label="harmoni engineering pipeline architecture" role="img">
       <defs>
         <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
@@ -324,7 +317,7 @@ function MultiTenantDiagram() {
   ];
 
   return (
-    <svg viewBox="0 0 700 190" style={{ width: "100%", maxWidth: 700, display: "block" }}
+    <svg viewBox="0 0 700 190" style={{ width: "100%", minWidth: 620, maxWidth: 700, display: "block" }}
       aria-label="Multi-tenant schema isolation diagram" role="img">
       <defs>
         <marker id="arr2" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto">
@@ -392,10 +385,8 @@ function BusinessView() {
     <div>
       {/* Problem */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>The problem</Eyebrow>
         <h2 style={h2}>
-          B2B deals are decided by committees,{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>not individuals</em>
+          B2B deals are decided by committees, not individuals
         </h2>
         <p style={{ ...prose, marginTop: 16 }}>
           A typical enterprise purchase involves six to ten decision-makers: a CFO, CTO, VP of Operations,
@@ -413,22 +404,19 @@ function BusinessView() {
             {
               label: "Outreach collision",
               desc: "Marketing sends a nurture email the same week sales sends a cold outreach to the same account. The CFO receives both, the CTO receives neither.",
-              accent: "#EF4444",
             },
             {
               label: "Invisible fatigue",
               desc: "No system tracks how many touches the account has received across all channels combined. By the time engagement drops, the committee is already burned out.",
-              accent: "#F97316",
             },
             {
               label: "Timing mismatch",
               desc: "A pricing conversation is triggered because one contact opened an email, without knowing that the budget holder just went dark and the CTO is on leave.",
-              accent: "#8B5CF6",
             },
-          ].map(({ label, desc, accent }) => (
-            <div key={label} style={{ ...card, borderLeft: `3px solid ${accent}` }}>
-              <h3 style={{ ...h3, color: accent, fontSize: 14 }}>{label}</h3>
-              <p style={{ ...prose, fontSize: 13, marginTop: 6 }}>{desc}</p>
+          ].map(({ label, desc }) => (
+            <div key={label} style={card}>
+              <h3 style={{ ...h3, fontSize: 15 }}>{label}</h3>
+              <p style={{ ...prose, fontSize: 14, marginTop: 6 }}>{desc}</p>
             </div>
           ))}
         </div>
@@ -438,10 +426,8 @@ function BusinessView() {
 
       {/* Before / After */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>Coordination model</Eyebrow>
         <h2 style={h2}>
-          From contact-level noise to{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>account-level signal</em>
+          From contact-level noise to account-level signal
         </h2>
         <p style={{ ...prose, marginTop: 12, marginBottom: 28 }}>
           harmoni sits between existing tools and the people who use them. It does not replace CRM or
@@ -450,7 +436,7 @@ function BusinessView() {
           the contact.
         </p>
         <div style={{ ...card, padding: 28 }}>
-          <BeforeAfterDiagram />
+          <div style={{ overflowX: "auto" }}><BeforeAfterDiagram /></div>
         </div>
       </section>
 
@@ -458,10 +444,8 @@ function BusinessView() {
 
       {/* Core capabilities */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>Core capabilities</Eyebrow>
         <h2 style={h2}>
-          Three scores,{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>one recommendation</em>
+          Three scores, one recommendation
         </h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 20, marginTop: 24 }}>
           {[
@@ -487,15 +471,15 @@ function BusinessView() {
               thresholds: ["Critical ≥ 0.75", "High 0.50–0.74", "Medium 0.20–0.49", "Low < 0.20"],
             },
           ].map(({ score, range, desc, color, thresholds }) => (
-            <div key={score} style={{ ...card, borderTop: `3px solid ${color}` }}>
+            <div key={score} style={card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                 <h3 style={{ ...h3, fontSize: 15 }}>{score}</h3>
                 <span style={tag(color, color + "18")}>{range}</span>
               </div>
-              <p style={{ ...prose, fontSize: 13 }}>{desc}</p>
+              <p style={{ ...prose, fontSize: 14 }}>{desc}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 12 }}>
                 {thresholds.map((t) => (
-                  <span key={t} style={{ fontFamily: "var(--fb)", fontSize: 9, letterSpacing: "1px", color: "#6B7280", backgroundColor: "#F3F4F6", padding: "2px 7px", borderRadius: 3 }}>
+                  <span key={t} style={{ fontFamily: "var(--fb)", fontSize: 13, color: "#6B7280", backgroundColor: "#F3F4F6", padding: "2px 7px", borderRadius: 3 }}>
                     {t}
                   </span>
                 ))}
@@ -509,10 +493,8 @@ function BusinessView() {
 
       {/* NBA actions */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>Decision engine</Eyebrow>
         <h2 style={h2}>
-          Seven next best{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>action types</em>
+          Seven next best action types
         </h2>
         <p style={{ ...prose, marginTop: 12, marginBottom: 24 }}>
           The orchestrator applies a deterministic priority chain to the three scores and outputs exactly
@@ -520,12 +502,11 @@ function BusinessView() {
           fatigued account wrong costs more than missing an acceleration opportunity.
         </p>
         <div style={{ ...card, overflowX: "auto" }}>
-          <div style={{ height: 3, backgroundColor: "var(--gold)", margin: "-24px -28px 24px" }} />
-          <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--fb)", fontSize: 13 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--fb)", fontSize: 14 }}>
             <thead>
               <tr>
                 {["Priority", "Action", "Trigger condition", "Business intent"].map((h) => (
-                  <th key={h} style={{ backgroundColor: "var(--primary)", color: "rgba(255,255,255,0.85)", textAlign: "left", padding: "10px 14px", fontSize: 9, letterSpacing: "2px", textTransform: "uppercase" }}>
+                  <th key={h} style={{ backgroundColor: "var(--primary)", color: "rgba(255,255,255,0.85)", textAlign: "left", padding: "10px 14px", fontSize: 13, textTransform: "uppercase" }}>
                     {h}
                   </th>
                 ))}
@@ -533,16 +514,16 @@ function BusinessView() {
             </thead>
             <tbody>
               {[
-                { p: 1, action: "COOLDOWN",        trigger: "Fatigue ≥ 60 (HIGH or CRITICAL)",        outcome: "Pause all outreach for 7 days (HIGH) or 30 days (CRITICAL). Protects the relationship." },
-                { p: 2, action: "DEAL REVIEW",     trigger: "Churn ≥ 0.75 (CRITICAL)",                outcome: "Flag for internal sales review before further outreach. No automated actions dispatched." },
-                { p: 3, action: "EXEC ESCALATION", trigger: "Churn 0.50–0.74 (HIGH)",                  outcome: "Route to AE for VP-to-VP or C-suite engagement. Signals strategic priority to the account." },
-                { p: 4, action: "ACCELERATE",      trigger: "Intent ≥ 70, fatigue and churn LOW",           outcome: "Compress the evaluation cycle. Schedule executive demo, send decision-support materials." },
-                { p: 5, action: "PRICING TRIGGER", trigger: "Intent ≥ 70, fatigue or churn MEDIUM", outcome: "Surface pricing and ROI materials to an interested committee." },
-                { p: 6, action: "RE-ENGAGE",       trigger: "Churn 0.20–0.49 (MEDIUM), intent < 70",  outcome: "Personalised re-engagement with new angle. Used for drifting accounts." },
-                { p: 7, action: "NURTURE",         trigger: "Default — all other cases",              outcome: "Continue educational content track. Low-pressure, committee-appropriate pacing." },
+                { p: 1, action: "Pause outreach", trigger: "Fatigue ≥ 60 (HIGH or CRITICAL)",        outcome: "Pause all outreach for 7 days (HIGH) or 30 days (CRITICAL). Protects the relationship." },
+                { p: 2, action: "Review the deal", trigger: "Churn ≥ 0.75 (CRITICAL)",                outcome: "Flag for internal sales review before further outreach. No automated actions dispatched." },
+                { p: 3, action: "Involve an executive", trigger: "Churn 0.50–0.74 (HIGH)",                  outcome: "Route to AE for VP-to-VP or C-suite engagement. Signals strategic priority to the account." },
+                { p: 4, action: "Speed up contact", trigger: "Intent ≥ 70, fatigue and churn LOW",           outcome: "Compress the evaluation cycle. Schedule executive demo, send decision-support materials." },
+                { p: 5, action: "Share pricing", trigger: "Intent ≥ 70, fatigue or churn MEDIUM", outcome: "Surface pricing and ROI materials to an interested committee." },
+                { p: 6, action: "Contact them again", trigger: "Churn 0.20–0.49 (MEDIUM), intent < 70",  outcome: "Personalised re-engagement with new angle. Used for drifting accounts." },
+                { p: 7, action: "Keep in touch", trigger: "Default — all other cases",              outcome: "Continue educational content track. Low-pressure, committee-appropriate pacing." },
               ].map((row, i) => (
                 <tr key={row.p} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#F9FAFB" }}>
-                  <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)", fontFamily: "'Fraunces'", fontSize: 16, fontWeight: 300, color: "var(--mid)" }}>{row.p}</td>
+                  <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)", fontSize: 16, fontWeight: 300, color: "var(--mid)" }}>{row.p}</td>
                   <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)" }}>
                     <span style={tag("var(--primary)", "var(--primary-10)")}>{row.action}</span>
                   </td>
@@ -559,16 +540,14 @@ function BusinessView() {
 
       {/* Pain points */}
       <section style={{ marginBottom: 16 }}>
-        <Eyebrow>Pain point mapping</Eyebrow>
         <h2 style={h2}>
-          Where harmoni fits in the{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>revenue stack</em>
+          Where harmoni fits in the revenue stack
         </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 20, marginTop: 24 }}>
           {[
             {
               pain: "\"We don't know when to stop outreaching\"",
-              fix: "The fatigue score gives a quantified, real-time answer per account. The COOLDOWN action enforces the pause automatically — no human judgment required in the moment.",
+              fix: "The fatigue score gives a quantified, real-time answer per account. A pause enforces the pause automatically — no human judgment required in the moment.",
             },
             {
               pain: "\"Marketing and sales are stepping on each other\"",
@@ -584,10 +563,10 @@ function BusinessView() {
             },
           ].map(({ pain, fix }) => (
             <div key={pain} style={{ ...card }}>
-              <p style={{ fontFamily: "'Fraunces'", fontSize: 14, fontStyle: "italic", color: "#374151", marginBottom: 10, lineHeight: 1.55 }}>
+              <p style={{ fontSize: 15, color: "#374151", fontWeight: 600, marginBottom: 10, lineHeight: 1.55 }}>
                 {pain}
               </p>
-              <p style={{ ...prose, fontSize: 13, color: "#6B7280" }}>{fix}</p>
+              <p style={{ ...prose, fontSize: 14, color: "#6B7280" }}>{fix}</p>
             </div>
           ))}
         </div>
@@ -605,10 +584,8 @@ function EngineeringView() {
     <div>
       {/* Architecture */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>System architecture</Eyebrow>
         <h2 style={h2}>
-          End-to-end{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>pipeline</em>
+          End-to-end pipeline
         </h2>
         <p style={{ ...prose, marginTop: 12, marginBottom: 24 }}>
           The system is structured as a real-time event-driven pipeline (Kafka) layered on top of a
@@ -617,7 +594,7 @@ function EngineeringView() {
           (Next.js dashboard) and machine consumers (partner webhooks with HMAC-SHA256 signatures).
         </p>
         <div style={{ ...card, padding: 28 }}>
-          <PipelineDiagram />
+          <div style={{ overflowX: "auto" }}><PipelineDiagram /></div>
         </div>
       </section>
 
@@ -625,10 +602,8 @@ function EngineeringView() {
 
       {/* Data flow detail */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>Data flow</Eyebrow>
         <h2 style={h2}>
-          Signal ingestion to{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>scored account</em>
+          Signal ingestion to scored account
         </h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20, marginTop: 24 }}>
           {[
@@ -678,7 +653,7 @@ function EngineeringView() {
                 {step}
               </div>
               <h3 style={{ ...h3, paddingRight: 40 }}>{title}</h3>
-              <p style={{ ...prose, fontSize: 13, marginTop: 8 }}>{body}</p>
+              <p style={{ ...prose, fontSize: 14, marginTop: 8 }}>{body}</p>
             </div>
           ))}
         </div>
@@ -688,31 +663,29 @@ function EngineeringView() {
 
       {/* Multi-tenancy */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>Multi-tenancy</Eyebrow>
         <h2 style={h2}>
-          Schema-level{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>tenant isolation</em>
+          Schema-level tenant isolation
         </h2>
         <p style={{ ...prose, marginTop: 12, marginBottom: 24 }}>
-          Each tenant is provisioned with a dedicated PostgreSQL schema (e.g. <code style={{ fontFamily: "monospace", fontSize: 12, backgroundColor: "#F3F4F6", padding: "1px 5px", borderRadius: 3 }}>tenant_acme_corp</code>).
+          Each tenant is provisioned with a dedicated PostgreSQL schema (e.g. <code style={{ fontFamily: "monospace", fontSize: 13, backgroundColor: "#F3F4F6", padding: "1px 5px", borderRadius: 3 }}>tenant_acme_corp</code>).
           The JWT payload carries the schema name as a claim. The TenantContext middleware extracts and validates
           the claim, then injects it into every downstream query via the schema search path. A tenant with a
           valid JWT for schema A cannot read data from schema B — the PostgreSQL row-level security boundary
           is enforced before application code runs.
         </p>
         <div style={{ ...card, padding: 28 }}>
-          <MultiTenantDiagram />
+          <div style={{ overflowX: "auto" }}><MultiTenantDiagram /></div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 16, marginTop: 24 }}>
           {[
             { label: "JWT claims", detail: "sub (tenant UUID) · slug · schema_name · plan · rate_limit_rpm · exp" },
             { label: "Rate limiting", detail: "Redis INCR + EXPIRE per (tenant_id, 60s window). Fail-open on Redis unavailability. Returns Retry-After header on 429." },
             { label: "Audit log", detail: "Every POST / PUT / PATCH / DELETE is appended to audit_log with tenant_id, client_ip, request body (sanitised). Fire-and-forget via asyncio.create_task." },
             { label: "Schema provisioning", detail: "alembic -x tenant=<schema_name> upgrade head runs per-tenant migrations. Schema creation requires the admin bearer token." },
           ].map(({ label, detail }) => (
-            <div key={label} style={{ backgroundColor: "#F9FAFB", borderRadius: 8, padding: "14px 18px", borderLeft: "3px solid var(--primary-10)" }}>
-              <div style={{ fontFamily: "var(--fb)", fontSize: 10, letterSpacing: "2px", textTransform: "uppercase", color: "var(--mid)", marginBottom: 4 }}>{label}</div>
-              <p style={{ fontFamily: "var(--fb)", fontSize: 13, color: "#374151", margin: 0 }}>{detail}</p>
+            <div key={label} style={{ backgroundColor: "#F9FAFB", borderRadius: 8, padding: "14px 18px" }}>
+              <div style={{ fontFamily: "var(--fb)", fontSize: 13, color: "var(--mid)", marginBottom: 4 }}>{label}</div>
+              <p style={{ fontFamily: "var(--fb)", fontSize: 14, color: "#374151", margin: 0 }}>{detail}</p>
             </div>
           ))}
         </div>
@@ -722,18 +695,15 @@ function EngineeringView() {
 
       {/* Tech stack reference */}
       <section style={{ marginBottom: 52 }}>
-        <Eyebrow>Technology reference</Eyebrow>
         <h2 style={h2}>
-          Stack and{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>rationale</em>
+          Stack and rationale
         </h2>
         <div style={{ ...card, overflowX: "auto", marginTop: 24 }}>
-          <div style={{ height: 3, backgroundColor: "var(--gold)", margin: "-24px -28px 24px" }} />
-          <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--fb)", fontSize: 13 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "var(--fb)", fontSize: 14 }}>
             <thead>
               <tr>
                 {["Component", "Technology", "Version", "Rationale"].map((h) => (
-                  <th key={h} style={{ backgroundColor: "var(--primary)", color: "rgba(255,255,255,0.85)", textAlign: "left", padding: "10px 14px", fontSize: 9, letterSpacing: "2px", textTransform: "uppercase" }}>
+                  <th key={h} style={{ backgroundColor: "var(--primary)", color: "rgba(255,255,255,0.85)", textAlign: "left", padding: "10px 14px", fontSize: 13, textTransform: "uppercase" }}>
                     {h}
                   </th>
                 ))}
@@ -757,7 +727,7 @@ function EngineeringView() {
               ].map((row, i) => (
                 <tr key={row.c} style={{ backgroundColor: i % 2 === 0 ? "#ffffff" : "#F9FAFB" }}>
                   <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)", fontWeight: 600, color: "var(--dark)", whiteSpace: "nowrap" }}>{row.c}</td>
-                  <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)", fontFamily: "monospace", fontSize: 12, color: "var(--primary)" }}>{row.t}</td>
+                  <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)", fontFamily: "monospace", fontSize: 13, color: "var(--primary)" }}>{row.t}</td>
                   <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)", color: "var(--mid)", whiteSpace: "nowrap" }}>{row.v}</td>
                   <td style={{ padding: "10px 14px", borderBottom: "1px solid var(--primary-10)", color: "#6B7280" }}>{row.r}</td>
                 </tr>
@@ -771,10 +741,8 @@ function EngineeringView() {
 
       {/* Security */}
       <section style={{ marginBottom: 16 }}>
-        <Eyebrow>Security & reliability</Eyebrow>
         <h2 style={h2}>
-          OWASP ASVS Level 2{" "}
-          <em style={{ fontStyle: "italic", color: "var(--gold)" }}>hardening</em>
+          OWASP ASVS Level 2 hardening
         </h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16, marginTop: 24 }}>
           {[
@@ -783,9 +751,9 @@ function EngineeringView() {
             { label: "Audit trail",       detail: "Append-only audit_log table. PostgreSQL triggers prevent UPDATE or DELETE. Body sanitisation redacts keys matching (secret|password|token|key|credential). Max 8 KB body stored." },
             { label: "Load gates",        detail: "Locust load test: 500 concurrent users, p99 < 200ms, zero 5xx. Kafka load test: 10,000 events/min sustained, zero message loss. Both run as CI gates before any production deploy." },
           ].map(({ label, detail }) => (
-            <div key={label} style={{ ...card, borderTop: "3px solid var(--primary-10)" }}>
-              <h3 style={{ ...h3, fontSize: 14 }}>{label}</h3>
-              <p style={{ ...prose, fontSize: 13, marginTop: 6 }}>{detail}</p>
+            <div key={label} style={card}>
+              <h3 style={{ ...h3, fontSize: 15 }}>{label}</h3>
+              <p style={{ ...prose, fontSize: 14, marginTop: 6 }}>{detail}</p>
             </div>
           ))}
         </div>
@@ -798,83 +766,13 @@ function EngineeringView() {
 // Page
 // ---------------------------------------------------------------------------
 
+const VIEWS: Record<View, string> = { business: "Business view", engineering: "Engineering view" };
+
 export default function InfoPage() {
   const [view, setView] = useState<View>("business");
-
   return (
-    <div style={{ minHeight: "100vh", background: "var(--light)", display: "flex", flexDirection: "column" }}>
-      <Nav title="Platform Info" />
-
-      {/* Dark hero */}
-      <section
-        style={{
-          backgroundColor: "#003366",
-          backgroundImage: `
-            linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px)
-          `,
-          backgroundSize: "48px 48px",
-          padding: "56px 48px 0",
-        }}
-      >
-        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-          <h1
-            style={{
-              fontFamily: "'Fraunces', Georgia, serif",
-              fontSize: 48,
-              fontWeight: 300,
-              color: "#ffffff",
-              margin: 0,
-              lineHeight: 1.15,
-            }}
-          >
-            Platform{" "}
-            <em style={{ fontStyle: "italic", color: "var(--gold-light)" }}>documentation</em>
-          </h1>
-          <p style={{ fontFamily: "var(--fb)", fontSize: 14, color: "rgba(255,255,255,0.55)", marginTop: 14, maxWidth: 560, lineHeight: 1.8 }}>
-            Two perspectives on the same system — one for revenue and product stakeholders,
-            one for engineers and architects.
-          </p>
-
-          {/* Tab switcher */}
-          <div style={{ display: "flex", gap: 4, marginTop: 36 }}>
-            {(["business", "engineering"] as View[]).map((v) => {
-              const active = view === v;
-              return (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  style={{
-                    fontFamily: "var(--fb)",
-                    fontSize: 10,
-                    letterSpacing: "2.5px",
-                    textTransform: "uppercase",
-                    padding: "10px 24px",
-                    border: "none",
-                    cursor: "pointer",
-                    borderRadius: "8px 8px 0 0",
-                    backgroundColor: active ? "var(--light)" : "rgba(255,255,255,0.06)",
-                    color: active ? "var(--primary)" : "rgba(255,255,255,0.45)",
-                    fontWeight: active ? 600 : 400,
-                    transition: "all 0.15s",
-                    position: "relative",
-                    bottom: -1,
-                  }}
-                >
-                  {v === "business" ? "Business view" : "Engineering view"}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Content */}
-      <div style={{ flex: 1, maxWidth: 1200, margin: "0 auto", width: "100%", padding: "52px 48px" }}>
-        {view === "business" ? <BusinessView /> : <EngineeringView />}
-      </div>
-
-      <Footer />
-    </div>
+    <Page title="About harmoni" subtitle="How the platform works, for revenue teams and for engineers.">
+      <Tabs label="View" tabs={VIEWS} value={view} onChange={setView}>{view === "business" ? <BusinessView /> : <EngineeringView />}</Tabs>
+    </Page>
   );
 }

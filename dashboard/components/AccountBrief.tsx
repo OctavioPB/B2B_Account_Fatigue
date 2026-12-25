@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Account Brief and Agent Settings".
-
 import { Claims, EvidenceList, Lines, RunFooter, RunView, useRun } from "@/components/AgentParts";
 import { Card, Notice, Section } from "@/components/ui";
 import { ApiError } from "@/lib/api";
@@ -37,7 +35,7 @@ export function AccountBrief({ domain }: { domain: string }) {
   if (data && !data.is_enabled && !data.brief) return null;
 
   return (
-    <Section eyebrow="Account brief" title="What changed and" accent="why it matters">
+    <Section title="What changed and why it matters">
       <RunView run={run} what="brief" hasResult={Boolean(data?.brief)} intro="A brief summarizes the last 60 days, and every statement links to its evidence.">
         {data && <Content data={data} />}
       </RunView>

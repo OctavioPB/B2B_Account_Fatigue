@@ -1,6 +1,6 @@
 "use client";
 
-// Where an agent sends its user for approval. BRAND.md: "Messages, Agents and Comparison".
+// Where an agent sends its user for approval.
 
 import type { Route } from "next";
 import Link from "next/link";
@@ -49,7 +49,7 @@ function Approval() {
 
   return (
     <Card>
-      <div style={{ display: "grid", gap: 18, fontFamily: "var(--fb)", fontSize: 13, lineHeight: 1.65 }}>
+      <div style={{ display: "grid", gap: 18, fontFamily: "var(--fb)", fontSize: 14, lineHeight: 1.65 }}>
         <div>
           <strong style={{ fontWeight: 600 }}>“{data.client_name}”</strong> asks for access to this workspace. This name comes from the agent and is not verified.
           The answer is sent to <strong style={{ fontWeight: 600 }}>{data.redirect_host}</strong>. Continue only if you started this from your agent.
@@ -75,7 +75,7 @@ function Approval() {
 
 export default function ConnectAgentPage() {
   return (
-    <Page nav="Agents" title="Connect an" accent="agent">
+    <Page title="Connect an agent">
       <Suspense>
         <Approval />
       </Suspense>

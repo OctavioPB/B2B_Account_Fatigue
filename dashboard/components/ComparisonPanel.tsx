@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Messages, Agents and Comparison".
-
 import Link from "next/link";
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -37,7 +35,7 @@ export function ComparisonPanel({ mode }: { mode: GovernorMode }) {
 
   return (
     <Card>
-      <div style={{ display: "grid", gap: 16, fontFamily: "var(--fb)", fontSize: 13 }}>
+      <div style={{ display: "grid", gap: 16, fontFamily: "var(--fb)", fontSize: 14 }}>
         {problem && <Notice tone="error" title="The request failed">{problem}</Notice>}
         {data ? (
           <>

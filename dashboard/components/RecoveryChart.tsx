@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Recovery and Score Certainty" — one line with its range.
-
 import { useState } from "react";
 import { Button, Table } from "@/components/ui";
 import { useNow } from "@/lib/hooks/useNow";
@@ -100,7 +98,7 @@ export function RecoveryChart({ curve, readyLevel, label }: { curve: RecoveryPoi
             role="status"
             style={{
               position: "absolute", top: 20, pointerEvents: "none", whiteSpace: "nowrap", backgroundColor: "#ffffff", color: "var(--dark)",
-              border: "1px solid var(--primary-10)", borderRadius: 8, padding: "8px 12px", fontSize: 12, boxShadow: "0 1px 6px rgba(0,51,102,0.09)",
+              border: "1px solid var(--primary-10)", borderRadius: 8, padding: "8px 12px", fontSize: 13, boxShadow: "0 1px 6px rgba(0,51,102,0.09)",
               ...(picked > curve.length / 2 ? { right: `${100 - (x(picked) / W) * 100 + 1.5}%` } : { left: `${(x(picked) / W) * 100 + 1.5}%` }),
             }}
           >

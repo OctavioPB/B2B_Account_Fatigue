@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Value Ledger".
-
 import Link from "next/link";
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -64,7 +62,7 @@ function Records({ month, figure }: { month: string; figure: string }) {
           date(r.at),
           <Link key="a" href={`/accounts/${encodeURIComponent(r.account_domain)}`}>{r.account_domain}</Link>,
           r.detail?.replace(/_/g, " ").toLowerCase() ?? "",
-          <code key="r" style={{ fontSize: 11, color: "var(--mid)", wordBreak: "break-all" }}>{r.source} {r.id}</code>,
+          <code key="r" style={{ fontSize: 13, color: "var(--mid)", wordBreak: "break-all" }}>{r.source} {r.id}</code>,
         ],
       }))}
     />
@@ -129,7 +127,7 @@ export default function ValuePage() {
   };
 
   return (
-    <Page nav="Value" title="Value" accent="ledger" subtitle={`${new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })}. Counts of what was recorded.`}>
+    <Page title="Value ledger" subtitle={`${new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })}. Counts of what was recorded.`}>
       <div className="no-print" style={{ display: "flex", gap: 8, marginBottom: 32 }}>
         <Button variant="secondary" onClick={() => move(-1)}>Month before</Button>
         <Button variant="secondary" disabled={month === now} onClick={() => move(1)}>Month after</Button>
@@ -142,7 +140,7 @@ export default function ValuePage() {
       ) : (
         <>
           {!data.is_complete && <div style={{ marginBottom: 32 }}><Notice tone="info" title="This month is not complete" /></div>}
-          <Section eyebrow="Activity" title="What" accent="happened" description="Select a number to see its records. These are counts, not effects.">
+          <Section title="What happened" description="Select a number to see its records. These are counts, not effects.">
             <div style={grid}>
               {(Object.keys(ACTIVITY) as Activity[]).map((key) => (
                 <StatCard
@@ -157,9 +155,7 @@ export default function ValuePage() {
           </Section>
 
           <Section
-            eyebrow="Association"
-            title="Replies after a"
-            accent="recommendation"
+            title="Replies after a recommendation"
             description={`Replies in the ${data.association.horizon_days} days after recommendations whose result became final this month.`}
           >
             <div style={grid}>
@@ -181,7 +177,7 @@ export default function ValuePage() {
             <div style={{ marginTop: 16 }}>{records(["followed", "followed_replied", "not_followed", "not_followed_replied"])}</div>
           </Section>
 
-          <Section eyebrow="Comparison" title="What the limits" accent="changed" description="Accounts divided at random before limits were enforced. Only this section supports a statement about cause.">
+          <Section title="What the limits changed" description="Accounts divided at random before limits were enforced. Only this section supports a statement about cause.">
             <ComparisonResult data={data.comparison} open={open} />
             <div style={{ marginTop: 16 }}>{records(["treatment", "control"])}</div>
           </Section>

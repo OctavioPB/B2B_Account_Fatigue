@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Setup, Committee Map and Access Review".
-
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Card, LoadError, Section, type Tone } from "@/components/ui";
 import { fetchCommitteeMap } from "@/lib/api/accounts";
@@ -20,9 +18,7 @@ export function CommitteeMap({ domain }: { domain: string }) {
   const { data, error, refetch } = useLive(["committee-map", domain], (t) => fetchCommitteeMap(domain, t), demoCommitteeMap);
   return (
     <Section
-      eyebrow="Buying committee"
-      title="Who we"
-      accent="know"
+      title="Who we know"
       description={`People by department and role, and whether they replied in the last ${data?.days ?? 60} days. Finance, technology, procurement and legal usually take part in a purchase.`}
     >
       {error ? (
@@ -31,7 +27,7 @@ export function CommitteeMap({ domain }: { domain: string }) {
         <SkeletonCard />
       ) : (
         <Card>
-          <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "minmax(110px, 160px) 1fr", gap: "14px 20px", alignItems: "baseline", fontFamily: "var(--fb)", fontSize: 13 }}>
+          <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "minmax(110px, 160px) 1fr", gap: "14px 20px", alignItems: "baseline", fontFamily: "var(--fb)", fontSize: 14 }}>
             {data.departments.map(({ department, people }) => (
               <div key={department ?? "other"} style={{ display: "contents" }}>
                 <dt style={{ fontWeight: 600, textTransform: "capitalize" }}>{department ?? "Department unknown"}</dt>

@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Setup, Committee Map and Access Review".
-
 import type { Route } from "next";
 import Link from "next/link";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -98,14 +96,14 @@ export default function SetupPage() {
   const { data, error, refetch } = useLive(["setup"], fetchSetup, demoSetup);
   const done = data?.steps.filter((s) => s.state === "DONE").length;
   return (
-    <Page nav="Setup" title="Set up your" accent="workspace" subtitle={data && `${done} of ${data.steps.length} steps are done. The state comes from your data.`}>
+    <Page title="Set up your workspace" subtitle={data && `${done} of ${data.steps.length} steps are done. The state comes from your data.`}>
       {error ? (
         <LoadError what="The setup" error={error} onRetry={refetch} />
       ) : !data ? (
         <SkeletonCard />
       ) : (
         <Card>
-          <ol style={{ margin: 0, paddingLeft: 24, display: "grid", gap: 22, fontFamily: "var(--fb)", fontSize: 13, lineHeight: 1.65 }}>
+          <ol style={{ margin: 0, paddingLeft: 24, display: "grid", gap: 22, fontFamily: "var(--fb)", fontSize: 14, lineHeight: 1.65 }}>
             {data.steps.map((step) => {
               const { title, link, text } = STEPS[step.key];
               const state = STATES[step.state];

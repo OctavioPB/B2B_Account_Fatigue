@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: tables, filter chips, "Data States and Evidence".
-
 import Link from "next/link";
 import { useState } from "react";
 import { AccountTable } from "@/components/AccountTable";
@@ -35,15 +33,9 @@ export default function AccountsPage() {
     (data?.items ?? []).filter((a) => filter === "ALL" || a.fatigue_severity === filter),
     sort,
   );
-  const chip = (active: boolean): React.CSSProperties => ({
-    borderRadius: 20,
-    padding: "5px 14px",
-    backgroundColor: active ? "var(--primary)" : "#ffffff",
-    color: active ? "#ffffff" : "var(--mid)",
-  });
 
   return (
-    <Page nav="Accounts" title="Account" accent="portfolio" subtitle={data ? `${data.total} active accounts` : undefined}>
+    <Page title="Accounts" subtitle={data ? `${data.total} active accounts` : undefined}>
       {error ? (
         <LoadError what="Accounts" error={error} onRetry={refetch} />
       ) : isLoading || !data ? (
@@ -56,13 +48,14 @@ export default function AccountsPage() {
         <>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
             {FILTERS.map((f) => (
-              <Button key={f} variant="secondary" aria-pressed={filter === f} style={chip(filter === f)} onClick={() => setFilter(f)}>
+              <Button key={f} variant="secondary" aria-pressed={filter === f} onClick={() => setFilter(f)}>
                 {f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase()}
               </Button>
             ))}
             <span style={{ flex: 1 }} />
+            <span style={{ alignSelf: "center", color: "var(--mid)" }}>Sort by</span>
             {SORTS.map((s) => (
-              <Button key={s.field} variant="secondary" aria-pressed={sort === s.field} style={chip(sort === s.field)} onClick={() => setSort(s.field)}>
+              <Button key={s.field} variant="secondary" aria-pressed={sort === s.field} onClick={() => setSort(s.field)}>
                 {s.label}
               </Button>
             ))}

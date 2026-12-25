@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Outreach Governor", "Settings Forms".
-
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Button, Card, Field, LoadError, Notice, Select, ShownOnce, Table, errorText } from "@/components/ui";
@@ -24,7 +22,7 @@ export const words = (value: string) => value.replace(/_/g, " ").toLowerCase();
 
 export function Choices({ legend, options, chosen, onChange }: { legend: string; options: string[]; chosen: string[]; onChange: (next: string[]) => void }) {
   return (
-    <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", gap: 14, flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 12 }}>
+    <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", gap: 14, flexWrap: "wrap", fontFamily: "var(--fb)", fontSize: 13 }}>
       <legend style={{ fontWeight: 600, marginBottom: 6 }}>{legend}</legend>
       {options.map((option) => (
         <label key={option}>

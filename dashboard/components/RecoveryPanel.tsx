@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Recovery and Score Certainty".
-
 import { useState } from "react";
 import { RecoveryChart, shortDate } from "@/components/RecoveryChart";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -55,11 +53,11 @@ function WhatIf({ domain, onAnswer }: { domain: string; onAnswer: (answer: Recov
 
   const { with_plan: after, without_plan: before } = answer ?? {};
   return (
-    <form onSubmit={(e) => void ask(e)} style={{ display: "grid", gap: 14, fontFamily: "var(--fb)", fontSize: 13 }}>
+    <form onSubmit={(e) => void ask(e)} style={{ display: "grid", gap: 14, fontFamily: "var(--fb)", fontSize: 14 }}>
       <strong style={{ fontWeight: 600 }}>What if we contact them?</strong>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 14, alignItems: "end" }}>
         <Field label="Contacts" type="number" min={1} max={20} required value={count} onChange={(e) => setCount(e.target.value)} />
-        <div style={{ display: "grid", gap: 6, fontSize: 12 }}>
+        <div style={{ display: "grid", gap: 6, fontSize: 13 }}>
           <span aria-hidden style={{ fontWeight: 600 }}>Channel</span>
           <Select
             label="Channel"
@@ -96,9 +94,7 @@ export function RecoveryPanel({ domain }: { domain: string }) {
   const shown = plan ?? data;
   return (
     <Section
-      eyebrow="Recovery"
-      title="When to"
-      accent="contact again"
+      title="When to contact again"
       description={
         data?.sets_pauses
           ? "An estimate from past contacts and replies. It also sets the length of pauses, within fixed limits."
@@ -131,7 +127,7 @@ export function RecoveryPanel({ domain }: { domain: string }) {
                 readyLevel={shown.ready_level}
                 label={plan ? "Contact load with the planned contacts" : "Contact load if nobody contacts the account"}
               />
-              <div style={{ fontFamily: "var(--fb)", fontSize: 12, color: "var(--mid)" }}>
+              <div style={{ fontFamily: "var(--fb)", fontSize: 13, color: "var(--mid)" }}>
                 {plan ? "With the planned contacts." : "If nobody contacts the account from today."}
               </div>
               <WhatIf domain={domain} onAnswer={setPlan} />

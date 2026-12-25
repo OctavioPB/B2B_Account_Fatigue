@@ -1,6 +1,4 @@
-// BRAND.md: Grid layout, status badge colors for engagement density cells.
-// Heatmap: committee members (rows) × signal channels (cols).
-// Cell intensity uses the data visualization color series (blue family).
+// Committee members by channel. A darker cell has more signals.
 
 interface HeatmapCell {
   memberName: string;
@@ -40,7 +38,7 @@ export function CommitteeHeatmap({ data }: CommitteeHeatmapProps) {
           textAlign: "center",
           color: "var(--mid)",
           fontFamily: "var(--fb)",
-          fontSize: 13,
+          fontSize: 14,
         }}
       >
         No committee member data available.
@@ -50,89 +48,26 @@ export function CommitteeHeatmap({ data }: CommitteeHeatmapProps) {
 
   return (
     <div style={{ overflowX: "auto" }}>
-      <table
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          fontFamily: "var(--fb)",
-          fontSize: 12,
-        }}
-        aria-label="Committee engagement heatmap"
-      >
-        {/* BRAND.md: thead primary bg, white text, 10px uppercase letter-spacing 2px */}
+      <table className="ui-table" aria-label="Committee engagement heatmap">
         <thead>
           <tr>
-            <th
-              style={{
-                backgroundColor: "var(--primary)",
-                color: "rgba(255,255,255,0.9)",
-                textAlign: "left",
-                padding: "12px 16px",
-                fontSize: 10,
-                letterSpacing: "2px",
-                textTransform: "uppercase",
-                fontWeight: 500,
-                minWidth: 180,
-              }}
-            >
-              Member
-            </th>
-            {CHANNELS.map((ch) => (
-              <th
-                key={ch}
-                style={{
-                  backgroundColor: "var(--primary)",
-                  color: "rgba(255,255,255,0.9)",
-                  textAlign: "center",
-                  padding: "12px 16px",
-                  fontSize: 10,
-                  letterSpacing: "2px",
-                  textTransform: "uppercase",
-                  fontWeight: 500,
-                  minWidth: 72,
-                }}
-              >
-                {ch}
-              </th>
-            ))}
+            <th scope="col" style={{ minWidth: 180 }}>Member</th>
+            {CHANNELS.map((ch) => <th key={ch} scope="col" style={{ textAlign: "center", minWidth: 72 }}>{ch}</th>)}
           </tr>
         </thead>
-        {/* BRAND.md: alternating white / primary-10 rows */}
         <tbody>
           {data.map((row, i) => (
-            <tr
-              key={`${i}-${row.memberName}`}
-              style={{
-                backgroundColor: i % 2 === 0 ? "#ffffff" : "var(--primary-10)",
-              }}
-            >
-              <td
-                style={{
-                  padding: "12px 16px",
-                  borderBottom: "1px solid var(--primary-10)",
-                }}
-              >
-                <div style={{ fontWeight: 600, color: "var(--dark)" }}>
-                  {row.memberName}
-                </div>
-                <div style={{ fontSize: 11, color: "var(--mid)", marginTop: 2 }}>
-                  {row.memberTitle}
-                </div>
+            <tr key={`${i}-${row.memberName}`}>
+              <td>
+                <div style={{ fontWeight: 600 }}>{row.memberName}</div>
+                <div style={{ fontSize: 13, color: "var(--mid)" }}>{row.memberTitle}</div>
               </td>
               {CHANNELS.map((ch) => {
                 const val = row[ch];
                 return (
                   <td
                     key={ch}
-                    style={{
-                      textAlign: "center",
-                      padding: "12px 16px",
-                      borderBottom: "1px solid var(--primary-10)",
-                      backgroundColor: cellColor(val),
-                      color: cellTextColor(val),
-                      fontWeight: val > 0 ? 600 : 400,
-                      transition: "background-color 0.15s",
-                    }}
+                    style={{ textAlign: "center", verticalAlign: "middle", backgroundColor: cellColor(val), color: cellTextColor(val), fontWeight: val > 0 ? 600 : 400 }}
                     title={`${row.memberName} · ${ch}: ${val} signals`}
                   >
                     {val > 0 ? val : "—"}

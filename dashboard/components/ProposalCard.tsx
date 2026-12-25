@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Agent Results and Approvals".
-
 import Link from "next/link";
 import { useState } from "react";
 import { REASONS } from "@/components/ActionResponsePanel";
@@ -33,7 +31,7 @@ const SETTINGS: Record<string, { name: string; up: string; down: string }> = {
 const NEEDS: Partial<Record<ProposalKind, Role>> = { DATA_FIX: "admin", PLAYBOOK_CHANGE: "revops" };
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-const area: React.CSSProperties = { ...text, width: "100%", boxSizing: "border-box", border: "1px solid var(--primary-10)", borderRadius: 6, padding: "10px 12px", backgroundColor: "#ffffff" };
+const area: React.CSSProperties = { ...text, width: "100%", boxSizing: "border-box", border: "1px solid #b9c5d3", borderRadius: 8, padding: "10px 12px", backgroundColor: "#ffffff" };
 
 function approveLabel(p: Proposal): string {
   if (p.kind === "CRM_TASK") return "Approve and create the task";
@@ -100,10 +98,10 @@ export function ProposalText({ proposal: p, scope }: { proposal: Proposal; scope
 
 function TextArea({ label, value, rows, onChange, hint }: { label: string; value: string; rows: number; onChange: (value: string) => void; hint?: string }) {
   return (
-    <label style={{ ...text, fontSize: 12, display: "block" }}>
+    <label style={{ ...text, fontSize: 13, display: "block" }}>
       <span style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>{label}</span>
       <textarea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} style={area} />
-      {hint && <span style={{ color: "var(--mid)", fontSize: 11 }}>{hint}</span>}
+      {hint && <span style={{ color: "var(--mid)", fontSize: 13 }}>{hint}</span>}
     </label>
   );
 }
@@ -229,6 +227,7 @@ export function ProposalCard({ proposal: p, onChange }: { proposal: Proposal; on
               options={[{ value: "", label: "Choose a reason" }, ...Object.entries(REASONS).map(([value, label]) => ({ value, label }))]}
             />
           )}
+          {isDemo && <span style={small}>Approvals do nothing in the demo.</span>}
         </div>
       )}
       {problem && <div style={{ marginTop: 14 }}><Notice tone="error" title="That did not work">{problem}</Notice></div>}
