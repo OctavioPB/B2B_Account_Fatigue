@@ -1,5 +1,3 @@
-// BRAND.md: "Recovery and Score Certainty" — score cards.
-
 import { Badge } from "@/components/ui";
 import type { MissingEvidence, ScoreEvidence } from "@/lib/types";
 

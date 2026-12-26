@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Account Brief and Agent Settings" and "Agent Results and Approvals".
-
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Button, LoadError, Notice, Select, errorText } from "@/components/ui";
@@ -10,8 +8,8 @@ import { useLive, useSession } from "@/lib/hooks/useLive";
 import { allows } from "@/lib/roles";
 import type { AgentEvidence, AgentRun, BriefClaim, BriefProblem, Role } from "@/lib/types";
 
-export const text: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 13, lineHeight: 1.65 };
-export const small: React.CSSProperties = { ...text, fontSize: 12, color: "var(--mid)" };
+export const text: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 14, lineHeight: 1.65 };
+export const small: React.CSSProperties = { ...text, fontSize: 13, color: "var(--mid)" };
 export const heading: React.CSSProperties = { ...text, fontWeight: 600, margin: "0 0 6px" };
 export const list: React.CSSProperties = { ...text, margin: "0 0 18px", paddingLeft: 20, display: "grid", gap: 6 };
 

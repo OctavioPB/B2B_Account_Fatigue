@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: Page Structure Order, banner stat row, "Data States and Evidence".
-
 import Link from "next/link";
 import { AccountTable } from "@/components/AccountTable";
 import { ACTION_META } from "@/components/NBAActionCard";
@@ -27,9 +25,7 @@ export default function DashboardPage() {
 
   return (
     <Page
-      nav="Portfolio Overview"
-      title="Revenue"
-      accent="Intelligence"
+      title="Portfolio"
       subtitle="Committee fatigue, intent and the next best action for every target account."
       stats={
         data && [
@@ -62,10 +58,10 @@ export default function DashboardPage() {
               <Notice tone="info" title={`These figures cover the ${items.length} most fatigued of ${data.total} accounts`} />
             </div>
           )}
-          <Section eyebrow="Alert registry" title="Accounts requiring" accent="attention" description="High and critical fatigue, highest first.">
+          <Section title="Accounts requiring attention" description="High and critical fatigue, highest first.">
             {urgent.length ? <AccountTable items={urgent.slice(0, 10)} /> : <Notice tone="success" title="No account has high or critical fatigue" />}
           </Section>
-          <Section eyebrow="Action queue" title="Next best" accent="actions" description="Accounts per recommended action.">
+          <Section title="Recommended actions" description="Accounts per recommended action.">
             {Object.keys(actions).length ? (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
                 {(Object.entries(actions) as [NBAActionType, number][]).map(([type, count]) => (

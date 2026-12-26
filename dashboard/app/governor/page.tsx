@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Outreach Governor".
-
 import Link from "next/link";
 import { useState } from "react";
 import { ComparisonPanel } from "@/components/ComparisonPanel";
@@ -61,7 +59,7 @@ function ModeControl({ mode, onChange }: { mode: GovernorMode; onChange: () => v
   }
 
   return (
-    <div style={{ display: "grid", gap: 12, marginBottom: 40 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, marginBottom: 40 }}>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         <Select
           label="Mode"
@@ -88,7 +86,7 @@ export default function GovernorPage() {
   if (!data) {
     const isOff = error instanceof ApiError && error.status === 503;
     return (
-      <Page nav="Governor" title="Outreach" accent="governor">
+      <Page title="Outreach governor">
         {isOff ? (
           <Notice tone="info" title="The Governor is not enabled for this installation">Set FEATURE_GOVERNOR=true to use it.</Notice>
         ) : error ? (
@@ -103,9 +101,7 @@ export default function GovernorPage() {
   const { bypasses } = data;
   return (
     <Page
-      nav="Governor"
-      title="Outreach"
-      accent="governor"
+      title="Outreach governor"
       subtitle={MODES[data.mode]}
       stats={[
         { value: data.requests, label: "Requests in 7 days" },
@@ -117,9 +113,7 @@ export default function GovernorPage() {
       {allows(role, "admin") && <ModeControl key={data.mode} mode={data.mode} onChange={refetch} />}
 
       <Section
-        eyebrow="Budgets"
-        title="Accounts closest to"
-        accent="their limit"
+        title="Accounts closest to their limit"
         description="One email to one person is one unit, and a call is two. The limit is for any 7 days, and is halved at medium fatigue."
       >
         {data.budgets.length === 0 ? (
@@ -140,7 +134,7 @@ export default function GovernorPage() {
         )}
       </Section>
 
-      <Section eyebrow="Conflicts" title="Requests over" accent="a limit" description={`${data.essential} essential messages passed without a limit.`}>
+      <Section title="Requests over a limit" description={`${data.essential} essential messages passed without a limit.`}>
         {data.conflicts.length === 0 ? (
           <Notice tone="success" title="No request was over a limit" />
         ) : (
@@ -155,7 +149,7 @@ export default function GovernorPage() {
         )}
       </Section>
 
-      <Section eyebrow="Reserved" title="Upcoming" accent="contacts" description="Approved and not sent yet. A reservation that is not confirmed ends by itself.">
+      <Section title="Upcoming contacts" description="Approved and not sent yet. A reservation that is not confirmed ends by itself.">
         {data.upcoming.length === 0 ? (
           <Notice tone="info" title="Nothing is reserved" />
         ) : (
@@ -170,7 +164,7 @@ export default function GovernorPage() {
         )}
       </Section>
 
-      <Section eyebrow="Overrides" title="Decided by" accent="a person">
+      <Section title="Decided by a person">
         {data.override_list.length === 0 ? (
           <Notice tone="info" title="No overrides in the last 7 days" />
         ) : (
@@ -186,9 +180,7 @@ export default function GovernorPage() {
       </Section>
 
       <Section
-        eyebrow="Reconciliation"
-        title="Contacts made"
-        accent="without asking"
+        title="Contacts made without asking"
         description={`${bypasses.total} of ${bypasses.contacts} contacts in the CRM have no reservation. They still use the account's budget.`}
       >
         {bypasses.by_sender.length > 0 && (
@@ -213,11 +205,11 @@ export default function GovernorPage() {
         )}
       </Section>
 
-      <Section eyebrow="Pilot" title="Controlled" accent="comparison" description="Shows whether limits change results. Part of the accounts, chosen at random, continues without them.">
+      <Section title="Controlled comparison" description="Shows whether limits change results. Part of the accounts, chosen at random, continues without them.">
         <ComparisonPanel mode={data.mode} />
       </Section>
 
-      <Section eyebrow="Access" title="Agents and" accent="tools" description="Only registered senders can ask. Revoking one takes effect on its next request.">
+      <Section title="Agents and tools" description="Only registered senders can ask. Revoking one takes effect on its next request.">
         <SenderPanel />
       </Section>
     </Page>

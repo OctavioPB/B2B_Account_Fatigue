@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Data States and Evidence". Connection state and import progress.
-
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Button, Card, LoadError, Notice, Table, errorText, type Tone } from "@/components/ui";
@@ -44,7 +42,7 @@ export function HubSpotPanel() {
 
   return (
     <Card>
-      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 16, fontFamily: "var(--fb)", fontSize: 13 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 16, fontFamily: "var(--fb)", fontSize: 14 }}>
         <strong style={{ fontWeight: 600 }}>HubSpot</strong>
         <Badge tone={STATUS[data.status].tone}>{STATUS[data.status].label}</Badge>
         <span style={{ color: "var(--mid)", flex: 1 }}>

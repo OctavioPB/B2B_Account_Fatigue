@@ -56,7 +56,7 @@ python scripts/issue_jwt.py --tenant acme-corp --role seller --days 30
 
 ---
 
-From here, the page **Setup** shows the partner which steps are done and what needs attention. The portfolio links to it until everything is done. The state comes from the data.
+From here, **Settings → Setup** shows the partner which steps are done and what needs attention. **Accounts → Portfolio** links to it until everything is done. The state comes from the data.
 
 ---
 

@@ -30,6 +30,35 @@ flowchart LR
 
 **Next Best Action**: the system selects one recommended action per account — `COOLDOWN`, `NURTURE`, `RE_ENGAGE`, `ACCELERATE`, `EXEC_ESCALATION`, `PRICING_TRIGGER`, or `DEAL_REVIEW` — based on the intersection of all three scores. New actions are sent to registered webhooks.
 
+## Dashboard
+
+| Menu | Pages | Path |
+|---|---|---|
+| Today | Decisions, Approvals, Priority | `/today`, `/approvals`, `/priority` |
+| Accounts | All accounts, Portfolio, one account | `/accounts`, `/dashboard`, `/accounts/{domain}` |
+| Rules | Governor | `/governor` |
+| Results | Report, Value | `/report`, `/value` |
+| Settings | Workspace, Setup | `/settings`, `/setup` |
+| Help | About harmoni | `/info` |
+
+**Today** joins two sources: accounts whose action has no response, from `GET /v1/accounts`, and waiting proposals of agents. Pauses and deal reviews come first, then proposals, then the other actions. Within each priority, the most fatigued account is first. It reads the 200 most fatigued accounts and says so when there are more.
+
+An answer is recorded with the action. Rejecting a pause does not end it.
+
+The interface has one name for each action:
+
+| API value | In the dashboard |
+|---|---|
+| `COOLDOWN` | Pause outreach |
+| `DEAL_REVIEW` | Review the deal |
+| `EXEC_ESCALATION` | Involve an executive |
+| `PRICING_TRIGGER` | Share pricing |
+| `ACCELERATE` | Speed up contact |
+| `RE_ENGAGE` | Contact them again |
+| `NURTURE` | Keep in touch |
+
+Where to change things: colors, sizes and layout in `dashboard/app/globals.css`, shared components in `dashboard/components/ui.tsx`, the menu in `dashboard/lib/navigation.ts`, and the order of Today in `dashboard/lib/inbox.ts`.
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -90,7 +119,10 @@ harmoni/
 │   ├── replay.py           # Past decisions under another playbook
 │   ├── dags/               # Airflow DAG definitions
 │   └── dbt/                # dbt project (SCD Type 2 models, analytics layer and metrics)
-├── dashboard/              # Next.js 16 RevOps / CMO dashboard
+├── dashboard/              # Next.js 16 dashboard
+│   ├── app/                # Pages
+│   ├── components/         # Shared parts, ui.tsx first
+│   └── lib/                # API client, sample data for the demo, menu, order of Today
 ├── integrations/hubspot/   # Card for HubSpot companies
 ├── infra/
 │   ├── terraform/          # Cloud infrastructure (VPC, Kafka, PostgreSQL)

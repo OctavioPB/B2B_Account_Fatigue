@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Agent Results and Approvals".
-
 import Link from "next/link";
 import { useState } from "react";
 import { REASONS } from "@/components/ActionResponsePanel";
@@ -31,7 +29,7 @@ function State({ proposal: p }: { proposal: Proposal }) {
   return (
     <>
       <Badge tone={tone}>{label}</Badge>
-      {p.result.error && <div style={{ fontSize: 12, marginTop: 6 }}>{p.result.error}</div>}
+      {p.result.error && <div style={{ fontSize: 13, marginTop: 6 }}>{p.result.error}</div>}
     </>
   );
 }
@@ -67,7 +65,7 @@ export default function ApprovalsPage() {
   const isOff = error instanceof ApiError && error.status === 503;
 
   return (
-    <Page nav="Approvals" title="Waiting for" accent="your decision" subtitle="Nothing here happens until a person approves it.">
+    <Page title="Waiting for your decision" subtitle="Nothing here happens until a person approves it.">
       {isOff ? (
         <Notice tone="info" title="Agent workflows are not enabled for this installation">Set FEATURE_AGENT_WORKFLOWS=true to use them.</Notice>
       ) : (

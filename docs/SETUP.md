@@ -58,7 +58,7 @@ python -m storage.migrate --create-tenant acme --name Acme  # adds a tenant with
 python scripts/create_user.py --tenant acme --email you@example.com --name You --role admin
 ```
 
-The last command prints a link where you set your password. Then sign in at [localhost:3000](http://localhost:3000).
+The last command prints a link where you set your password. Then sign in at [localhost:3000](http://localhost:3000). The first page is **Today**. It stays empty until the first scores and actions exist.
 
 ### 5. Install dashboard dependencies
 
@@ -87,6 +87,16 @@ npm run dev
 ```
 
 Dashboard: [http://localhost:3000](http://localhost:3000)
+
+**Try live demo** on the sign-in page needs no API and no account. It shows sample data.
+
+To check a change:
+
+```bash
+npx tsc --noEmit
+npx eslint .
+npm test
+```
 
 ### Run the test suite
 

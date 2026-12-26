@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Account Brief and Agent Settings".
-
 import { useState } from "react";
 import { EvidenceList, RunView, list, useRun } from "@/components/AgentParts";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -37,7 +35,7 @@ const FIXES: Record<string, string> = {
   REVIEW_ALIASES: "Review the domains that belong to your accounts.",
 };
 
-const text: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 13, lineHeight: 1.65 };
+const text: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 14, lineHeight: 1.65 };
 const usd = (value: number) => `$${value.toFixed(2)}`;
 
 function Form({ saved, onSaved }: { saved: AgentSettings; onSaved: () => void }) {
@@ -66,7 +64,7 @@ function Form({ saved, onSaved }: { saved: AgentSettings; onSaved: () => void })
         <span>
           <strong style={{ fontWeight: 600 }}>Allow agents</strong>
           <br />
-          <span style={{ color: "var(--mid)", fontSize: 12 }}>
+          <span style={{ color: "var(--mid)", fontSize: 13 }}>
             Scores, deal amounts and dates, contact dates and general roles go to the model provider. Names, email addresses, the
             company&apos;s name and message text do not. Turning this off also stops waiting requests.
           </span>
@@ -77,7 +75,7 @@ function Form({ saved, onSaved }: { saved: AgentSettings; onSaved: () => void })
         <span>
           <strong style={{ fontWeight: 600 }}>Prepare a deal review for every recommendation to hold one</strong>
           <br />
-          <span style={{ color: "var(--mid)", fontSize: 12 }}>Once per recommendation, within the budget.</span>
+          <span style={{ color: "var(--mid)", fontSize: 13 }}>Once per recommendation, within the budget.</span>
         </span>
       </label>
       <div style={{ display: "grid", gap: 12 }}>
@@ -91,7 +89,7 @@ function Form({ saved, onSaved }: { saved: AgentSettings; onSaved: () => void })
               options={LEVELS.slice(0, saved.max_levels[kind] + 1).map((label, value) => ({ value: String(value), label }))}
             />
             <span>
-              {KINDS[kind]}. <span style={{ color: "var(--mid)", fontSize: 12 }}>{ABOUT[kind]}</span>
+              {KINDS[kind]}. <span style={{ color: "var(--mid)", fontSize: 13 }}>{ABOUT[kind]}</span>
             </span>
           </div>
         ))}
@@ -109,7 +107,7 @@ function Form({ saved, onSaved }: { saved: AgentSettings; onSaved: () => void })
           hint="No model call starts that could go over it."
         />
       </div>
-      <div style={{ fontSize: 12, color: "var(--mid)" }}>
+      <div style={{ fontSize: 13, color: "var(--mid)" }}>
         {`This month: ${usd(saved.spent_usd)} used, ${saved.completed} briefs`}
         {saved.average_cost_usd !== null && `, ${usd(saved.average_cost_usd)} on average`}
       </div>

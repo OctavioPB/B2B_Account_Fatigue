@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Settings Forms", "Data States and Evidence".
-
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Button, Card, Field, LoadError, Notice, Select, ShownOnce, Table, errorText } from "@/components/ui";

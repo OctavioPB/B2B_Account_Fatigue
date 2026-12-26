@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Agent Results and Approvals", approved content.
-
 import { useState } from "react";
 import { small, text } from "@/components/AgentParts";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -44,7 +42,7 @@ export function ContentPanel() {
   }
 
   return (
-    <Section eyebrow="Agents" title="Approved" accent="content" description="Only this text can appear in a consensus kit. Add what your company already gives to customers.">
+    <Section title="Approved content" description="Only this text can appear in a consensus kit. Add what your company already gives to customers.">
       {error ? (
         <LoadError what="The approved content" error={error} onRetry={refetch} />
       ) : !data ? (
@@ -71,7 +69,7 @@ export function ContentPanel() {
           <Card>
             <form onSubmit={(e) => void add(e)} style={{ ...text, display: "grid", gap: 14 }}>
               <Field label="Title" required maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} />
-              <label style={{ fontSize: 12 }}>
+              <label style={{ fontSize: 13 }}>
                 <span style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>Text</span>
                 <textarea
                   required
@@ -84,9 +82,9 @@ export function ContentPanel() {
                 />
               </label>
               <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", gap: 14, flexWrap: "wrap" }}>
-                <legend style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Only for these departments. None selected: everyone</legend>
+                <legend style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Only for these departments. None selected: everyone</legend>
                 {DEPARTMENTS.map((d) => (
-                  <label key={d} style={{ fontSize: 12 }}>
+                  <label key={d} style={{ fontSize: 13 }}>
                     <input
                       type="checkbox"
                       checked={departments.includes(d)}

@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Settings Forms". A change is previewed before it can be saved.
-
 import { useState } from "react";
 import { ACTION_META } from "@/components/NBAActionCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -73,7 +71,7 @@ export function write(settings: PlaybookSettings, path: string, value: number): 
 }
 
 const words = (name: string) => name.replace(/_/g, " ").toLowerCase();
-const heading: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 13, fontWeight: 600, margin: "0 0 12px" };
+const heading: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 14, fontWeight: 600, margin: "0 0 12px" };
 const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 16, marginBottom: 28 };
 
 export function PlaybookPanel() {

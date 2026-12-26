@@ -1,12 +1,9 @@
 "use client";
 
-// BRAND.md: Dark hero section (primary navy + grid texture) for the login cover.
-// Fraunces italic title — "Revenue Intelligence" with italic key word.
-// KPI stat card pattern for the form container (white, card shadow, gold accent bar).
-
 import type { Route } from "next";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Button, Card, Field, Notice } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { signIn } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/store/auth";
@@ -31,7 +28,7 @@ function LoginForm() {
 
   function handleDemo() {
     enterDemo();
-    router.push("/dashboard");
+    router.push("/today");
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -49,7 +46,7 @@ function LoginForm() {
       // Only follow paths inside this app, never another site
       const next = params.get("next") ?? "";
       const isInternal = /^\/(?![/\\])/.test(next);
-      router.push((isInternal ? next : "/dashboard") as Route);
+      router.push((isInternal ? next : "/today") as Route);
     } catch (err) {
       setError(signInError(err));
     } finally {
@@ -58,226 +55,25 @@ function LoginForm() {
   }
 
   return (
-    <main style={{ minHeight: "100vh", backgroundColor: "var(--primary)", display: "flex", flexDirection: "column" }}>
-      {/* BRAND.md: dark hero — primary navy + grid texture */}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundImage: `
-            linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px)
-          `,
-          backgroundSize: "48px 48px",
-          padding: "48px 24px",
-        }}
-      >
-        <div style={{ width: "100%", maxWidth: 420 }}>
-          {/* Logo */}
-          <div style={{ textAlign: "center", marginBottom: 40 }}>
-            <span>
-              <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 32, fontWeight: 300, color: "#ffffff" }}>
-                h
-              </span>
-              <em style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 32, fontWeight: 300, fontStyle: "italic", color: "var(--gold-light)" }}>
-                armoni
-              </em>
-            </span>
-            <p
-              style={{
-                fontFamily: "var(--fb)",
-                fontSize: 11,
-                letterSpacing: "3px",
-                textTransform: "uppercase",
-                color: "rgba(255,255,255,0.4)",
-                marginTop: 8,
-              }}
-            >
-              Revenue Intelligence
-            </p>
-          </div>
-
-          {/* Login card — BRAND.md: white, border-radius 12, card shadow, gold accent bar */}
-          <div
-            style={{
-              backgroundColor: "#ffffff",
-              borderRadius: 12,
-              boxShadow: "0 4px 24px rgba(0,0,0,0.2)",
-              overflow: "hidden",
-            }}
-          >
-            <div style={{ height: 3, backgroundColor: "var(--gold)" }} />
-            <div style={{ padding: "32px 36px" }}>
-              <h1
-                style={{
-                  fontFamily: "'Fraunces', Georgia, serif",
-                  fontSize: 22,
-                  fontWeight: 300,
-                  color: "#0a1628",
-                  marginBottom: 24,
-                }}
-              >
-                Sign in to your{" "}
-                <em style={{ fontStyle: "italic", color: "var(--gold)" }}>workspace</em>
-              </h1>
-
-              <form onSubmit={handleSubmit} noValidate>
-                <div style={{ marginBottom: 16 }}>
-                  <label
-                    htmlFor="email"
-                    style={{
-                      display: "block",
-                      fontFamily: "var(--fb)",
-                      fontSize: 10,
-                      letterSpacing: "2px",
-                      textTransform: "uppercase",
-                      color: "var(--mid)",
-                      marginBottom: 6,
-                    }}
-                  >
-                    Work email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                    style={{
-                      width: "100%",
-                      border: "1px solid var(--primary-10)",
-                      borderRadius: 6,
-                      padding: "10px 14px",
-                      fontFamily: "var(--fb)",
-                      fontSize: 14,
-                      color: "var(--dark)",
-                      outline: "none",
-                      boxSizing: "border-box",
-                    }}
-                  />
-                </div>
-
-                <div style={{ marginBottom: 24 }}>
-                  <label
-                    htmlFor="password"
-                    style={{
-                      display: "block",
-                      fontFamily: "var(--fb)",
-                      fontSize: 10,
-                      letterSpacing: "2px",
-                      textTransform: "uppercase",
-                      color: "var(--mid)",
-                      marginBottom: 6,
-                    }}
-                  >
-                    Password
-                  </label>
-                  <input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="current-password"
-                    required
-                    style={{
-                      width: "100%",
-                      border: "1px solid var(--primary-10)",
-                      borderRadius: 6,
-                      padding: "10px 14px",
-                      fontFamily: "var(--fb)",
-                      fontSize: 14,
-                      color: "var(--dark)",
-                      outline: "none",
-                      boxSizing: "border-box",
-                    }}
-                  />
-                </div>
-
-                {error && (
-                  <div
-                    style={{
-                      backgroundColor: "#FDEAEA",
-                      color: "#7A1020",
-                      borderRadius: 6,
-                      padding: "10px 14px",
-                      fontFamily: "var(--fb)",
-                      fontSize: 13,
-                      marginBottom: 16,
-                    }}
-                    role="alert"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={{
-                    width: "100%",
-                    backgroundColor: "var(--primary)",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: 6,
-                    padding: "12px",
-                    fontFamily: "var(--fb)",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    letterSpacing: "2px",
-                    textTransform: "uppercase",
-                    cursor: loading ? "not-allowed" : "pointer",
-                    opacity: loading ? 0.7 : 1,
-                  }}
-                >
-                  {loading ? "Signing in…" : "Sign in →"}
-                </button>
-              </form>
-
-              {/* Divider */}
-              <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "20px 0 4px" }}>
-                <div style={{ flex: 1, height: 1, backgroundColor: "var(--primary-10)" }} />
-                <span style={{ fontFamily: "var(--fb)", fontSize: 10, color: "var(--mid)", letterSpacing: "2px", textTransform: "uppercase" }}>
-                  or
-                </span>
-                <div style={{ flex: 1, height: 1, backgroundColor: "var(--primary-10)" }} />
-              </div>
-
-              {/* Demo button */}
-              <button
-                type="button"
-                onClick={handleDemo}
-                style={{
-                  width: "100%",
-                  marginTop: 16,
-                  backgroundColor: "transparent",
-                  color: "var(--primary)",
-                  border: "1.5px solid var(--gold)",
-                  borderRadius: 6,
-                  padding: "11px 12px",
-                  fontFamily: "var(--fb)",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  letterSpacing: "2px",
-                  textTransform: "uppercase",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                }}
-              >
-                <span style={{ color: "var(--gold)", fontSize: 14 }}>⬡</span>
-                Try live demo
-              </button>
-              <p style={{ fontFamily: "var(--fb)", fontSize: 11, color: "var(--mid)", textAlign: "center", marginTop: 10, lineHeight: 1.5 }}>
-                12 synthetic accounts · no login required
-              </p>
-            </div>
-          </div>
+    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: "32px 16px", background: "var(--primary)" }}>
+      <div style={{ width: "100%", maxWidth: 420 }}>
+        <div style={{ textAlign: "center", marginBottom: 28, color: "var(--primary-10)" }}>
+          <span className="ui-logo" style={{ fontSize: 36 }}>h<em>armoni</em></span>
+          <p style={{ margin: "10px 0 0" }}>Know which accounts need contact, and which need a pause.</p>
         </div>
+        <Card>
+          <h1 className="ui-h2" style={{ marginBottom: 20 }}>Sign in to your workspace</h1>
+          <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 16 }}>
+            <Field label="Work email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            {error && <Notice tone="error" title={error} />}
+            <Button type="submit" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</Button>
+          </form>
+          <div style={{ display: "grid", gap: 8, marginTop: 20, paddingTop: 20, borderTop: "1px solid var(--line)", textAlign: "center" }}>
+            <Button variant="secondary" onClick={handleDemo}>Try live demo</Button>
+            <span style={{ fontSize: 13, color: "var(--mid)" }}>12 synthetic accounts, no login required</span>
+          </div>
+        </Card>
       </div>
     </main>
   );

@@ -31,7 +31,7 @@ JOIN public.users u ON u.id = r.reviewed_by
 ORDER BY r.created_at;
 ```
 
-The review covers people. Agents and tools have their own list on the Governor page. Tokens from `scripts/issue_jwt.py` are not listed anywhere, so keep a record of each one.
+The review covers people. Agents and tools have their own list under Rules, on the Governor page. Tokens from `scripts/issue_jwt.py` are not listed anywhere, so keep a record of each one.
 
 ## Missing
 

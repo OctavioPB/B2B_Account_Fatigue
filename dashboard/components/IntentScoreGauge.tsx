@@ -1,4 +1,3 @@
-// BRAND.md: Chart bars — track background var(--light), fill uses data visualization
 // color series. Gauge: arc SVG with corporate blue fill, Fraunces 32px score number.
 
 interface IntentScoreGaugeProps {
@@ -70,7 +69,7 @@ export function IntentScoreGauge({
       <span
         style={{
           fontFamily: "var(--fb)",
-          fontSize: 10,
+          fontSize: 13,
           color: "var(--mid)",
           letterSpacing: "1px",
           textTransform: "uppercase",

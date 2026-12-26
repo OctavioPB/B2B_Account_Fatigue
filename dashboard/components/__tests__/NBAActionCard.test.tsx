@@ -20,7 +20,7 @@ const makeAction = (overrides: Partial<NextBestAction> = {}): NextBestAction => 
 describe("NBAActionCard", () => {
   it("renders action label", () => {
     render(<NBAActionCard action={makeAction()} />);
-    expect(screen.getByText("Nurture")).toBeInTheDocument();
+    expect(screen.getByText("Keep in touch")).toBeInTheDocument();
   });
 
   it("renders rationale text", () => {
@@ -35,13 +35,13 @@ describe("NBAActionCard", () => {
   });
 
   it.each([
-    ["COOLDOWN",        "Cooldown"],
-    ["DEAL_REVIEW",     "Deal Review"],
-    ["EXEC_ESCALATION", "Exec Escalation"],
-    ["PRICING_TRIGGER", "Pricing Trigger"],
-    ["ACCELERATE",      "Accelerate"],
-    ["RE_ENGAGE",       "Re-engage"],
-    ["NURTURE",         "Nurture"],
+    ["COOLDOWN",        "Pause outreach"],
+    ["DEAL_REVIEW",     "Review the deal"],
+    ["EXEC_ESCALATION", "Involve an executive"],
+    ["PRICING_TRIGGER", "Share pricing"],
+    ["ACCELERATE",      "Speed up contact"],
+    ["RE_ENGAGE",       "Contact them again"],
+    ["NURTURE",         "Keep in touch"],
   ] as const)("renders correct label for action_type=%s", (action_type, label) => {
     render(<NBAActionCard action={makeAction({ action_type })} />);
     expect(screen.getByText(label)).toBeInTheDocument();

@@ -1,6 +1,6 @@
 "use client";
 
-// Where Slack returns after the approval. BRAND.md: "Messages, Agents and Comparison".
+// Where Slack returns after the approval.
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -38,7 +38,7 @@ function FinishConnection() {
 
 export default function SlackCallbackPage() {
   return (
-    <Page nav="Connections" title="Slack" accent="connection">
+    <Page title="Slack connection">
       <Suspense>
         <FinishConnection />
       </Suspense>

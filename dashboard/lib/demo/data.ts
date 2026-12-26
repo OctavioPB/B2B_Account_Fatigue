@@ -475,6 +475,8 @@ export const DEMO_ACCOUNT_LIST: AccountListResponse = {
     churn_probability: s.churn?.churn_probability ?? null,
     churn_risk_level: s.churn?.risk_level ?? null,
     action_type: s.current_nba?.action_type ?? null,
+    action_priority: s.current_nba?.priority ?? null,
+    action_response: null,
   })).sort((a, b) => (b.fatigue_score ?? 0) - (a.fatigue_score ?? 0)),
   total: ACCOUNTS.length,
   page: 1,

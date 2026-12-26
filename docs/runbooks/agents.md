@@ -21,7 +21,7 @@ What agents may do is in [ADR 0010](../adr/0010-agent-boundaries.md), and how pe
 | Consensus kit | On request | Yes | One kit |
 | Data check | Daily, or on request | No | New import |
 
-Proposals wait in **Approvals**. An email that was approved and not marked as sent after 2 hours no longer holds its place in the Governor: choose "I did not send it" and approve it again.
+Proposals wait in **Today**, and **Approvals** also lists those already decided. An email that was approved and not marked as sent after 2 hours no longer holds its place in the Governor: choose "I did not send it" and approve it again.
 
 ## Evaluate
 

@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Setup, Committee Map and Access Review".
-
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Button, Card, LoadError, Notice, errorText } from "@/components/ui";
@@ -32,7 +30,7 @@ export function AccessReviewPanel() {
 
   return (
     <Card>
-      <div style={{ display: "grid", gap: 14, fontFamily: "var(--fb)", fontSize: 13, lineHeight: 1.65 }}>
+      <div style={{ display: "grid", gap: 14, fontFamily: "var(--fb)", fontSize: 14, lineHeight: 1.65 }}>
         <strong style={{ fontWeight: 600 }}>Access review</strong>
         {data.is_due ? (
           <Notice tone="warning" title="The access should be checked now">Every 90 days, look at who has access and with which role. Each check is recorded.</Notice>
@@ -53,7 +51,7 @@ export function AccessReviewPanel() {
           </Button>
         </div>
         {data.history.length > 0 && (
-          <div style={{ fontSize: 12, color: "var(--mid)" }}>
+          <div style={{ fontSize: 13, color: "var(--mid)" }}>
             {data.history.map((r) => `${date(r.created_at)}, ${r.reviewed_by}, ${r.people} people`).join(" · ")}
           </div>
         )}

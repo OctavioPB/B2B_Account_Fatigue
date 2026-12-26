@@ -5,7 +5,7 @@ Rules and reasons: [ADR 0009](../adr/0009-outreach-governor.md).
 ## Switch it on for a customer
 
 1. Set `FEATURE_GOVERNOR=true` and restart the API. Every tenant begins in `observe`, which stops nothing.
-2. Register each sender under **Governor → Agents and tools**. Allow only the channels and purposes it needs. Do not allow `SUPPORT`, `SECURITY`, `BILLING` or `LEGAL` for sales or marketing tools, because these have no limit.
+2. Register each sender under **Rules → Agents and tools**. Allow only the channels and purposes it needs. Do not allow `SUPPORT`, `SECURITY`, `BILLING` or `LEGAL` for sales or marketing tools, because these have no limit.
 3. Observe for two weeks. Review **Requests over a limit** with the customer. If many of them were good contacts, raise the limits in the playbook.
 4. Change to `warn`, and to `enforce` when fewer than 30% of conflicts would need an override.
 
@@ -23,7 +23,7 @@ The metrics come from `/metrics`, which needs `METRICS_TOKEN`.
 
 ## Credential lost or leaked
 
-**Governor → Agents and tools → New credential**. The old one stops working on the next request.
+**Rules → Agents and tools → New credential**. The old one stops working on the next request.
 
 ## Measure response time
 

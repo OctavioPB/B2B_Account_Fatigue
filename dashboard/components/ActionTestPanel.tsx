@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Priority and Tests".
-
 import { useState } from "react";
 import { ACTION_META } from "@/components/NBAActionCard";
 import { SkeletonCard } from "@/components/SkeletonCard";
@@ -119,7 +117,7 @@ export function ActionTestPanel() {
   const isRunning = data !== null && !data.ended_at;
   return (
     <Card>
-      <div style={{ display: "grid", gap: 20, fontFamily: "var(--fb)", fontSize: 13, lineHeight: 1.65 }}>
+      <div style={{ display: "grid", gap: 20, fontFamily: "var(--fb)", fontSize: 14, lineHeight: 1.65 }}>
         {problem && <Notice tone="error" title="The request failed">{problem}</Notice>}
         {data && <Result test={data} />}
         {!data && !canEdit && <Notice tone="info" title="No test is running">An admin can start one.</Notice>}

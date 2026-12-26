@@ -40,9 +40,8 @@ describe("responses to actions", () => {
     const onChange = vi.fn();
     render(<ActionResponsePanel action={action()} onChange={onChange} />);
     fireEvent.click(screen.getByText("Reject"));
-    expect(screen.getByText("Confirm")).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "ALREADY_DONE" } });
-    fireEvent.click(screen.getByText("Confirm"));
+    expect(sent(mock)).toEqual([{ event_type: "SHOWN" }]);
+    fireEvent.click(screen.getByText("Already done"));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(sent(mock)).toEqual([{ event_type: "SHOWN" }, { event_type: "REJECTED", reason: "ALREADY_DONE" }]);
   });

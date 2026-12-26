@@ -1,7 +1,5 @@
 "use client";
 
-// BRAND.md: "Messages, Agents and Comparison".
-
 import { useState } from "react";
 import { SkeletonCard } from "@/components/SkeletonCard";
 import { Badge, Button, Card, Field, LoadError, Notice, errorText } from "@/components/ui";
@@ -12,7 +10,7 @@ import { demoMessages, demoSlack } from "@/lib/demo/value";
 import { useLive, useSession } from "@/lib/hooks/useLive";
 import type { MessageChoices, MessageSettings, SlackConnection } from "@/lib/types";
 
-const text: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 13, lineHeight: 1.65 };
+const text: React.CSSProperties = { fontFamily: "var(--fb)", fontSize: 14, lineHeight: 1.65 };
 
 function Switch({ label, help, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; help: string }) {
   return (
@@ -21,7 +19,7 @@ function Switch({ label, help, ...props }: React.InputHTMLAttributes<HTMLInputEl
       <span>
         <strong style={{ fontWeight: 600 }}>{label}</strong>
         <br />
-        <span style={{ color: "var(--mid)", fontSize: 12 }}>{help}</span>
+        <span style={{ color: "var(--mid)", fontSize: 13 }}>{help}</span>
       </span>
     </label>
   );
@@ -156,7 +154,7 @@ function Form({ saved, hasSlack, onSaved }: { saved: MessageSettings; hasSlack: 
               </label>
             ))
         ) : (
-          <span style={{ color: "var(--mid)", fontSize: 12 }}>Email is not configured for this installation.</span>
+          <span style={{ color: "var(--mid)", fontSize: 13 }}>Email is not configured for this installation.</span>
         )}
       </fieldset>
       {result && <Notice tone={result.ok ? "success" : "error"} title={result.ok ? result.text : "The settings were not saved"}>{result.ok ? null : result.text}</Notice>}

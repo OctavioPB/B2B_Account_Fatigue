@@ -491,7 +491,7 @@ svg.chart { width: 100%; display: block; margin: 4px 0; font-family: var(--fb); 
 <h2>12.4 El libro de valor (Value Ledger)</h2>
 <p>Una página mensual mantiene los tres niveles de §4 en secciones separadas. Cada cifra es el número de filas de una consulta, y la misma consulta abre sus registros. No hay ninguna cifra en dinero: «ingresos protegidos» mezclaría lo que se hizo con lo que causó.</p>
 <p>La muestra de la Figura 5 se escribió a propósito sin un resultado claro. Un producto que se mide con honestidad mostrará esto con frecuencia, y un cliente debería verlo antes de comprar.</p>
-<div class="fig"><div class="crop" style="height:1.32in"><img class="shot" style="margin-top:-122%" src="img/value.png" alt="Libro de valor, sección de comparación"></div><p class="cap">Figura 5. Sección de comparación del libro de valor. Datos de muestra de la demo.</p></div>
+<div class="fig"><div class="crop" style="height:1.32in"><img class="shot" src="img/value.png" alt="Libro de valor, sección de comparación"></div><p class="cap">Figura 5. Sección de comparación del libro de valor. Datos de muestra de la demo.</p></div>
 <div class="foot"><b>O<i>PB</i></b><span>12 · Integraciones y la prueba del valor</span><span class="pn"></span></div>
 </section>
 
@@ -596,17 +596,17 @@ svg.chart { width: 100%; display: block; margin: 4px 0; font-family: var(--fb); 
 <section class="page" id="s15">
 <div class="eyebrow">15 · La superficie del producto (I)</div>
 <h1>Evidencia junto a <em>cada número</em></h1>
-<div class="fig"><div class="crop" style="height:3.85in"><img class="shot" style="margin-top:-17%" src="img/account.png" alt="Página de una cuenta"></div><p class="cap">Figura 7. Página de una cuenta. Dos de los tres índices muestran un rango y lo que falta, en lugar de un número.</p></div>
-<div class="fig"><div class="crop" style="height:3.46in"><img class="shot" style="margin-top:-81.2%" src="img/account.png" alt="Pronóstico de recuperación"></div><p class="cap">Figura 8. Carga de contacto, fecha esperada para volver a contactar y su rango, si nadie contacta a la cuenta.</p></div>
-<p class="small muted">Todas las pantallas muestran la demo con empresas ficticias, capturadas el 23 de diciembre de 2026 en la versión de producción con Next.js 16. La interfaz existe solo en inglés.</p>
+<div class="fig"><div class="crop" style="height:3.85in"><img class="shot" src="img/account.png" alt="Página de una cuenta"></div><p class="cap">Figura 7. Página de una cuenta. Dos de los tres índices muestran un rango y lo que falta, en lugar de un número.</p></div>
+<div class="fig"><div class="crop" style="height:3.46in"><img class="shot" src="img/recovery.png" alt="Pronóstico de recuperación"></div><p class="cap">Figura 8. Carga de contacto, fecha esperada para volver a contactar y su rango, si nadie contacta a la cuenta.</p></div>
+<p class="small muted">Todas las pantallas muestran la demo con empresas ficticias, capturadas el 26 de diciembre de 2026 en la versión de producción con Next.js 16. La interfaz se rediseñó después del commit revisado (solicitud de cambios #17). La interfaz existe solo en inglés.</p>
 <div class="foot"><b>O<i>PB</i></b><span>15 · La superficie del producto (I)</span><span class="pn"></span></div>
 </section>
 
 <section class="page" id="s15b">
 <div class="eyebrow">15 · La superficie del producto (II)</div>
 <h1>Límites, prioridades y <em>qué dejar en paz</em></h1>
-<div class="fig"><div class="crop" style="height:2.21in"><img class="shot" style="margin-top:-34.2%" src="img/governor.png" alt="Página del Governor"></div><p class="cap">Figura 9. El Governor: presupuesto usado por cuenta, y pausas.</p></div>
-<div class="fig"><div class="crop" style="height:3.92in"><img class="shot" style="margin-top:-28.2%" src="img/priority.png" alt="Página de prioridades"></div><p class="cap">Figura 10. Lista de prioridades con cada término de la fórmula, y cuentas que conviene dejar en paz.</p></div>
+<div class="fig"><div class="crop" style="height:2.21in"><img class="shot" src="img/governor.png" alt="Página del Governor"></div><p class="cap">Figura 9. El Governor: presupuesto usado por cuenta, y pausas.</p></div>
+<div class="fig"><div class="crop" style="height:3.92in"><img class="shot" src="img/priority.png" alt="Página de prioridades"></div><p class="cap">Figura 10. Lista de prioridades con cada término de la fórmula, y cuentas que conviene dejar en paz.</p></div>
 <table>
 <tr><th>Principio</th><th>Se aplica como</th></tr>
 <tr><td>Decir lo que no se sabe</td><td>Rango y datos ausentes en lugar de un número; «entrenado con datos sintéticos»; «fijado a mano, aún no aprendido»</td></tr>
@@ -873,7 +873,7 @@ svg.chart { width: 100%; display: block; margin: 4px 0; font-family: var(--fb); 
 <h3 style="margin-top:8px">Cómo se revisaron las fuentes</h3>
 <p>De la mayoría de los artículos de arXiv se leyó el resumen. Las fuentes comerciales, de prensa y legales se leyeron en su mayoría a través de resúmenes de búsqueda. Las obras clásicas de estadística y método se citan de conocimiento general. Enlaces y notas por fuente: <span class="mono">docs/RESEARCH.md</span>, sección 10. Conviene leer el original antes de citar una cifra.</p>
 <h3 style="margin-top:8px">Registros del proyecto</h3>
-<p>Decisiones: <span class="mono">docs/adr/</span> (0001–0014). Investigación y auditoría: <span class="mono">docs/RESEARCH.md</span>. Índices: <span class="mono">docs/SCORING.md</span>. Guías de operación: <span class="mono">docs/runbooks/</span>. Cambios por sprint: solicitudes de cambios #1–#13. Cifras de §8, §9, §14 y §18: <span class="mono">docs/thesis/measure.py</span> y <span class="mono">measurements.json</span>. Tiempo de respuesta: <span class="mono">infra/load_tests/governor_latency.py</span>. Pantallas: <span class="mono">docs/thesis/img/</span>, modo demo, 23 de diciembre de 2026.</p>
+<p>Decisiones: <span class="mono">docs/adr/</span> (0001–0014). Investigación y auditoría: <span class="mono">docs/RESEARCH.md</span>. Índices: <span class="mono">docs/SCORING.md</span>. Guías de operación: <span class="mono">docs/runbooks/</span>. Cambios por sprint: solicitudes de cambios #1–#13. Cifras de §8, §9, §14 y §18: <span class="mono">docs/thesis/measure.py</span> y <span class="mono">measurements.json</span>. Tiempo de respuesta: <span class="mono">infra/load_tests/governor_latency.py</span>. Pantallas: <span class="mono">docs/thesis/img/</span>, modo demo, 26 de diciembre de 2026.</p>
 </div></div>
 <div class="foot"><b>O<i>PB</i></b><span>Referencias</span><span class="pn"></span></div>
 </section>

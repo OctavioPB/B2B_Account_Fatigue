@@ -1,11 +1,9 @@
 "use client";
 
-// BRAND.md: "Agent Results and Approvals".
-
 import Link from "next/link";
 import { useState } from "react";
 import { Claims, EvidenceList, Lines, References, RunFooter, RunView, day, heading, list, small, text, useRun } from "@/components/AgentParts";
-import { Button, Card, Notice, Section, Select, errorText } from "@/components/ui";
+import { Badge, Button, Card, Notice, Section, Select, Tabs, errorText } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { fetchWorkflow, requestWorkflow, saveConclusion, type AccountWorkflow } from "@/lib/api/agents";
 import { demoCoverage, demoDraft, demoKit, demoReview } from "@/lib/demo/agents";
@@ -102,10 +100,10 @@ function ReviewContent({ data, onSaved }: { data: DealReview; onSaved: () => voi
       {output.explanations.map((e) => {
         const isLikely = e.cause === output.most_likely;
         return (
-          <div key={e.cause} style={{ borderLeft: `3px solid ${isLikely ? "var(--gold)" : "var(--primary-10)"}`, paddingLeft: 18, marginBottom: 20 }}>
-            <h3 style={{ ...heading, fontSize: 14 }}>
+          <div key={e.cause} style={{ paddingBottom: 20, marginBottom: 20, borderBottom: "1px solid var(--line)" }}>
+            <h3 style={{ ...heading, fontSize: 15 }}>
               {CAUSES[e.cause]}
-              {isLikely && <span style={{ ...small, marginLeft: 10 }}>Most likely</span>}
+              {isLikely && <span style={{ marginLeft: 10 }}><Badge tone="info">Most likely</Badge></span>}
             </h3>
             <p style={{ ...text, margin: "0 0 12px" }}>{e.statement}</p>
             <Claims title="For" claims={e.evidence_for} scope="review" empty="Nothing found" />
@@ -226,33 +224,18 @@ const TABS = {
   },
 };
 type Tab = keyof typeof TABS;
+const TAB_LABELS = Object.fromEntries(Object.entries(TABS).map(([key, { label }]) => [key, label])) as Record<Tab, string>;
 
 export function AgentWork({ domain }: { domain: string }) {
   const [tab, setTab] = useState<Tab>("review");
   // The same request as in the first tab. It also tells if agents are off
   const { data, error } = useWorkflow<DealReview>(domain, "deal-review", demoReview);
-  if (error instanceof ApiError && error.status === 503) return null;
-  if (data && !data.is_enabled && !data.output) return null;
+  if (error instanceof ApiError && error.status === 503) return <Notice tone="info" title="Agent workflows are not enabled for this installation" />;
+  if (data && !data.is_enabled && !data.output) return <Notice tone="info" title="Agents are off">An admin can turn them on in Settings.</Notice>;
 
   return (
-    <Section eyebrow="Agents" title="Prepared for" accent="your decision">
-      <div role="tablist" aria-label="Prepared work" style={{ display: "flex", gap: 24, borderBottom: "1px solid var(--primary-10)", marginBottom: 20, overflowX: "auto" }}>
-        {Object.entries(TABS).map(([key, { label }]) => {
-          const isActive = key === tab;
-          return (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setTab(key as Tab)}
-              style={{ ...text, background: "none", border: "none", borderBottom: `2px solid ${isActive ? "var(--gold)" : "transparent"}`, marginBottom: -1, padding: "10px 0", color: isActive ? "var(--primary)" : "var(--mid)", fontWeight: isActive ? 600 : 400, cursor: "pointer", whiteSpace: "nowrap" }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      <div role="tabpanel" aria-label={TABS[tab].label}>{TABS[tab].render(domain)}</div>
+    <Section title="Prepared for your decision">
+      <Tabs label="Prepared work" tabs={TAB_LABELS} value={tab} onChange={setTab}>{TABS[tab].render(domain)}</Tabs>
     </Section>
   );
 }
