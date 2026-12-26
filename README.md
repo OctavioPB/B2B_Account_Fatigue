@@ -17,6 +17,10 @@ harmoni reads marketing and sales activity across everyone involved in a purchas
 
 B2B purchases are decided by committees, but most marketing tools treat each person as a separate lead. Sales and marketing send overlapping messages to the same company, important contacts disengage, and nobody can say whether the account as a whole is warming up or going cold.
 
+![Today: the list of decisions, with the reason and the evidence for the first one](docs/images/today.png)
+
+*The start page, **Today**. All screens on this page show the demo, with fictional companies.*
+
 ## What it does
 
 | Feature | What it gives you |
@@ -24,10 +28,23 @@ B2B purchases are decided by committees, but most marketing tools treat each per
 | **Fatigue score** | 0–100: is this account being contacted too much? Refreshed every 30 minutes |
 | **Intent score** | 0–100: is the buying committee showing real interest? Refreshed every 4 hours |
 | **Churn probability** | How likely the account is to be lost |
-| **Next best action** | One clear recommendation, such as cool down, nurture, talk pricing or escalate to an executive |
-| **Recommended pause** | 7 or 30 days when fatigue is high or critical. Other systems do not enforce it yet |
+| **Next best action** | One recommendation per account, such as "Pause outreach", "Share pricing" or "Involve an executive" |
+| **Today** | One list of the recommendations and approvals that wait for a person, most urgent first |
+| **Recommended pause** | 7 or 30 days when fatigue is high or critical. HubSpot workflows can read it |
+| **Outreach Governor** | One place where people, tools and agents ask before they contact an account. Optional |
+| **Agent workflows** | Prepare briefs, deal reviews and email drafts. A person approves what they propose. Optional |
 | **HubSpot connection** | Reads 90 days of contact and deal activity, then stays up to date. Reads no message content |
 | **Webhooks** | Signed notifications when a recommendation or a severity changes |
+
+## Screens
+
+| An account | The Outreach Governor |
+|---|---|
+| ![Account page with scores, recommendation and recent activity](docs/images/account.png) | ![Governor page with the contact budget of each account](docs/images/governor.png) |
+
+The dashboard also works on a phone:
+
+<img src="docs/images/today-phone.png" alt="Today on a phone" width="260">
 
 ## How it works
 
@@ -49,6 +66,8 @@ cd B2B_Account_Fatigue
 copy .env.example .env      # set API_SECRET_KEY, HARMONI_ADMIN_TOKEN and ENCRYPTION_KEY
 .\demo.ps1                  # starts the services, applies migrations, opens the dashboard
 ```
+
+To look around without an account, choose **Try live demo** on the sign-in page. It uses sample data and saves nothing.
 
 On macOS and Linux, follow the step-by-step [Setup](docs/SETUP.md). A built-in generator produces sample CRM events.
 

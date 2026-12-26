@@ -4,7 +4,7 @@ Rules: [ADR 0012](../adr/0012-decision-logging-and-controlled-variation.md) for 
 
 ## Priority list
 
-Always available on the page Priority and at `GET /v1/priority`. It changes nothing.
+Always available under **Today → Priority** and at `GET /v1/priority`. It changes nothing.
 
 ```
 net value = open deals × risk that the action removes
@@ -27,7 +27,7 @@ Set the share to 0 to stop. Actions that are already active stay until they expi
 
 ## Test one action
 
-An admin starts it on the page Priority. One test runs at a time.
+An admin starts it under **Today → Priority**. One test runs at a time.
 
 | Status | Meaning | What to do |
 |---|---|---|
