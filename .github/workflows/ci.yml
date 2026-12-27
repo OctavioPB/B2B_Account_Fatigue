@@ -308,3 +308,30 @@ jobs:
               sys.exit(1)
           print(f"\n{len(list(schema_dir.glob('**/*.avsc')))} schema(s) validated.")
           EOF
+
+  # ---------------------------------------------------------------------------
+  # Terraform: each environment must validate (no AWS credentials, no plan)
+  # ---------------------------------------------------------------------------
+  terraform-validate:
+    name: Terraform · Validate (${{ matrix.environment }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, prod]
+    defaults:
+      run:
+        working-directory: infra/terraform/environments/${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Initialize without the remote state
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        run: terraform validate

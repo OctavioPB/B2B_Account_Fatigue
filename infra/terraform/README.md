@@ -14,4 +14,4 @@ terraform init -backend=false
 terraform validate
 ```
 
-Repeat it in `environments/prod`. Both show a warning about the `backend "s3"` block of the root module, which Terraform ignores there. CI does not run these commands yet.
+Repeat it in `environments/prod`. Both show a warning about the `backend "s3"` block of the root module, which Terraform ignores there. CI runs both on every pull request.
