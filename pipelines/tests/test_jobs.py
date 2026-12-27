@@ -182,3 +182,55 @@ def test_incremental_facts_match_a_full_rebuild(configured, make_tenant, monkeyp
     assert incremental == facts()
     for rows in incremental.values():
         assert sum(count for _, count in rows) == 6
+
+
+@pytest.mark.skipif(
+    _DBT is None or not (_PROJECT / "dbt_packages").exists(), reason="needs dbt and 'dbt deps'"
+)
+def test_a_new_title_leaves_one_current_version(configured, make_tenant, monkeypatch, tmp_path):
+    shutil.copy(_PROJECT / "profiles.yml.example", tmp_path / "profiles.yml")
+    monkeypatch.setenv("DBT_PROFILES_DIR", str(tmp_path))
+    monkeypatch.setenv("DBT_EXECUTABLE", str(_DBT))
+    monkeypatch.setitem(os.environ, "PYTHONUTF8", "1")
+    monkeypatch.setattr(jobs.tempfile, "gettempdir", lambda: str(tmp_path))
+    tenant = make_tenant()
+    schema = tenant.schema_name
+    warehouse = "dbt_" + schema.removeprefix("tenant_")
+    execute(
+        configured,
+        f"""
+        INSERT INTO {schema}.accounts (domain, name) VALUES ('acme.com', 'Acme');
+        INSERT INTO {schema}.committee_members (account_id, email, title)
+        SELECT id, 'cfo@acme.com', 'CFO' FROM {schema}.accounts;
+        """,
+        False,
+    )
+    jobs.run_dbt(tenant, "build")
+
+    # The first version is older than the lookback of the incremental models
+    execute(
+        configured,
+        f"""
+        UPDATE {warehouse}_snapshots.snap_committee_members
+        SET dbt_updated_at = dbt_updated_at - INTERVAL '10 days',
+            dbt_valid_from = dbt_valid_from - INTERVAL '10 days';
+        UPDATE {schema}.committee_members SET title = 'CEO';
+        INSERT INTO {schema}.raw_email_engagements (event_id, account_domain, contact_email,
+            event_type, engagement_type, signal_strength, occurred_at, ingested_at)
+        VALUES ('e1', 'acme.com', 'cfo@acme.com', 'email_engagement', 'CLICKED', 'STRONG',
+                NOW(), NOW());
+        """,
+        False,
+    )
+    jobs.run_dbt(tenant, "build")
+
+    assert execute(
+        configured,
+        f"""
+        SELECT title, is_current_version FROM {warehouse}_intermediate.int_committee_composition
+        ORDER BY dbt_valid_from
+        """,
+    ) == [("CFO", False), ("CEO", True)]
+    # Two current versions would count the signal twice
+    signals = f"SELECT signal_count FROM {warehouse}_marts.fct_committee_engagement"
+    assert execute(configured, signals) == [(1,)]

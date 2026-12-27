@@ -55,7 +55,11 @@ models:
         description: "Surrogate key: hash of dbt_scd_id."
         tests: [not_null, unique]
       - name: member_id
-        tests: [not_null]
+        tests:
+          - not_null
+          - unique:  # one current version per person
+              config:
+                where: "is_current_version"
       - name: account_id
         tests: [not_null]
       - name: seniority_level

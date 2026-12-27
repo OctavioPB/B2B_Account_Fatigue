@@ -1,9 +1,6 @@
 {{
     config(
-        materialized='incremental',
-        incremental_strategy='delete+insert',
-        unique_key='composition_id',
-        on_schema_change='sync_all_columns',
+        materialized='table',
         meta={
             'owner': 'data-engineering',
             'source': 'identity',
@@ -19,9 +16,11 @@
     )
 }}
 
-{% if is_incremental() %}
-    {%- set lookback = var('incremental_lookback_days', 3) -%}
-{% endif %}
+/*
+    Rebuilt completely on each run (ADR 0018). When a member changes, the snapshot closes the
+    previous version by setting dbt_valid_to, and leaves its dbt_updated_at as it was. An
+    incremental filter on that column would keep the old version as current.
+*/
 
 with current_members as (
 
@@ -47,9 +46,6 @@ with current_members as (
         (m.dbt_valid_to is null)                                  as is_current_version
 
     from {{ ref('snap_committee_members') }} m
-    {% if is_incremental() %}
-    where m.dbt_updated_at > now() - interval '{{ lookback }} days'
-    {% endif %}
 
 ),
 
