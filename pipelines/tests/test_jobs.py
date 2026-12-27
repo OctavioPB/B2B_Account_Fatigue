@@ -115,3 +115,70 @@ def test_dbt_builds_each_tenant_in_its_own_schemas(configured, make_tenant, monk
 
     neighbour = "dbt_" + other.schema_name.removeprefix("tenant_")
     assert not execute(configured, f"SELECT 1 FROM pg_namespace WHERE nspname LIKE '{neighbour}%'")
+
+
+@pytest.mark.skipif(
+    _DBT is None or not (_PROJECT / "dbt_packages").exists(), reason="needs dbt and 'dbt deps'"
+)
+def test_incremental_facts_match_a_full_rebuild(configured, make_tenant, monkeypatch, tmp_path):
+    shutil.copy(_PROJECT / "profiles.yml.example", tmp_path / "profiles.yml")
+    monkeypatch.setenv("DBT_PROFILES_DIR", str(tmp_path))
+    monkeypatch.setenv("DBT_EXECUTABLE", str(_DBT))
+    monkeypatch.setitem(os.environ, "PYTHONUTF8", "1")
+    monkeypatch.setattr(jobs.tempfile, "gettempdir", lambda: str(tmp_path))
+    tenant = make_tenant()
+    schema = tenant.schema_name
+
+    def add_email(name: str, occurred_at: str, ingested_at: str) -> None:
+        execute(
+            configured,
+            f"""
+            INSERT INTO {schema}.raw_email_engagements (event_id, account_domain, contact_email,
+                event_type, engagement_type, signal_strength, occurred_at, ingested_at)
+            VALUES ('{name}', 'acme.com', 'cfo@acme.com', 'email_engagement', 'CLICKED',
+                    'STRONG', {occurred_at}, {ingested_at})
+            """,
+            False,
+        )
+
+    def facts() -> dict[str, list[tuple]]:
+        marts = "dbt_" + schema.removeprefix("tenant_") + "_marts"
+        return {
+            table: execute(
+                configured,
+                f"SELECT {bucket}, signal_count FROM {marts}.{table} ORDER BY 1",
+            )
+            for table, bucket in (
+                ("fct_account_signal_hourly", "signal_hour"),
+                ("fct_committee_engagement", "signal_day"),
+            )
+        }
+
+    execute(
+        configured,
+        f"""
+        INSERT INTO {schema}.accounts (domain, name) VALUES ('acme.com', 'Acme');
+        INSERT INTO {schema}.committee_members (account_id, email, title)
+        SELECT id, 'cfo@acme.com', 'CFO' FROM {schema}.accounts;
+        """,
+        False,
+    )
+    # One hour and one day that the lookback limit, now() - 3 days, cuts in two
+    limit = "NOW() - INTERVAL '3 days'"
+    for name, start, length in (("hour", "hour", "1 hour"), ("day", "day", "1 day")):
+        first = f"DATE_TRUNC('{start}', {limit})"
+        add_email(f"{name}-first", first, first)
+        last = f"{first} + INTERVAL '{length}' - INTERVAL '1 second'"
+        add_email(f"{name}-last", last, last)
+    # An old event. Another one from the same hour arrives after the first run
+    old = "DATE_TRUNC('hour', NOW() - INTERVAL '10 days')"
+    add_email("old", old, old)
+    jobs.run_dbt(tenant, "build")
+    add_email("late", f"{old} + INTERVAL '1 minute'", "NOW()")
+    jobs.run_dbt(tenant, "build")
+    incremental = facts()
+
+    jobs.run_dbt(tenant, "build", "--full-refresh")
+    assert incremental == facts()
+    for rows in incremental.values():
+        assert sum(count for _, count in rows) == 6

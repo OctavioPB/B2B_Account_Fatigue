@@ -17,8 +17,14 @@
     )
 }}
 
+/*
+    Incremental runs replace whole days, so each day that received a signal must be read
+    complete. The filter uses the load time, not occurred_at: a signal can arrive
+    days after it occurred.
+*/
 {% if is_incremental() %}
     {%- set lookback = var('incremental_lookback_days', 3) -%}
+    {%- set last_refresh = "select coalesce(max(_refreshed_at), '1970-01-01'::timestamptz) from " ~ this -%}
 {% endif %}
 
 with signals as (
@@ -40,7 +46,11 @@ with signals as (
     where s.contact_email is not null
       and s.account_domain is not null
     {% if is_incremental() %}
-      and s.occurred_at > now() - interval '{{ lookback }} days'
+      and date_trunc('day', s.occurred_at) in (
+          select date_trunc('day', loaded.occurred_at)
+          from {{ ref('int_account_signals') }} loaded
+          where loaded._dbt_loaded_at > ({{ last_refresh }}) - interval '{{ lookback }} days'
+      )
     {% endif %}
 
 ),

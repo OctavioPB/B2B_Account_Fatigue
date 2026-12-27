@@ -45,8 +45,22 @@ corresponding operational tables using `strategy=timestamp` on `updated_at`.
 or `DELETE` rows in the `snapshots` schema. Historical rows are immutable.
 The `assert_no_scd_mutations` singular test enforces this on every DAG run.
 
+## Incremental Facts
+
+`fct_account_signal_hourly` and `fct_committee_engagement` rebuild every hour or day
+that received a signal since the last refresh, even if the signal occurred long ago.
+The reasons are in [ADR 0018](../../docs/adr/0018-incremental-facts-by-load-time.md).
+
+Tables built before that change can hold partial counts. Rebuild them once per tenant,
+with the `DBT_PG_*` variables of `profiles.yml.example` set:
+
+```bash
+dbt run --full-refresh --select fct_account_signal_hourly fct_committee_engagement --vars '{tenant_schema: tenant_acme}'
+```
+
 ## dbt Tests
 
+- `test_incremental_facts_match_a_full_rebuild` (pytest, in `pipelines/tests/test_jobs.py`) — compares the incremental facts with a full refresh
 - `not_null` and `unique` on all surrogate and natural keys
 - `accepted_values` on all enum columns (source_system, signal_strength, etc.)
 - `assert_no_scd_mutations` — custom: verifies no historical snapshot rows were mutated
