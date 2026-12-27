@@ -17,6 +17,10 @@ Only a full refresh corrected the counts. No dbt test compared the facts with th
 - **Each period is rebuilt complete.** The run then reads every signal of each hour or day that contains one of those signals.
 - **The watermark is the table's own last refresh**, not `now()`. After an outage longer than the lookback, the next run still finds what is missing.
 
+`int_committee_composition` had a related error. It read the versions of each person with `dbt_updated_at > now() - 3 days`. When someone's title or role changes, the snapshot closes the previous version but does not change its `dbt_updated_at`. If that version was older than 3 days, the model never read that it had closed. The person then had two current versions, and `fct_committee_engagement` counted their signals twice.
+
+- **`int_committee_composition` is a table, rebuilt completely on each run.** It has one row for each version of each person, so the cost is small.
+
 | Alternative | Why not |
 |---|---|
 | Round the limit down with `date_trunc` | Corrects the periods cut in two, but not the late signals |
@@ -26,6 +30,8 @@ Only a full refresh corrected the counts. No dbt test compared the facts with th
 ## Checks in CI
 
 `test_incremental_facts_match_a_full_rebuild` in `pipelines/tests/test_jobs.py` loads signals on both sides of the limit and one late signal, runs dbt twice, and requires the same counts as a full refresh. It fails with the previous filter.
+
+`test_a_new_title_leaves_one_current_version` changes the title of a person whose first version is ten days old, and requires one current version and one counted signal. In every run, a dbt test also requires one current version per person.
 
 ## Consequences
 

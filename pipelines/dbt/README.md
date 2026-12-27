@@ -50,8 +50,9 @@ The `assert_no_scd_mutations` singular test enforces this on every DAG run.
 `fct_account_signal_hourly` and `fct_committee_engagement` rebuild every hour or day
 that received a signal since the last refresh, even if the signal occurred long ago.
 The reasons are in [ADR 0018](../../docs/adr/0018-incremental-facts-by-load-time.md).
+`int_committee_composition` is not incremental: each run rebuilds it.
 
-Tables built before that change can hold partial counts. Rebuild them once per tenant,
+Tables built before these changes can hold partial or double counts. Rebuild them once per tenant,
 with the `DBT_PG_*` variables of `profiles.yml.example` set:
 
 ```bash
@@ -61,6 +62,7 @@ dbt run --full-refresh --select fct_account_signal_hourly fct_committee_engageme
 ## dbt Tests
 
 - `test_incremental_facts_match_a_full_rebuild` (pytest, in `pipelines/tests/test_jobs.py`) — compares the incremental facts with a full refresh
+- `test_a_new_title_leaves_one_current_version` (pytest, same file) — a change of title must not count signals twice
 - `not_null` and `unique` on all surrogate and natural keys
 - `accepted_values` on all enum columns (source_system, signal_strength, etc.)
 - `assert_no_scd_mutations` — custom: verifies no historical snapshot rows were mutated
