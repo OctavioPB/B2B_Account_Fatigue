@@ -155,3 +155,4 @@ harmoni/
 | [0015](adr/0015-lightdash-for-internal-analytics.md) | Lightdash for internal analytics |
 | [0016](adr/0016-metrics-in-dbt.md) | Metrics are defined once, in dbt, with their kind of evidence |
 | [0017](adr/0017-analytics-access-and-personal-data.md) | Analytics uses one read-only role per tenant and no personal data |
+| [0018](adr/0018-incremental-facts-by-load-time.md) | Incremental facts are rebuilt by load time, in whole hours and days |
