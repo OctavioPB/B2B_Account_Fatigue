@@ -61,11 +61,11 @@ resource "aws_msk_cluster" "main" {
     }
   }
 
-  logging {
+  logging_info {
     broker_logs {
       cloudwatch_logs {
         enabled   = true
-        log_group = "/harmoni/${var.environment}/msk"
+        log_group = aws_cloudwatch_log_group.msk.name
       }
     }
   }

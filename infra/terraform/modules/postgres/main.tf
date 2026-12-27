@@ -4,7 +4,11 @@ variable "subnet_ids"        { type = list(string) }
 variable "instance_class"    { type = string }
 variable "allocated_storage" { type = number }
 variable "db_name"           { type = string }
-variable "db_username"       { type = string; sensitive = true }
+
+variable "db_username" {
+  type      = string
+  sensitive = true
+}
 
 resource "random_password" "postgres" {
   length           = 32
@@ -98,6 +102,10 @@ resource "aws_db_instance" "main" {
   tags = { Name = "harmoni-${var.environment}-postgres" }
 }
 
-output "endpoint" { value = aws_db_instance.main.address; sensitive = true }
-output "port"     { value = aws_db_instance.main.port }
+output "endpoint" {
+  value     = aws_db_instance.main.address
+  sensitive = true
+}
+
+output "port" { value = aws_db_instance.main.port }
 output "secret_arn" { value = aws_secretsmanager_secret.postgres.arn }
